@@ -148,7 +148,7 @@ footer{color:var(--mute);font-size:14px;padding:0 0 40px}
   <div class="grid" id="grid"></div>
   <div class="msg" id="msg2"></div>
 </div>
-<div class="wrap"><footer>The file opens with an example (ACCA_GM). Lines starting with <code>;</code>, IDs, order and quoting are written back unchanged; only the text inside the quotes changes. Work is kept in this browser until you load another file.</footer></div>
+<div class="wrap"><footer>Lines starting with <code>;</code>, IDs, order and quoting are written back unchanged; only the text inside the quotes changes. Work is kept in this browser until you load another file.</footer></div>
 
 <script src="core.js"></script>
 <script>
@@ -157,16 +157,14 @@ const $ = id => document.getElementById(id);
 const PRESET = [["EN","English"],["PT","Portuguese"],["FR","French"],["DE","German"],["ES","Spanish"]];
 const GCODE = { EN:"en", PT:"pt-PT", FR:"fr", DE:"de", ES:"es", IT:"it", NL:"nl", PL:"pl", RO:"ro", HU:"hu", SL:"sl", SLO:"sl", HR:"hr", CS:"cs", CZ:"cs", EL:"el", GR:"el", TR:"tr", RU:"ru", AR:"ar", BR:"pt", PTB:"pt", SV:"sv", DA:"da", NO:"no", FI:"fi", SK:"sk", BG:"bg", SR:"sr", UK:"uk", ZH:"zh-CN", JA:"ja", KO:"ko" };
 const gcode = l => GCODE[l.c] || l.c.toLowerCase();
-const EXAMPLE = ';Format:Numbers;Delimiter:Comma\r\n1:"ACCA Google Maps Importer"\r\n2:"cattura!"\r\n3:"Imposta indirizzo"\r\n6:"Vista mappa","Vista satellite","Vista ibrida","Vista rilievo"\r\n5:"Vista ibrida"\r\n7:"Zoom"\r\n10:"ACCA SOFTWARE"\r\n9:"Google Maps Importer"\r\n8:"Collegamento a Google Maps in corso..."\r\n;Constants\r\n;External\r\n';
 
-let S = { name:"ACCA_GM.EN.txt", text:EXAMPLE, enc:"ansi", base:"ACCA_GM", outEnc:"same",
+let S = { name:"", text:"", enc:"ansi", base:"", outEnc:"same",
   langs:PRESET.map(([c,n])=>({c,n,on:true})), cur:"EN", tr:{}, locked:{},
-  ctx:"ACCA Google Maps Importer: a module of ACCA construction software that captures maps and satellite images from Google Maps for building projects. Users: engineers, architects, surveyors.",
-  keep:"ACCA, ACCA SOFTWARE, Google Maps, Google Maps Importer", fillIt:true };
-try { const saved = JSON.parse(localStorage.getItem("locx") || "null"); if (saved && saved.text) S = Object.assign(S, saved); } catch (e) {}
+  ctx:"", keep:"", fillIt:true };
+try { const saved = JSON.parse(localStorage.getItem("locx2") || "null"); if (saved && saved.text) S = Object.assign(S, saved); } catch (e) {}
 let doc, items, sample = null, downloads = null, abort = null;
 
-function save(){ try { localStorage.setItem("locx", JSON.stringify(S)); } catch (e) {} }
+function save(){ try { localStorage.setItem("locx2", JSON.stringify(S)); } catch (e) {} }
 
 function load(){
   doc = LocCore.parse(S.text);
@@ -175,6 +173,8 @@ function load(){
   const bad = doc.lines.filter(l => l.unparsed).length;
   const encName = { ansi:"ANSI / ASCII", utf8:"UTF-8", utf8bom:"UTF-8 BOM", utf16:"UTF-16" }[S.enc];
   const f = $("facts"); f.textContent = "";
+  if (!S.text) f.textContent = "No file loaded yet.";
+  else
   [["File", S.name], ["Strings", items.length], ["Encoding", encName], ["Line ends", doc.eol === "\r\n" ? "CRLF" : "LF"]].concat(bad ? [["Unread lines", bad + " (kept as is)"]] : [])
     .forEach(([a, b]) => { const s = document.createElement("span"); s.append(a + ": "); const x = document.createElement("b"); x.textContent = b; s.append(x); f.append(s); });
   $("base").value = S.base; $("enc").value = S.outEnc; $("ctx").value = S.ctx; $("keep").value = S.keep; $("fillIt").checked = S.fillIt;
@@ -222,6 +222,9 @@ function status(el, it){
 
 function drawGrid(){
   const g = $("grid"); g.textContent = "";
+  const none = !S.text;
+  ["run","dlOne","dlAll","copy","mCopy","mApply"].forEach(id => $(id).disabled = none);
+  if (none) { g.innerHTML = '<div class="empty">Load a native strings <b>.txt</b> exported from Localizer to start.</div>'; return; }
   if (!active().length) { g.innerHTML = '<div class="empty">Pick at least one language above.</div>'; return; }
   const head = document.createElement("div"); head.className = "r head";
   ["ID", "Italian (native)", (active().find(l => l.c === S.cur) || {}).n || "", "Checks", "Keep IT"].forEach(h => { const d = document.createElement("div"); d.textContent = h; head.append(d); });

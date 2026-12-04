@@ -4,7 +4,7 @@ Translate the **native Italian strings** exported by Korzh Localizer into other 
 
 ## How it works
 
-1. **Load** the native `.txt` (for example `ACCA_GM.EN.txt`). The page reads the Localizer format:
+1. **Load** the native `.txt` exported from Localizer. The page reads the Localizer format:
    ```
    ;Format:Numbers;Delimiter:Comma
    1:"ACCA Google Maps Importer"
@@ -16,7 +16,7 @@ Translate the **native Italian strings** exported by Korzh Localizer into other 
 3. **Translate** with **Google Translate**, free and with no key. Each user's own browser calls Google directly; there is no server and nothing billed to you. Before sending, the page hides `&` shortcuts, `%s` placeholders, `&&`, line breaks and the "Never translate" terms behind `{0}` marks, then puts them back.
    - **By hand** (always works): *Copy strings* → paste into translate.google.com → paste the result back → *Apply*. Lines are matched one by one.
 4. **Review**: each row shows the Italian text, the translation and automatic checks. Edit any cell, or tick *Keep* to leave a string in Italian.
-5. **Download** one `.txt` per language (`ACCA_GM.PT.txt`, …) or all of them in a `.zip`.
+5. **Download** one `.txt` per language (named after your file, e.g. `MyProgram.PT.txt`) or all of them in a `.zip`.
 
 What is written back unchanged: lines starting with `;`, IDs, line order, list items (`6:"a","b"`), quoting (`"` doubled as `""`), line endings (CRLF) and the encoding of the source file (ANSI by default; UTF-8 can be chosen). Only the text inside the quotes changes.
 
@@ -37,4 +37,4 @@ Work in progress is kept in the browser (localStorage) until another file is loa
 
 ## Import back into Localizer
 
-Put the downloaded file where Localizer expects it (same name pattern as your export, e.g. `ACCA_GM.PT.txt`) and import it into the matching language file. Test the first time with one language and check a few strings in Language Manager.
+Put the downloaded file where Localizer expects it (same name pattern as your export, e.g. `MyProgram.PT.txt`) and import it into the matching language file. Test the first time with one language and check a few strings in Language Manager.
