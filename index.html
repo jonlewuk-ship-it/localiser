@@ -82,7 +82,12 @@ textarea{resize:vertical}
     <label for="keep">Never translate (comma separated)</label>
     <input type="text" id="keep">
     <label for="engine">Translate with</label>
-    <select id="engine"><option value="google">Google Translate (free, no key)</option></select>
+    <select id="engine"><option value="google" selected>Google Translate (free, no key)</option><option value="claude">Claude (with your own account)</option></select>
+    <div id="keyRow" hidden>
+      <label for="apiKey">Your Anthropic API key (stays in this browser, used only for your translations)</label>
+      <input type="password" id="apiKey" autocomplete="off" placeholder="sk-ant-...">
+    </div>
+    <p id="engNote" class="msg" style="margin:6px 0 0"></p>
     <div class="row" style="margin-top:12px">
       <button class="btn go" id="run">Translate</button>
       <button class="btn" id="stop" hidden>Stop</button>
@@ -267,6 +272,7 @@ function msg(t, err, el){ const m = $(el || "msg"); m.textContent = t; m.classNa
 
 async function callModel(job, l){
   if ($("engine").value === "google") {
+    if (inClaude) throw new Error("Google can't be reached from inside Claude. Use “Or by hand on translate.google.com” below");
     const ps = job.items.map(it => LocCore.protect(it.text, S.keep));
     const out = await LocCore.googleTranslate(ps.map(p => p.t), gcode(l));
     const res = {};
@@ -278,7 +284,26 @@ async function callModel(job, l){
     const out = sample.json ? await sample.json(prompt, { modelTier: "default" }) : (await sample(prompt, { modelTier: "default" })).text;
     return LocCore.parseReply(out);
   }
-  throw new Error("Claude is only available when this page runs inside Claude");
+  if (inClaude) throw new Error("Claude is not available in this view yet; wait a moment and try again");
+  if (!S.key) throw new Error("Enter your Anthropic API key to use Claude, or choose Google Translate");
+  const r = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-api-key": S.key, "anthropic-version": "2023-06-01", "anthropic-dangerous-direct-browser-access": "true" },
+    body: JSON.stringify({ model: "claude-sonnet-5-5", max_tokens: 8000, messages: [{ role: "user", content: LocCore.buildPrompt(job) }] }),
+    signal: abort && abort.signal
+  });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error((d.error && d.error.message) || "Claude API error " + r.status);
+  return LocCore.parseReply((d.content || []).filter(c => c.type === "text").map(c => c.text).join(""));
+}
+
+const inClaude = !!(window.claude && window.claude.use);
+function engineUI(){
+  const claude = $("engine").value === "claude";
+  $("keyRow").hidden = !claude || inClaude;
+  $("engNote").textContent = claude
+    ? (inClaude ? "Uses your Claude sign-in; you will be asked to allow it the first time." : "Billed to your own Anthropic account. Get a key at console.anthropic.com.")
+    : (inClaude ? "Inside Claude, pages cannot reach Google directly: use “Or by hand on translate.google.com” below, or the web version of this tool." : "Free. Sent from your browser straight to Google; no key, no account.");
 }
 
 // Manual route via translate.google.com: copy protected lines, paste the result back.
@@ -359,6 +384,8 @@ $("ctx").oninput = e => { S.ctx = e.target.value; save(); };
 $("keep").oninput = e => { S.keep = e.target.value; save(); };
 $("fillIt").onchange = e => { S.fillIt = e.target.checked; save(); };
 $("filter").onchange = drawGrid;
+$("engine").onchange = engineUI;
+$("apiKey").oninput = e => { S.key = e.target.value.trim(); save(); };
 $("addLang").onclick = () => {
   const c = $("newCode").value.trim().toUpperCase(), n = $("newName").value.trim();
   if (!/^[A-Z]{2,3}$/.test(c) || !n) { msg("Enter a 2–3 letter code and the language name.", true); return; }
@@ -394,13 +421,11 @@ $("mApply").onclick = () => {
 };
 
 load();
+$("engine").value = "google"; $("apiKey").value = S.key || ""; engineUI();
 (async () => {
   if (!window.claude || !window.claude.use) return;
   try { sample = await window.claude.use("sample"); } catch (e) {}
-  if (sample) {
-    const e = $("engine"); e.textContent = "";
-    const o = document.createElement("option"); o.value = "claude"; o.textContent = "Claude (inside Claude only)"; e.append(o);
-  }
+
   try { downloads = await window.claude.use("downloads"); } catch (e) {}
 })();
 }

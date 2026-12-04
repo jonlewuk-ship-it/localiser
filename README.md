@@ -14,6 +14,7 @@ Translate the **native Italian strings** exported by Korzh Localizer into other 
    ```
 2. **Pick languages** and describe the program (context). List terms that must never be translated.
 3. **Translate** with **Google Translate**, free and with no key. Each user's own browser calls Google directly; there is no server and nothing billed to you. Before sending, the page hides `&` shortcuts, `%s` placeholders, `&&`, line breaks and the "Never translate" terms behind `{0}` marks, then puts them back.
+   - **Claude** (optional, never the default): each person uses their own account. On the website they paste their own Anthropic API key, which stays in their browser and is billed to them; inside Claude it uses their Claude sign-in.
    - **By hand** (always works): *Copy strings* → paste into translate.google.com → paste the result back → *Apply*. Lines are matched one by one.
 4. **Review**: each row shows the Italian text, the translation and automatic checks. Edit any cell, or tick *Keep* to leave a string in Italian.
 5. **Download** one `.txt` per language (named after your file, e.g. `MyProgram.PT.txt`) or all of them in a `.zip`.
