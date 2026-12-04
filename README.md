@@ -13,7 +13,8 @@ Translate the **native Italian strings** exported by Korzh Localizer into other 
    ;External
    ```
 2. **Pick languages** and describe the program (context). List terms that must never be translated.
-3. **Translate**: Claude translates every string, keeping `&` shortcuts, `%s` placeholders, spaces and final punctuation.
+3. **Translate** with **Google Translate**, free and with no key. Each user's own browser calls Google directly; there is no server and nothing billed to you. Before sending, the page hides `&` shortcuts, `%s` placeholders, `&&`, line breaks and the "Never translate" terms behind `{0}` marks, then puts them back.
+   - **By hand** (always works): *Copy strings* → paste into translate.google.com → paste the result back → *Apply*. Lines are matched one by one.
 4. **Review**: each row shows the Italian text, the translation and automatic checks. Edit any cell, or tick *Keep* to leave a string in Italian.
 5. **Download** one `.txt` per language (`ACCA_GM.PT.txt`, …) or all of them in a `.zip`.
 
@@ -21,19 +22,18 @@ What is written back unchanged: lines starting with `;`, IDs, line order, list i
 
 ## Deploy on Vercel (browser only)
 
-1. On [vercel.com](https://vercel.com) choose **Add New → Project** and import `jonlewuk-ship-it/localiser`. No build settings are needed.
-2. In the project, open **Settings → Environment Variables** and add `ANTHROPIC_API_KEY` with your key from [console.anthropic.com](https://console.anthropic.com). Optional: `ANTHROPIC_MODEL` (default `claude-sonnet-5-5`).
-3. **Redeploy** so the key is picked up.
+On [vercel.com](https://vercel.com) choose **Add New → Project** and import `jonlewuk-ship-it/localiser`. No build settings and no environment variables are needed: it is a static page.
+
+The automatic route uses Google's free web endpoint (`translate.googleapis.com`, `client=gtx`). It is unofficial: Google may slow it down or block it after heavy use. If that happens, wait a few minutes or use the by-hand route.
 
 ## Files
 
 | File | Purpose |
 | --- | --- |
 | `index.html` | The page: upload, languages, review grid, downloads |
-| `core.js` | Reads, writes and checks the Localizer text format; builds the translation prompt |
-| `api/translate.js` | Vercel function that calls the Anthropic API with the server-side key |
+| `core.js` | Reads, writes and checks the Localizer text format; protects placeholders; calls Google Translate |
 
-The key never reaches the browser. Work in progress is kept in the browser (localStorage) until another file is loaded.
+Work in progress is kept in the browser (localStorage) until another file is loaded.
 
 ## Import back into Localizer
 

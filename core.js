@@ -191,6 +191,64 @@
     return JSON.parse(s.slice(a, b + 1));
   }
 
-  var api = { buildPrompt: buildPrompt, parseReply: parseReply, decode: decode, encode: encode, parse: parse, serialize: serialize, check: check, baseName: baseName, zip: zip, quote: quote };
+  // --- Machine translation helpers (Google) ---
+  // Hide what a translator must not touch: % placeholders, &&, line breaks, the & shortcut, edge spaces.
+  function protect(s, keep) {
+    var tok = [], acc = "";
+    var lead = s.match(/^\s*/)[0], trail = s.slice(lead.length).match(/\s*$/)[0];
+    var t = s.slice(lead.length, s.length - trail.length);
+    var terms = String(keep || "").split(",").map(function (x) { return x.trim(); }).filter(Boolean)
+      .sort(function (a, b) { return b.length - a.length; })
+      .map(function (x) { return x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); });
+    var re = "%(\\d+:)?-?\\d*(\\.\\d+)?[sdfeugnmpx]|&&|\\r?\\n|#13#10|\\\\n";
+    if (terms.length) re = "\\b(?:" + terms.join("|") + ")\\b|" + re;
+    t = t.replace(new RegExp(re, "gi"), function (m) { tok.push(m); return "{" + (tok.length - 1) + "}"; });
+    t = t.replace(/&(?=\S)/, function () { acc = "1"; return ""; });
+    if (acc) { var m = s.replace(/&&/g, "").match(/&(\S)/); acc = m ? m[1] : ""; }
+    return { t: t, tok: tok, acc: acc, lead: lead, trail: trail };
+  }
+
+  function restore(t, p) {
+    t = String(t || "").trim().replace(/\{\s*(\d+)\s*\}/g, "{$1}");
+    if (p.acc) {
+      // Search only outside {n} marks, so the shortcut never lands on a protected term.
+      var plain = t.replace(/\{\d+\}/g, function (m) { return Array(m.length + 1).join("\u0000"); });
+      var low = plain.toLowerCase(), c = p.acc.toLowerCase(), at = -1, re = /(^|[\s(\-\u0000])([^\s\u0000])/g, m;
+      while ((m = re.exec(plain))) { if (m[2].toLowerCase() === c) { at = m.index + m[1].length; break; } }
+      if (at < 0) at = low.indexOf(c);
+      if (at < 0) { var f = plain.search(/[A-Za-zÀ-ÿ0-9]/); at = f; }
+      if (at >= 0) t = t.slice(0, at) + "&" + t.slice(at);
+    }
+    t = t.replace(/\{(\d+)\}/g, function (m, n) { return p.tok[+n] !== undefined ? p.tok[+n] : m; });
+    return p.lead + t + p.trail;
+  }
+
+  // Free Google endpoint (unofficial, no key). Translates several lines per request.
+  async function googleTranslate(texts, tl, fetchFn) {
+    fetchFn = fetchFn || fetch;
+    var out = new Array(texts.length), groups = [], cur = [], len = 0;
+    texts.forEach(function (t, i) {
+      var l = encodeURIComponent(t).length + 3;
+      if (cur.length && (len + l > 1800 || cur.length >= 40)) { groups.push(cur); cur = []; len = 0; }
+      cur.push(i); len += l;
+    });
+    if (cur.length) groups.push(cur);
+    async function one(q) {
+      var url = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=it&tl=" + encodeURIComponent(tl) + "&dt=t&q=" + encodeURIComponent(q);
+      var r = await fetchFn(url);
+      if (!r.ok) throw new Error("Google Translate answered " + r.status + (r.status === 429 ? " (too many requests, wait a minute)" : ""));
+      var d = await r.json();
+      return (d[0] || []).map(function (seg) { return seg[0] || ""; }).join("");
+    }
+    for (var g = 0; g < groups.length; g++) {
+      var idx = groups[g];
+      var res = (await one(idx.map(function (i) { return texts[i]; }).join("\n"))).split("\n");
+      if (res.length === idx.length) idx.forEach(function (i, k) { out[i] = res[k]; });
+      else for (var k = 0; k < idx.length; k++) out[idx[k]] = await one(texts[idx[k]]);
+    }
+    return out;
+  }
+
+  var api = { protect: protect, restore: restore, googleTranslate: googleTranslate, buildPrompt: buildPrompt, parseReply: parseReply, decode: decode, encode: encode, parse: parse, serialize: serialize, check: check, baseName: baseName, zip: zip, quote: quote };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.LocCore = api;
 })(typeof self !== "undefined" ? self : this);

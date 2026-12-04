@@ -81,6 +81,8 @@ textarea{resize:vertical}
     <textarea id="ctx" rows="2"></textarea>
     <label for="keep">Never translate (comma separated)</label>
     <input type="text" id="keep">
+    <label for="engine">Translate with</label>
+    <select id="engine"><option value="google">Google Translate (free, no key)</option></select>
     <div class="row" style="margin-top:12px">
       <button class="btn go" id="run">Translate</button>
       <button class="btn" id="stop" hidden>Stop</button>
@@ -88,6 +90,16 @@ textarea{resize:vertical}
     </div>
     <div class="bar"><i id="prog"></i></div>
     <div class="msg" id="msg"></div>
+    <details id="manual" style="margin-top:10px">
+      <summary style="cursor:pointer;min-height:44px;display:flex;align-items:center">Or by hand on translate.google.com</summary>
+      <ol style="margin:6px 0 10px;padding-left:20px;font-size:15px">
+        <li><button class="btn" id="mCopy">Copy strings</button> of the open language tab (empty rows, one per line).</li>
+        <li><a id="mLink" href="https://translate.google.com/" target="_blank" rel="noopener">Open Google Translate</a>, paste on the Italian side (up to 5,000 characters at a time), copy the translation.</li>
+        <li>Paste it here and press Apply. Keep the <code>{0}</code> marks as they are.</li>
+      </ol>
+      <textarea id="mPaste" rows="4" placeholder="Paste Google's translation here"></textarea>
+      <button class="btn" id="mApply" style="margin-top:8px">Apply</button>
+    </details>
   </div>
 </section>
 </div>
@@ -143,6 +155,8 @@ footer{color:var(--mute);font-size:14px;padding:0 0 40px}
 {
 const $ = id => document.getElementById(id);
 const PRESET = [["EN","English"],["PT","Portuguese"],["FR","French"],["DE","German"],["ES","Spanish"]];
+const GCODE = { EN:"en", PT:"pt-PT", FR:"fr", DE:"de", ES:"es", IT:"it", NL:"nl", PL:"pl", RO:"ro", HU:"hu", SL:"sl", SLO:"sl", HR:"hr", CS:"cs", CZ:"cs", EL:"el", GR:"el", TR:"tr", RU:"ru", AR:"ar", BR:"pt", PTB:"pt", SV:"sv", DA:"da", NO:"no", FI:"fi", SK:"sk", BG:"bg", SR:"sr", UK:"uk", ZH:"zh-CN", JA:"ja", KO:"ko" };
+const gcode = l => GCODE[l.c] || l.c.toLowerCase();
 const EXAMPLE = ';Format:Numbers;Delimiter:Comma\r\n1:"ACCA Google Maps Importer"\r\n2:"cattura!"\r\n3:"Imposta indirizzo"\r\n6:"Vista mappa","Vista satellite","Vista ibrida","Vista rilievo"\r\n5:"Vista ibrida"\r\n7:"Zoom"\r\n10:"ACCA SOFTWARE"\r\n9:"Google Maps Importer"\r\n8:"Collegamento a Google Maps in corso..."\r\n;Constants\r\n;External\r\n';
 
 let S = { name:"ACCA_GM.EN.txt", text:EXAMPLE, enc:"ansi", base:"ACCA_GM", outEnc:"same",
@@ -248,16 +262,26 @@ function readFile(file){
 
 function msg(t, err, el){ const m = $(el || "msg"); m.textContent = t; m.className = "msg" + (err ? " err" : ""); }
 
-async function callModel(job){
+async function callModel(job, l){
+  if ($("engine").value === "google") {
+    const ps = job.items.map(it => LocCore.protect(it.text, S.keep));
+    const out = await LocCore.googleTranslate(ps.map(p => p.t), gcode(l));
+    const res = {};
+    job.items.forEach((it, i) => { if (out[i]) res[it.k] = LocCore.restore(out[i], ps[i]); });
+    return res;
+  }
   if (sample) {
     const prompt = LocCore.buildPrompt(job);
     const out = sample.json ? await sample.json(prompt, { modelTier: "default" }) : (await sample(prompt, { modelTier: "default" })).text;
     return LocCore.parseReply(out);
   }
-  const r = await fetch("api/translate", { method:"POST", headers:{ "content-type":"application/json" }, body:JSON.stringify(job), signal: abort && abort.signal });
-  const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(j.error || "Server error " + r.status);
-  return j.translations;
+  throw new Error("Claude is only available when this page runs inside Claude");
+}
+
+// Manual route via translate.google.com: copy protected lines, paste the result back.
+let manualKeys = [], manualProt = [];
+function manualList(){
+  return items.filter(it => !S.locked[it.k] && it.text.trim() && !T(S.cur)[it.k]);
 }
 
 async function run(){
@@ -275,7 +299,7 @@ async function run(){
     if (abort.signal.aborted) break;
     msg("Translating " + j.l.n + "… (" + (done + 1) + " of " + jobs.length + ")");
     try {
-      const res = await callModel({ lang:j.l.c, langName:j.l.n, context:S.ctx, keep:S.keep, items:j.part.map(it => ({ k:it.k, text:it.text })) });
+      const res = await callModel({ lang:j.l.c, langName:j.l.n, context:S.ctx, keep:S.keep, items:j.part.map(it => ({ k:it.k, text:it.text })) }, j.l);
       j.part.forEach(it => { const v = res && res[it.k]; if (typeof v === "string" && v) T(j.l.c)[it.k] = v; });
       save();
     } catch (e) {
@@ -347,10 +371,33 @@ $("copy").onclick = async () => {
   catch (e) { msg("Copy was blocked by the browser; use Download instead.", true, "msg2"); }
 };
 
+$("mCopy").onclick = async () => {
+  const l = active().find(x => x.c === S.cur); if (!l) return;
+  const list = manualList();
+  if (!list.length) { msg("Every row of " + l.n + " already has a translation."); return; }
+  manualKeys = list.map(it => it.k); manualProt = list.map(it => LocCore.protect(it.text, S.keep));
+  $("mLink").href = "https://translate.google.com/?sl=it&tl=" + encodeURIComponent(gcode(l)) + "&op=translate";
+  const txt = manualProt.map(p => p.t).join("\n");
+  try { await navigator.clipboard.writeText(txt); msg("Copied " + list.length + " strings for " + l.n + " (" + txt.length + " characters). Now open Google Translate."); }
+  catch (e) { $("mPaste").value = txt; $("mPaste").select(); msg("The browser blocked copying: the strings are selected in the box below, press Ctrl+C.", true); }
+};
+$("mApply").onclick = () => {
+  if (!manualKeys.length) { msg("Press Copy strings first, so the lines can be matched.", true); return; }
+  const lines = $("mPaste").value.replace(/\r/g, "").replace(/\n+$/, "").split("\n");
+  if (lines.length !== manualKeys.length) { msg("Expected " + manualKeys.length + " lines, got " + lines.length + ". Paste the whole translation without adding or removing lines.", true); return; }
+  manualKeys.forEach((k, i) => { if (lines[i].trim()) T(S.cur)[k] = LocCore.restore(lines[i], manualProt[i]); });
+  manualKeys = []; $("mPaste").value = ""; save(); drawTabs(); drawGrid();
+  msg("Applied. Review rows marked “Check”.");
+};
+
 load();
 (async () => {
   if (!window.claude || !window.claude.use) return;
   try { sample = await window.claude.use("sample"); } catch (e) {}
+  if (sample) {
+    const e = $("engine"); e.textContent = "";
+    const o = document.createElement("option"); o.value = "claude"; o.textContent = "Claude (inside Claude only)"; e.append(o);
+  }
   try { downloads = await window.claude.use("downloads"); } catch (e) {}
 })();
 }
