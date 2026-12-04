@@ -1,0 +1,196 @@
+/* Localizer text-file engine: read, parse, write, check. No DOM. */
+(function (root) {
+  "use strict";
+
+  // Windows-1252 bytes 0x80-0x9F
+  var CP_HI = [0x20AC,0,0x201A,0x0192,0x201E,0x2026,0x2020,0x2021,0x02C6,0x2030,0x0160,0x2039,0x0152,0,0x017D,0,
+               0,0x2018,0x2019,0x201C,0x201D,0x2022,0x2013,0x2014,0x02DC,0x2122,0x0161,0x203A,0x0153,0,0x017E,0x0178];
+
+  function decode(bytes) {
+    var b = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+    if (b.length >= 3 && b[0] === 0xEF && b[1] === 0xBB && b[2] === 0xBF)
+      return { text: new TextDecoder("utf-8").decode(b.subarray(3)), enc: "utf8bom" };
+    if (b.length >= 2 && b[0] === 0xFF && b[1] === 0xFE)
+      return { text: new TextDecoder("utf-16le").decode(b.subarray(2)), enc: "utf16" };
+    var ascii = true;
+    for (var i = 0; i < b.length; i++) if (b[i] > 127) { ascii = false; break; }
+    if (ascii) return { text: new TextDecoder("utf-8").decode(b), enc: "ansi" };
+    try { return { text: new TextDecoder("utf-8", { fatal: true }).decode(b), enc: "utf8" }; }
+    catch (e) {
+      var s = "";
+      for (var j = 0; j < b.length; j++) {
+        var c = b[j];
+        s += String.fromCharCode(c >= 0x80 && c <= 0x9F && CP_HI[c - 0x80] ? CP_HI[c - 0x80] : c);
+      }
+      return { text: s, enc: "ansi" };
+    }
+  }
+
+  function encodeAnsi(text) {
+    var out = new Uint8Array(text.length), bad = {}, n = 0;
+    for (var i = 0; i < text.length; i++) {
+      var c = text.charCodeAt(i), v = -1;
+      if (c < 0x80 || (c >= 0xA0 && c <= 0xFF)) v = c;
+      else { var k = CP_HI.indexOf(c); if (k >= 0 && c) v = 0x80 + k; }
+      if (v < 0) { bad[text[i]] = 1; v = 0x3F; }
+      out[n++] = v;
+    }
+    return { bytes: out, bad: Object.keys(bad) };
+  }
+
+  function encode(text, enc) {
+    if (enc === "ansi") return encodeAnsi(text);
+    var u = new TextEncoder().encode(text);
+    if (enc === "utf8bom") { var o = new Uint8Array(u.length + 3); o.set([0xEF, 0xBB, 0xBF]); o.set(u, 3); return { bytes: o, bad: [] }; }
+    if (enc === "utf16") {
+      var w = new Uint8Array(2 + text.length * 2); w[0] = 0xFF; w[1] = 0xFE;
+      for (var i = 0; i < text.length; i++) { var c = text.charCodeAt(i); w[2 + i * 2] = c & 255; w[3 + i * 2] = c >> 8; }
+      return { bytes: w, bad: [] };
+    }
+    return { bytes: u, bad: [] };
+  }
+
+  // Parse the values part of a line: "a","b c","say ""hi""" -> [a, b c, say "hi"]
+  function parseValues(s, delim) {
+    var vals = [], i = 0, n = s.length;
+    while (true) {
+      while (i < n && s[i] === " ") i++;
+      if (i < n && s[i] === '"') {
+        var v = ""; i++;
+        while (true) {
+          if (i >= n) return null;                       // unterminated quote
+          if (s[i] === '"') { if (s[i + 1] === '"') { v += '"'; i += 2; continue; } i++; break; }
+          v += s[i++];
+        }
+        vals.push({ v: v, q: true });
+      } else {
+        var j = s.indexOf(delim, i); if (j < 0) j = n;
+        vals.push({ v: s.slice(i, j), q: false }); i = j;
+      }
+      while (i < n && s[i] === " ") i++;
+      if (i >= n) break;
+      if (s[i] !== delim) return null;
+      i++;
+    }
+    return vals;
+  }
+
+  function parse(text) {
+    var eol = text.indexOf("\r\n") >= 0 ? "\r\n" : "\n";
+    var raw = text.split(eol), delim = ",", section = "Forms", lines = [], count = 0;
+    var m = text.match(/Delimiter:(\w+)/i);
+    if (m && /^tab$/i.test(m[1])) delim = "\t";
+    for (var i = 0; i < raw.length; i++) {
+      var t = raw[i];
+      if (t === "" || t[0] === ";") {
+        if (/^;\s*Constants/i.test(t)) section = "Constants";
+        else if (/^;\s*External/i.test(t)) section = "External";
+        lines.push({ kind: "raw", text: t }); continue;
+      }
+      var c = t.indexOf(":");
+      var vals = c > 0 ? parseValues(t.slice(c + 1), delim) : null;
+      if (!vals) { lines.push({ kind: "raw", text: t, unparsed: true }); continue; }
+      lines.push({ kind: "entry", id: t.slice(0, c), vals: vals, section: section, line: i + 1 });
+      count += vals.length;
+    }
+    return { lines: lines, eol: eol, delim: delim, count: count };
+  }
+
+  function quote(v) { return '"' + v.replace(/"/g, '""') + '"'; }
+
+  // tr(lineIndex, valueIndex, source) -> string to write, or null to keep source
+  function serialize(doc, tr) {
+    var out = [];
+    doc.lines.forEach(function (L, li) {
+      if (L.kind === "raw") { out.push(L.text); return; }
+      var parts = L.vals.map(function (o, vi) {
+        var t = tr ? tr(li, vi, o.v) : null;
+        if (t === null || t === undefined) t = o.v;
+        return (o.q || t !== o.v) ? quote(t) : t;
+      });
+      out.push(L.id + ":" + parts.join(doc.delim));
+    });
+    return out.join(doc.eol);
+  }
+
+  function count(re, s) { var m = s.match(re); return m ? m.length : 0; }
+  function placeholders(s) {
+    return (s.match(/%(\d+:)?-?\d*(\.\d+)?[sdfeugnmpx]/gi) || []).map(function (x) { return x.toLowerCase(); }).sort().join("|");
+  }
+
+  // Returns a list of short problem descriptions; empty list = OK.
+  function check(src, tgt) {
+    var p = [];
+    if (src.trim() && !tgt.trim()) p.push("empty");
+    if (placeholders(src) !== placeholders(tgt)) p.push("placeholders %");
+    var a1 = count(/&(?!&)/g, src.replace(/&&/g, "")), a2 = count(/&(?!&)/g, tgt.replace(/&&/g, ""));
+    if (a1 !== a2) p.push("& shortcut");
+    if (count(/&&/g, src) !== count(/&&/g, tgt)) p.push("&&");
+    if (count(/\n|#13|\\n/g, src) !== count(/\n|#13|\\n/g, tgt)) p.push("line breaks");
+    if (/^\s/.test(src) !== /^\s/.test(tgt) || /\s$/.test(src) !== /\s$/.test(tgt)) p.push("edge spaces");
+    if (/[:.!?…]$/.test(src.trim()) && src.trim().slice(-1) !== tgt.trim().slice(-1)) p.push("end punctuation");
+    if (tgt.indexOf('"') >= 0 && src.indexOf('"') < 0) p.push("new quote mark");
+    return p;
+  }
+
+  // Name without the language part: "ACCA_GM.EN.txt" -> "ACCA_GM"
+  function baseName(name) {
+    var b = name.replace(/\.txt$/i, "");
+    var m = b.match(/^(.*)\.([A-Za-z]{2,3}|ntv)$/);
+    return m ? m[1] : b;
+  }
+
+  // Minimal ZIP (stored, no compression)
+  var CRC = (function () { var t = [], c; for (var n = 0; n < 256; n++) { c = n; for (var k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+  function crc32(b) { var c = 0xFFFFFFFF; for (var i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+  function zip(files) {
+    var enc = new TextEncoder(), chunks = [], central = [], off = 0;
+    function u16(v) { return [v & 255, (v >> 8) & 255]; }
+    function u32(v) { return [v & 255, (v >> 8) & 255, (v >> 16) & 255, (v >>> 24) & 255]; }
+    files.forEach(function (f) {
+      var nm = enc.encode(f.name), crc = crc32(f.bytes), sz = f.bytes.length;
+      var head = [].concat(u32(0x04034b50), u16(20), u16(0), u16(0), u16(0), u16(0x21), u32(crc), u32(sz), u32(sz), u16(nm.length), u16(0));
+      chunks.push(new Uint8Array(head), nm, f.bytes);
+      central.push([].concat(u32(0x02014b50), u16(20), u16(20), u16(0), u16(0), u16(0), u16(0x21), u32(crc), u32(sz), u32(sz),
+        u16(nm.length), u16(0), u16(0), u16(0), u16(0), u32(0), u32(off)), nm);
+      off += head.length + nm.length + sz;
+    });
+    var cdStart = off, cdSize = 0;
+    central.forEach(function (c, i) { var a = i % 2 ? c : new Uint8Array(c); chunks.push(a); cdSize += a.length; });
+    chunks.push(new Uint8Array([].concat(u32(0x06054b50), u16(0), u16(0), u16(files.length), u16(files.length), u32(cdSize), u32(cdStart), u16(0))));
+    var total = chunks.reduce(function (s, c) { return s + c.length; }, 0), out = new Uint8Array(total), p = 0;
+    chunks.forEach(function (c) { out.set(c, p); p += c.length; });
+    return out;
+  }
+
+  // Prompt shared by the browser (Claude artifact) and the Vercel function.
+  function buildPrompt(job) {
+    var src = {};
+    job.items.forEach(function (it) { src[it.k] = it.text; });
+    return [
+      "You translate the user interface strings of a Windows desktop program (Delphi, Korzh Localizer).",
+      "Source language: Italian. Target language: " + job.langName + " (" + job.lang + ").",
+      job.context ? "About the program and its users: " + job.context : "",
+      job.keep ? "Never translate these terms, copy them exactly: " + job.keep : "",
+      "Rules:",
+      "- Translate the meaning for a software UI: short, natural, the usual wording of " + job.langName + " software (menus, buttons, messages).",
+      "- Keep every & accelerator (exactly one per string if the source has one), && pairs, % placeholders such as %s %d %0:s, line breaks, leading/trailing spaces and final punctuation (: ... !).",
+      "- Product, company and brand names stay as they are (e.g. ACCA SOFTWARE, Google Maps).",
+      "- Keep length close to the Italian; buttons and labels have little room.",
+      "- Do not add quotes or explanations.",
+      "Return ONLY a JSON object with the same keys and the translated strings as values.",
+      "Strings:",
+      JSON.stringify(src)
+    ].filter(Boolean).join("\n");
+  }
+
+  function parseReply(text) {
+    if (text && typeof text === "object") return text;
+    var s = String(text || ""), a = s.indexOf("{"), b = s.lastIndexOf("}");
+    if (a < 0 || b <= a) throw new Error("No JSON in the answer");
+    return JSON.parse(s.slice(a, b + 1));
+  }
+
+  var api = { buildPrompt: buildPrompt, parseReply: parseReply, decode: decode, encode: encode, parse: parse, serialize: serialize, check: check, baseName: baseName, zip: zip, quote: quote };
+  if (typeof module !== "undefined" && module.exports) module.exports = api; else root.LocCore = api;
+})(typeof self !== "undefined" ? self : this);
