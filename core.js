@@ -119,13 +119,24 @@
   }
 
   // Returns a list of short problem descriptions; empty list = OK.
-  function check(src, tgt) {
+  var TAG = /<\/?[A-Za-z!][^<>]*>/g, ENT = /&(#\d+|#x[0-9a-f]+|[a-z][a-z0-9]{1,7});/gi;
+  function tags(s) { return (s.match(TAG) || []).map(function (t) { return t.replace(/\s+/g, " ").toLowerCase(); }).join(""); }
+  function visible(s) { return s.replace(TAG, " ").replace(ENT, "\u0001"); }
+
+  function check(src, tgt, keep) {
     var p = [];
+    String(keep || "").split(",").map(function (x) { return x.trim(); }).filter(Boolean).forEach(function (term) {
+      if (src.split(term).length !== tgt.split(term).length && p.indexOf("kept terms") < 0) p.push("kept terms");
+    });
     if (src.trim() && !tgt.trim()) p.push("empty");
-    if (placeholders(src) !== placeholders(tgt)) p.push("placeholders %");
-    var a1 = count(/&(?!&)/g, src.replace(/&&/g, "")), a2 = count(/&(?!&)/g, tgt.replace(/&&/g, ""));
+    if (tags(src) !== tags(tgt)) p.push("HTML tags");
+    if (count(ENT, src) !== count(ENT, tgt)) p.push("HTML entities");
+    var vs = visible(src), vt = visible(tgt);
+    if (placeholders(vs) !== placeholders(vt)) p.push("placeholders %");
+    var a1 = count(/&(?!&)/g, vs.replace(/&&/g, "")), a2 = count(/&(?!&)/g, vt.replace(/&&/g, ""));
     if (a1 !== a2) p.push("& shortcut");
-    if (count(/&&/g, src) !== count(/&&/g, tgt)) p.push("&&");
+    if (count(/&&/g, vs) !== count(/&&/g, vt)) p.push("&&");
+    src = vs; tgt = vt;
     if (count(/\n|#13|\\n/g, src) !== count(/\n|#13|\\n/g, tgt)) p.push("line breaks");
     if (/^\s/.test(src) !== /^\s/.test(tgt) || /\s$/.test(src) !== /\s$/.test(tgt)) p.push("edge spaces");
     if (/[:.!?…]$/.test(src.trim()) && src.trim().slice(-1) !== tgt.trim().slice(-1)) p.push("end punctuation");
@@ -174,6 +185,7 @@
       job.keep ? "Never translate these terms, copy them exactly: " + job.keep : "",
       "Rules:",
       "- Translate the meaning for a software UI: short, natural, the usual wording of " + job.langName + " software (menus, buttons, messages).",
+      "- Strings may contain HTML: keep every tag, attribute and entity (e.g. <br>, <B>, &quot;) exactly as written and in the same order. Translate, and improve where clumsy, only the visible text between the tags.",
       "- Keep every & accelerator (exactly one per string if the source has one), && pairs, % placeholders such as %s %d %0:s, line breaks, leading/trailing spaces and final punctuation (: ... !).",
       "- Product, company and brand names stay as they are (e.g. ACCA SOFTWARE, Google Maps).",
       "- Keep length close to the Italian; buttons and labels have little room.",
@@ -200,11 +212,11 @@
     var terms = String(keep || "").split(",").map(function (x) { return x.trim(); }).filter(Boolean)
       .sort(function (a, b) { return b.length - a.length; })
       .map(function (x) { return x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); });
-    var re = "%(\\d+:)?-?\\d*(\\.\\d+)?[sdfeugnmpx]|&&|\\r?\\n|#13#10|\\\\n";
+    var re = "<\\/?[A-Za-z!][^<>]*>|&(?:#\\d+|#x[0-9a-f]+|[a-z][a-z0-9]{1,7});|%(\\d+:)?-?\\d*(\\.\\d+)?[sdfeugnmpx]|&&|\\r?\\n|#13#10|\\\\n";
     if (terms.length) re = "\\b(?:" + terms.join("|") + ")\\b|" + re;
     t = t.replace(new RegExp(re, "gi"), function (m) { tok.push(m); return "{" + (tok.length - 1) + "}"; });
-    t = t.replace(/&(?=\S)/, function () { acc = "1"; return ""; });
-    if (acc) { var m = s.replace(/&&/g, "").match(/&(\S)/); acc = m ? m[1] : ""; }
+    var am = t.match(/&(?=[^\s{])/);
+    if (am) { acc = t[am.index + 1]; t = t.slice(0, am.index) + t.slice(am.index + 1); }
     return { t: t, tok: tok, acc: acc, lead: lead, trail: trail };
   }
 

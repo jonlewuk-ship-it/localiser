@@ -122,7 +122,10 @@ textarea{resize:vertical}
 .id{font-variant-numeric:tabular-nums;color:var(--mute);font-size:14px;padding-top:9px}
 .id small{display:block;font-size:13px}
 .it{padding-top:9px;white-space:pre-wrap;overflow-wrap:anywhere}
-.r textarea{min-height:44px;padding:8px 10px;font-size:16px;line-height:1.4}
+.r textarea{min-height:44px;padding:8px 10px;font-size:16px;line-height:1.4;resize:none;overflow:hidden;field-sizing:content}
+.st .btn{display:block;margin-top:8px;padding:6px 12px;min-height:40px;font-size:14px}
+.st .conf{color:var(--ok);font-weight:500}
+.r.verify{background:color-mix(in srgb,var(--acc) 7%,transparent)}
 .st{font-size:13px;padding-top:9px}
 .st .ok{color:var(--ok)}.st .bad{color:var(--warn)}.st .none{color:var(--mute)}
 .lock{display:flex;flex-direction:column;align-items:center;font-size:13px;color:var(--mute);padding-top:6px}
@@ -141,7 +144,7 @@ footer{color:var(--mute);font-size:14px;padding:0 0 40px}
   <div class="tabs" id="tabs" role="tablist"></div>
   <div class="tools">
     <div class="row">
-      <select id="filter" style="width:auto"><option value="all">All rows</option><option value="issue">Rows with issues</option><option value="empty">Not translated</option></select>
+      <select id="filter" style="width:auto"><option value="all">All rows</option><option value="issue">To verify (issues or edited)</option><option value="conf">Confirmed</option><option value="empty">Not translated</option></select>
       <label style="margin:0;display:flex;gap:6px;align-items:center"><input type="checkbox" id="fillIt" checked style="width:18px;height:18px;accent-color:var(--acc)"> Empty rows keep Italian in the file</label>
     </div>
     <div class="row">
@@ -188,6 +191,14 @@ function load(){
 
 function active(){ return S.langs.filter(l => l.on); }
 function T(c){ return S.tr[c] || (S.tr[c] = {}); }
+function M(name, c){ S[name] = S[name] || {}; return S[name][c] || (S[name][c] = {}); }
+function setMachine(c, k, v){ T(c)[k] = v; delete M("conf", c)[k]; delete M("edit", c)[k]; }
+function issues(c, it){ const t = T(c)[it.k]; return t ? LocCore.check(it.text, t, S.keep) : []; }
+function needsVerify(c, it){
+  if (S.locked[it.k] || !T(c)[it.k] || M("conf", c)[it.k]) return false;
+  return !!M("edit", c)[it.k] || issues(c, it).length > 0;
+}
+function fit(ta){ ta.style.height = "auto"; ta.style.height = (ta.scrollHeight + 2) + "px"; }
 
 function drawLangs(){
   const box = $("langs"); box.textContent = "";
@@ -201,7 +212,7 @@ function drawLangs(){
 
 function stats(c){
   let done = 0, iss = 0;
-  items.forEach(it => { const t = T(c)[it.k]; if (S.locked[it.k]) { done++; return; } if (t) { done++; if (LocCore.check(it.text, t).length) iss++; } });
+  items.forEach(it => { if (S.locked[it.k] || T(c)[it.k]) done++; if (needsVerify(c, it)) iss++; });
   return { done, iss };
 }
 
@@ -210,7 +221,7 @@ function drawTabs(){
   active().forEach(l => {
     const b = document.createElement("button"); b.className = "tab" + (l.c === S.cur ? " on" : ""); b.setAttribute("role", "tab");
     const s = stats(l.c); b.append(l.n);
-    const sm = document.createElement("small"); sm.textContent = s.done + "/" + items.length + (s.iss ? " · " + s.iss + " to check" : ""); b.append(sm);
+    const sm = document.createElement("small"); sm.textContent = s.done + "/" + items.length + (s.iss ? " · " + s.iss + " to verify" : ""); b.append(sm);
     b.onclick = () => { S.cur = l.c; save(); drawTabs(); drawGrid(); };
     box.append(b);
   });
@@ -218,11 +229,22 @@ function drawTabs(){
 
 function status(el, it){
   el.textContent = "";
-  const t = T(S.cur)[it.k], sp = document.createElement("span");
-  if (S.locked[it.k]) { sp.className = "none"; sp.textContent = "Kept in Italian"; }
+  const c = S.cur, t = T(c)[it.k], sp = document.createElement("span"), row = el.parentNode;
+  const p = issues(c, it), edited = !!M("edit", c)[it.k], conf = !!M("conf", c)[it.k];
+  if (S.locked[it.k]) { sp.className = "none"; sp.textContent = "Kept in native language"; }
   else if (!t) { sp.className = "none"; sp.textContent = "Not translated"; }
-  else { const p = LocCore.check(it.text, t); sp.className = p.length ? "bad" : "ok"; sp.textContent = p.length ? "Check: " + p.join(", ") : "OK"; }
+  else if (conf) { sp.className = "conf"; sp.textContent = "✓ Confirmed"; }
+  else if (edited) { sp.className = p.length ? "bad" : "ok"; sp.textContent = "Edited" + (p.length ? " · check: " + p.join(", ") : ""); }
+  else if (p.length) { sp.className = "bad"; sp.textContent = "Check: " + p.join(", "); }
+  else { sp.className = "ok"; sp.textContent = "OK"; }
   el.append(sp);
+  if (t && !S.locked[it.k] && !conf && (edited || p.length)) {
+    const b = document.createElement("button"); b.className = "btn"; b.type = "button";
+    b.textContent = edited ? "Confirm translation" : "Confirm as is";
+    b.onclick = () => { M("conf", c)[it.k] = 1; delete M("edit", c)[it.k]; save(); drawTabs(); if ($("filter").value === "issue") drawGrid(); else status(el, it); };
+    el.append(b);
+  }
+  if (row) row.classList.toggle("verify", needsVerify(c, it));
 }
 
 function drawGrid(){
@@ -238,20 +260,26 @@ function drawGrid(){
   items.forEach(it => {
     const t = T(S.cur)[it.k] || "";
     if (flt === "empty" && (t || S.locked[it.k])) return;
-    if (flt === "issue" && (!t || S.locked[it.k] || !LocCore.check(it.text, t).length)) return;
+    if (flt === "issue" && !needsVerify(S.cur, it)) return;
+    if (flt === "conf" && !M("conf", S.cur)[it.k]) return;
     shown++;
     const r = document.createElement("div"); r.className = "r" + (S.locked[it.k] ? " locked" : "");
     const id = document.createElement("div"); id.className = "id"; id.textContent = it.id;
     if (it.n > 1) { const s = document.createElement("small"); s.textContent = "item " + (it.vi + 1) + "/" + it.n; id.append(s); }
     const src = document.createElement("div"); src.className = "it"; src.textContent = it.text; src.lang = "it";
     const ta = document.createElement("textarea"); ta.rows = 1; ta.value = t; ta.disabled = !!S.locked[it.k]; ta.setAttribute("aria-label", "Translation of ID " + it.id);
-    const st = document.createElement("div"); st.className = "st"; status(st, it);
-    ta.oninput = () => { if (ta.value) T(S.cur)[it.k] = ta.value; else delete T(S.cur)[it.k]; status(st, it); save(); };
+    const st = document.createElement("div"); st.className = "st";
+    ta.oninput = () => {
+      const c = S.cur;
+      if (ta.value) T(c)[it.k] = ta.value; else delete T(c)[it.k];
+      M("edit", c)[it.k] = 1; delete M("conf", c)[it.k];
+      fit(ta); status(st, it); save();
+    };
     ta.onchange = drawTabs;
     const lk = document.createElement("label"); lk.className = "lock"; const cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = !!S.locked[it.k];
     cb.onchange = () => { if (cb.checked) S.locked[it.k] = 1; else delete S.locked[it.k]; save(); drawTabs(); drawGrid(); };
     lk.append(cb, "Keep");
-    r.append(id, src, ta, st, lk); g.append(r);
+    r.append(id, src, ta, st, lk); g.append(r); status(st, it); fit(ta);
   });
   if (!shown) { const e = document.createElement("div"); e.className = "empty"; e.textContent = "No rows match this filter."; g.append(e); }
 }
@@ -262,7 +290,7 @@ function readFile(file){
     const d = LocCore.decode(new Uint8Array(fr.result));
     const p = LocCore.parse(d.text);
     if (!p.count) { msg("No strings found. Is this a Localizer text export (ID:\"text\" lines)?", true); return; }
-    S = Object.assign(S, { name:file.name, text:d.text, enc:d.enc, base:LocCore.baseName(file.name), tr:{}, locked:{} });
+    S = Object.assign(S, { name:file.name, text:d.text, enc:d.enc, base:LocCore.baseName(file.name), tr:{}, locked:{}, conf:{}, edit:{} });
     save(); load(); msg("Loaded " + p.count + " strings from " + file.name + ".");
   };
   fr.readAsArrayBuffer(file);
@@ -328,7 +356,7 @@ async function run(){
     msg("Translating " + j.l.n + "… (" + (done + 1) + " of " + jobs.length + ")");
     try {
       const res = await callModel({ lang:j.l.c, langName:j.l.n, context:S.ctx, keep:S.keep, items:j.part.map(it => ({ k:it.k, text:it.text })) }, j.l);
-      j.part.forEach(it => { const v = res && res[it.k]; if (typeof v === "string" && v) T(j.l.c)[it.k] = v; });
+      j.part.forEach(it => { const v = res && res[it.k]; if (typeof v === "string" && v) setMachine(j.l.c, it.k, v); });
       save();
     } catch (e) {
       if (abort.signal.aborted) break;
@@ -385,6 +413,9 @@ $("keep").oninput = e => { S.keep = e.target.value; save(); };
 $("fillIt").onchange = e => { S.fillIt = e.target.checked; save(); };
 $("filter").onchange = drawGrid;
 $("engine").onchange = engineUI;
+let gridW = 0;
+const gridRO = new ResizeObserver(en => { const w = Math.round(en[0].contentRect.width); if (w !== gridW) { gridW = w; document.querySelectorAll("#grid textarea").forEach(fit); } });
+gridRO.observe($("grid"));
 $("apiKey").oninput = e => { S.key = e.target.value.trim(); save(); };
 $("addLang").onclick = () => {
   const c = $("newCode").value.trim().toUpperCase(), n = $("newName").value.trim();
@@ -415,7 +446,7 @@ $("mApply").onclick = () => {
   if (!manualKeys.length) { msg("Press Copy strings first, so the lines can be matched.", true); return; }
   const lines = $("mPaste").value.replace(/\r/g, "").replace(/\n+$/, "").split("\n");
   if (lines.length !== manualKeys.length) { msg("Expected " + manualKeys.length + " lines, got " + lines.length + ". Paste the whole translation without adding or removing lines.", true); return; }
-  manualKeys.forEach((k, i) => { if (lines[i].trim()) T(S.cur)[k] = LocCore.restore(lines[i], manualProt[i]); });
+  manualKeys.forEach((k, i) => { if (lines[i].trim()) setMachine(S.cur, k, LocCore.restore(lines[i], manualProt[i])); });
   manualKeys = []; $("mPaste").value = ""; save(); drawTabs(); drawGrid();
   msg("Applied. Review rows marked “Check”.");
 };

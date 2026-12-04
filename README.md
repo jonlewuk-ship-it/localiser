@@ -16,7 +16,9 @@ Translate the **native Italian strings** exported by Korzh Localizer into other 
 3. **Translate** with **Google Translate**, free and with no key. Each user's own browser calls Google directly; there is no server and nothing billed to you. Before sending, the page hides `&` shortcuts, `%s` placeholders, `&&`, line breaks and the "Never translate" terms behind `{0}` marks, then puts them back.
    - **Claude** (optional, never the default): each person uses their own account. On the website they paste their own Anthropic API key, which stays in their browser and is billed to them; inside Claude it uses their Claude sign-in.
    - **By hand** (always works): *Copy strings* → paste into translate.google.com → paste the result back → *Apply*. Lines are matched one by one.
-4. **Review**: each row shows the Italian text, the translation and automatic checks. Edit any cell, or tick *Keep* to leave a string in Italian.
+4. **Review**: each row shows the source text, the translation (the box grows to show it all) and automatic checks: HTML tags and entities, `&` shortcuts, `%` placeholders, line breaks, edge spaces, end punctuation and "Never translate" terms. The **To verify** filter lists rows with issues or manual edits. Press **Confirm as is**, or edit the text and press **Confirm translation**. Tick *Keep* to leave a string untranslated.
+
+   **HTML strings**: tags, attributes and entities (`<font …>`, `<br>`, `&quot;`) are never sent for translation; only the visible text between them is translated, then the structure is rebuilt exactly.
 5. **Download** one `.txt` per language (named after your file, e.g. `MyProgram.PT.txt`) or all of them in a `.zip`.
 
 What is written back unchanged: lines starting with `;`, IDs, line order, list items (`6:"a","b"`), quoting (`"` doubled as `""`), line endings (CRLF) and the encoding of the source file (ANSI by default; UTF-8 can be chosen). Only the text inside the quotes changes.
