@@ -21,6 +21,14 @@ Translate the **native Italian strings** exported by Korzh Localizer into other 
    **HTML strings**: tags, attributes and entities (`<font …>`, `<br>`, `&quot;`) are never sent for translation; only the visible text between them is translated, then the structure is rebuilt exactly.
 5. **Download** one `.txt` per language (named after your file, e.g. `MyProgram.PT.txt`) or all of them in a `.zip`.
 
+**How Google is used**
+- HTML strings are split at block tags (`<br>`, `<p>`, `<font>`, …): those tags never reach Google. Inline tags (`<B>`, `<i>`) and terms you list are hidden behind `{0}` marks.
+- `&quot;` is sent as a real quote and turned back into `&quot;` afterwards.
+- Identical strings are translated once and reused, so the wording is consistent.
+- Afterwards the page matches `...`/`…`, a final `:`, quote style (`"` vs `“ ”`/`« »`) and the case of the first letter to the source.
+
+**Structure guarantee**: before any download the output is read back and compared with the input: same number of lines, same `;` lines, same IDs in the same order, same number of items per line, same line endings. If anything differs, the download is blocked. Line breaks can't be typed into a translation and are removed if a translator returns one.
+
 What is written back unchanged: lines starting with `;`, IDs, line order, list items (`6:"a","b"`), quoting (`"` doubled as `""`), line endings (CRLF) and the encoding of the source file (ANSI by default; UTF-8 can be chosen). Only the text inside the quotes changes.
 
 ## Deploy on Vercel (browser only)

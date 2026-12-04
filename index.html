@@ -212,7 +212,7 @@ function drawLangs(){
 
 function stats(c){
   let done = 0, iss = 0;
-  items.forEach(it => { if (S.locked[it.k] || T(c)[it.k]) done++; if (needsVerify(c, it)) iss++; });
+  items.forEach(it => { if (S.locked[it.k] || T(c)[it.k] || !it.text.trim()) done++; if (needsVerify(c, it)) iss++; });
   return { done, iss };
 }
 
@@ -276,6 +276,7 @@ function drawGrid(){
       fit(ta); status(st, it); save();
     };
     ta.onchange = drawTabs;
+    ta.onkeydown = e => { if (e.key === "Enter" && !/[\r\n]/.test(it.text)) e.preventDefault(); };
     const lk = document.createElement("label"); lk.className = "lock"; const cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = !!S.locked[it.k];
     cb.onchange = () => { if (cb.checked) S.locked[it.k] = 1; else delete S.locked[it.k]; save(); drawTabs(); drawGrid(); };
     lk.append(cb, "Keep");
@@ -301,16 +302,15 @@ function msg(t, err, el){ const m = $(el || "msg"); m.textContent = t; m.classNa
 async function callModel(job, l){
   if ($("engine").value === "google") {
     if (inClaude) throw new Error("Google can't be reached from inside Claude. Use “Or by hand on translate.google.com” below");
-    const ps = job.items.map(it => LocCore.protect(it.text, S.keep));
-    const out = await LocCore.googleTranslate(ps.map(p => p.t), gcode(l));
+    const out = await LocCore.googleTranslateAll(job.items.map(it => it.text), gcode(l), S.keep);
     const res = {};
-    job.items.forEach((it, i) => { if (out[i]) res[it.k] = LocCore.restore(out[i], ps[i]); });
+    job.items.forEach((it, i) => { if (out[i]) res[it.k] = out[i]; });
     return res;
   }
   if (sample) {
     const prompt = LocCore.buildPrompt(job);
     const out = sample.json ? await sample.json(prompt, { modelTier: "default" }) : (await sample(prompt, { modelTier: "default" })).text;
-    return LocCore.parseReply(out);
+    return fixAll(job, LocCore.parseReply(out));
   }
   if (inClaude) throw new Error("Claude is not available in this view yet; wait a moment and try again");
   if (!S.key) throw new Error("Enter your Anthropic API key to use Claude, or choose Google Translate");
@@ -322,7 +322,11 @@ async function callModel(job, l){
   });
   const d = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error((d.error && d.error.message) || "Claude API error " + r.status);
-  return LocCore.parseReply((d.content || []).filter(c => c.type === "text").map(c => c.text).join(""));
+  return fixAll(job, LocCore.parseReply((d.content || []).filter(c => c.type === "text").map(c => c.text).join("")));
+}
+function fixAll(job, res){
+  job.items.forEach(it => { if (typeof res[it.k] === "string" && res[it.k]) res[it.k] = LocCore.autofix(it.text, res[it.k]); });
+  return res;
 }
 
 const inClaude = !!(window.claude && window.claude.use);
@@ -335,7 +339,7 @@ function engineUI(){
 }
 
 // Manual route via translate.google.com: copy protected lines, paste the result back.
-let manualKeys = [], manualProt = [];
+let manualKeys = [], manualPlan = null;
 function manualList(){
   return items.filter(it => !S.locked[it.k] && it.text.trim() && !T(S.cur)[it.k]);
 }
@@ -346,7 +350,8 @@ async function run(){
   const jobs = [];
   langs.forEach(l => {
     const todo = items.filter(it => !S.locked[it.k] && it.text.trim() && !(onlyEmpty && T(l.c)[it.k]));
-    for (let i = 0; i < todo.length; i += 60) jobs.push({ l, part: todo.slice(i, i + 60) });
+    const size = $("engine").value === "google" ? 400 : 60;
+    for (let i = 0; i < todo.length; i += size) jobs.push({ l, part: todo.slice(i, i + size) });
   });
   if (!jobs.length) { msg("Nothing to translate: every row already has a translation."); return; }
   abort = new AbortController(); $("run").disabled = true; $("stop").hidden = false;
@@ -380,7 +385,10 @@ function buildFile(c){
   });
   const enc = S.outEnc === "same" ? S.enc : S.outEnc;
   const out = LocCore.encode(text, enc);
-  return { name: (S.base || "translation") + "." + c + ".txt", bytes: out.bytes, bad: out.bad, text };
+  // Read the file back exactly as Localizer will, and compare it with the source.
+  const back = LocCore.decode(out.bytes).text;
+  const problems = LocCore.verifyStructure(S.text, back);
+  return { name: (S.base || "translation") + "." + c + ".txt", bytes: out.bytes, bad: out.bad, text, problems };
 }
 
 async function offer(name, bytes){
@@ -425,8 +433,13 @@ $("addLang").onclick = () => {
 };
 $("run").onclick = run;
 $("stop").onclick = () => abort && abort.abort();
-$("dlOne").onclick = () => { const f = buildFile(S.cur); if (warnBad([f])) offer(f.name, f.bytes); };
-$("dlAll").onclick = () => { const fs = active().map(l => buildFile(l.c)); warnBad(fs); offer((S.base || "translation") + "_translations.zip", LocCore.zip(fs)); };
+function structureOk(files){
+  const bad = files.filter(f => f.problems.length);
+  if (bad.length) { msg("Download stopped: " + bad[0].name + " would not match the source structure (" + bad[0].problems.slice(0, 3).join("; ") + "). Please send this message to the developer.", true, "msg2"); return false; }
+  return true;
+}
+$("dlOne").onclick = () => { const f = buildFile(S.cur); if (structureOk([f]) && warnBad([f])) offer(f.name, f.bytes); };
+$("dlAll").onclick = () => { const fs = active().map(l => buildFile(l.c)); if (!structureOk(fs)) return; warnBad(fs); offer((S.base || "translation") + "_translations.zip", LocCore.zip(fs)); };
 $("copy").onclick = async () => {
   try { await navigator.clipboard.writeText(buildFile(S.cur).text); msg("Copied. Paste into a text editor and save with the encoding shown above.", false, "msg2"); }
   catch (e) { msg("Copy was blocked by the browser; use Download instead.", true, "msg2"); }
@@ -436,17 +449,18 @@ $("mCopy").onclick = async () => {
   const l = active().find(x => x.c === S.cur); if (!l) return;
   const list = manualList();
   if (!list.length) { msg("Every row of " + l.n + " already has a translation."); return; }
-  manualKeys = list.map(it => it.k); manualProt = list.map(it => LocCore.protect(it.text, S.keep));
+  manualKeys = list.map(it => it.k); manualPlan = LocCore.buildPlan(list.map(it => it.text), S.keep);
   $("mLink").href = "https://translate.google.com/?sl=it&tl=" + encodeURIComponent(gcode(l)) + "&op=translate";
-  const txt = manualProt.map(p => p.t).join("\n");
-  try { await navigator.clipboard.writeText(txt); msg("Copied " + list.length + " strings for " + l.n + " (" + txt.length + " characters). Now open Google Translate."); }
+  const txt = manualPlan.lines.join("\n");
+  if (!manualPlan.lines.length) { manualPlan.assemble([]).forEach((t, i) => t && setMachine(S.cur, manualKeys[i], t)); manualKeys = []; save(); drawTabs(); drawGrid(); msg("Nothing needed Google: those rows were copied as they are."); return; }
+  try { await navigator.clipboard.writeText(txt); msg("Copied " + manualPlan.lines.length + " lines for " + l.n + " (" + txt.length + " characters" + (txt.length > 5000 ? ", over Google's 5,000 limit: paste in parts and join them back in order" : "") + "). Now open Google Translate."); }
   catch (e) { $("mPaste").value = txt; $("mPaste").select(); msg("The browser blocked copying: the strings are selected in the box below, press Ctrl+C.", true); }
 };
 $("mApply").onclick = () => {
   if (!manualKeys.length) { msg("Press Copy strings first, so the lines can be matched.", true); return; }
   const lines = $("mPaste").value.replace(/\r/g, "").replace(/\n+$/, "").split("\n");
-  if (lines.length !== manualKeys.length) { msg("Expected " + manualKeys.length + " lines, got " + lines.length + ". Paste the whole translation without adding or removing lines.", true); return; }
-  manualKeys.forEach((k, i) => { if (lines[i].trim()) setMachine(S.cur, k, LocCore.restore(lines[i], manualProt[i])); });
+  if (lines.length !== manualPlan.lines.length) { msg("Expected " + manualPlan.lines.length + " lines, got " + lines.length + ". Paste the whole translation without adding or removing lines.", true); return; }
+  manualPlan.assemble(lines).forEach((t, i) => { if (t) setMachine(S.cur, manualKeys[i], t); });
   manualKeys = []; $("mPaste").value = ""; save(); drawTabs(); drawGrid();
   msg("Applied. Review rows marked “Check”.");
 };

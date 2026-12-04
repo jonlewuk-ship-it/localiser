@@ -106,6 +106,10 @@
       var parts = L.vals.map(function (o, vi) {
         var t = tr ? tr(li, vi, o.v) : null;
         if (t === null || t === undefined) t = o.v;
+        // A value can never span lines in this format: line breaks typed or returned are turned into spaces.
+        if (!/[\r\n]/.test(o.v)) t = String(t).replace(/\r\n|\r|\n/g, " ");
+        // An unquoted source value that would need quotes after translation is quoted.
+        if (!o.q && t !== o.v) return quote(t);
         return (o.q || t !== o.v) ? quote(t) : t;
       });
       out.push(L.id + ":" + parts.join(doc.delim));
@@ -261,6 +265,112 @@
     return out;
   }
 
-  var api = { protect: protect, restore: restore, googleTranslate: googleTranslate, buildPrompt: buildPrompt, parseReply: parseReply, decode: decode, encode: encode, parse: parse, serialize: serialize, check: check, baseName: baseName, zip: zip, quote: quote };
+  // --- Structure guarantee: the output must mirror the input line for line ---
+  function verifyStructure(srcText, outText) {
+    var a = parse(srcText), b = parse(outText), p = [];
+    if (a.eol !== b.eol) p.push("line endings differ");
+    if (a.lines.length !== b.lines.length) { p.push("line count " + b.lines.length + " instead of " + a.lines.length); return p; }
+    for (var i = 0; i < a.lines.length && p.length < 10; i++) {
+      var x = a.lines[i], y = b.lines[i], n = "line " + (i + 1) + ": ";
+      if (x.kind !== y.kind) { p.push(n + "kind changed"); continue; }
+      if (x.kind === "raw") { if (x.text !== y.text) p.push(n + "changed"); continue; }
+      if (x.id !== y.id) p.push(n + "ID " + y.id + " instead of " + x.id);
+      if (x.vals.length !== y.vals.length) p.push(n + y.vals.length + " values instead of " + x.vals.length);
+    }
+    return p;
+  }
+
+  // --- Translation plan: split, protect, de-duplicate; then rebuild ---
+  var BLOCK = /<\/?(?:br|p|div|li|ul|ol|table|tr|td|th|h[1-6]|font|center|hr|body|html)\b[^<>]*>/gi;
+  var QUOTES = /["\u201C\u201D\u201E\u00AB\u00BB]/g;
+
+  function hasWords(s) { return /[A-Za-z\u00C0-\u024F\u0370-\u03FF\u0400-\u04FF]{2,}/.test(s.replace(TAG, " ").replace(ENT, " ").replace(/%\S/g, " ")); }
+
+  function splitBlocks(s) {
+    var parts = [], last = 0, m;
+    BLOCK.lastIndex = 0;
+    while ((m = BLOCK.exec(s))) {
+      if (m.index > last) parts.push({ text: s.slice(last, m.index) });
+      parts.push({ tag: m[0] });
+      last = m.index + m[0].length;
+    }
+    if (last < s.length) parts.push({ text: s.slice(last) });
+    return parts;
+  }
+
+  // Small fixes Google often needs: ellipsis, final colon, first-letter case, double spaces.
+  function autofix(src, tgt) {
+    var vs = src.replace(TAG, "").trim(), vt = tgt.replace(TAG, "").trim();
+    if (/\.\.\.$/.test(vs) && /\u2026$/.test(vt)) tgt = tgt.replace(/\u2026(\s*(<[^<>]*>\s*)*)$/, "...$1");
+    if (/\u2026$/.test(vs) && /\.\.\.$/.test(vt)) tgt = tgt.replace(/\.\.\.(\s*(<[^<>]*>\s*)*)$/, "\u2026$1");
+    if (/:$/.test(vs) && /[^:.!?\s]$/.test(vt)) tgt = tgt.replace(/(\s*(<[^<>]*>\s*)*)$/, ":$1");
+    var fs = vs.replace(/^[^A-Za-z\u00C0-\u024F]+/, "")[0], ft = vt.replace(/^[^A-Za-z\u00C0-\u024F]+/, "")[0];
+    if (fs && ft && vs !== vs.toUpperCase()) {
+      var want = fs === fs.toUpperCase() ? ft.toUpperCase() : ft.toLowerCase();
+      if (want !== ft) {
+        // first visible letter, skipping tags
+        var masked = tgt.replace(TAG, function (m) { return Array(m.length + 1).join("\u0000"); });
+        var i = masked.indexOf(ft);
+        if (i >= 0) tgt = tgt.slice(0, i) + want + tgt.slice(i + 1);
+      }
+    }
+    // Same quote style as the source: plain " in, plain " out.
+    if (/"/.test(src.replace(TAG, "")) && !/[\u201C\u201D\u201E\u00AB\u00BB]/.test(src)) {
+      tgt = tgt.replace(TAG, function (m) { return m.replace(/"/g, "\u0000"); })
+               .replace(/[\u201C\u201D\u201E]|\u00AB\s?|\s?\u00BB/g, '"').replace(/\u0000/g, '"');
+    }
+    if (!/ {2}/.test(src)) tgt = tgt.replace(/([^ ]) {2,}(?=[^ ])/g, "$1 ");
+    return tgt;
+  }
+
+  function buildPlan(texts, keep) {
+    var lines = [], uniq = {}, units = [];
+    texts.forEach(function (src, i) {
+      if (uniq[src] !== undefined) { units[uniq[src]].idx.push(i); return; }
+      var u = { src: src, idx: [i], parts: [] };
+      uniq[src] = units.length; units.push(u);
+      if (!hasWords(src)) { u.fixed = src; return; }
+      splitBlocks(src).forEach(function (part) {
+        if (part.tag) { u.parts.push({ lit: part.tag }); return; }
+        var t = part.text, lead = t.match(/^\s*/)[0], trail = t.slice(lead.length).match(/\s*$/)[0], core = t.slice(lead.length, t.length - trail.length);
+        if (!hasWords(core)) { u.parts.push({ lit: t }); return; }
+        var q = /&quot;/i.test(core);
+        var pr = protect(q ? core.replace(/&quot;/gi, '"') : core, keep);
+        if (!hasWords(pr.t.replace(/\{\d+\}/g, " "))) { u.parts.push({ lit: t }); return; }   // only protected terms: copy
+        u.parts.push({ lead: lead, trail: trail, p: pr, q: q, line: lines.push(pr.t) - 1 });
+      });
+    });
+    return {
+      lines: lines,
+      assemble: function (out) {
+        var res = new Array(texts.length);
+        units.forEach(function (u) {
+          var r = u.fixed;
+          if (r === undefined) {
+            var ok = true;
+            r = u.parts.map(function (pt) {
+              if (pt.lit !== undefined) return pt.lit;
+              var o = out[pt.line];
+              if (!o || !String(o).trim()) { ok = false; return ""; }
+              var t = restore(o, pt.p);
+              if (pt.q) t = t.replace(QUOTES, "&quot;");
+              return pt.lead + t + pt.trail;
+            }).join("");
+            r = ok ? autofix(u.src, r) : undefined;
+          }
+          u.idx.forEach(function (i) { res[i] = r; });
+        });
+        return res;
+      }
+    };
+  }
+
+  async function googleTranslateAll(texts, tl, keep, fetchFn) {
+    var plan = buildPlan(texts, keep);
+    var out = plan.lines.length ? await googleTranslate(plan.lines, tl, fetchFn) : [];
+    return plan.assemble(out);
+  }
+
+  var api = { verifyStructure: verifyStructure, buildPlan: buildPlan, googleTranslateAll: googleTranslateAll, autofix: autofix, protect: protect, restore: restore, googleTranslate: googleTranslate, buildPrompt: buildPrompt, parseReply: parseReply, decode: decode, encode: encode, parse: parse, serialize: serialize, check: check, baseName: baseName, zip: zip, quote: quote };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.LocCore = api;
 })(typeof self !== "undefined" ? self : this);
