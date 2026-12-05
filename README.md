@@ -31,6 +31,14 @@ Translate the **native Italian strings** exported by Korzh Localizer into other 
 
 What is written back unchanged: lines starting with `;`, IDs, line order, list items (`6:"a","b"`), quoting (`"` doubled as `""`), line endings (CRLF) and the encoding of the source file (ANSI by default; UTF-8 can be chosen). Only the text inside the quotes changes.
 
+## Interface
+
+- Five steps across the top (**Load → Languages → Translate → Review → Export**), each marked done as you go.
+- Italian tooltips on every control: hover, or tap the **i** buttons.
+- **File data sheet**: strings, words, characters, IDs, HTML strings, duplicates, encoding, line endings, sections, lists, placeholders, shortcuts, longest string, file date and load date.
+- **Translation log** per language: translated / total, to verify, confirmed, date and time of translation, duration, engine and number of requests.
+- **Localisation report**: everything above in one text, to copy or included in the `.zip` as `REPORT_<name>.txt`.
+
 ## Deploy on Vercel (browser only)
 
 On [vercel.com](https://vercel.com) choose **Add New → Project** and import `jonlewuk-ship-it/localiser`. No build settings and no environment variables are needed: it is a static page.

@@ -5,158 +5,275 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Localiser Translator</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-/* VOICE work tool for a localisation team
-   IDEA a precision instrument: source on the left, readout of each language on the right
-   PICTURE the review grid itself, Italian against the target, with check marks per row
-   COLOUR aluminium ground, black ink, orange pointer for actions and issues
-   TYPE Geist 600 + Geist
-   LAYOUT setup strip on top, grid below; on phones cards stack Italian over translation */
-:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--panel:light-dark(#fff,#1d1f22);--ink:light-dark(#111,#eceef0);--mute:light-dark(#5d6168,#9aa0a8);--line:light-dark(#cfd2d6,#33363b);--acc:#ff4f00;--ok:light-dark(#127a3c,#4cc27a);--warn:light-dark(#b23c00,#ff8a4c)}
+/* VOICE work tool for a localisation team: calm, exact, nothing decorative
+   IDEA a precision instrument: one scale across the top (the five steps), readouts below
+   PICTURE the step scale in the header band, then the review grid as the working surface
+   COLOUR aluminium ground, black ink, one orange pointer for the current step and actions
+   TYPE Geist 600 for headings and readouts + Geist for text
+   LAYOUT header band with the step scale; sections stacked in order; on phones everything one column */
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#121315);--panel:light-dark(#fff,#1b1d20);--sunk:light-dark(#f4f5f6,#16181a);--ink:light-dark(#121314,#eceef0);--mute:light-dark(#5b6068,#9aa0a8);--line:light-dark(#d3d6da,#30333a);--acc:#ff4f00;--accInk:light-dark(#c23a00,#ff7a3d);--ok:light-dark(#137a3e,#4cc27a);--warn:light-dark(#b23c00,#ff8a4c);--band:#141517;--bandInk:#eceef0}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.5 Geist,system-ui,"Segoe UI",sans-serif;overflow-x:clip}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 button,input,select,textarea{font:inherit;color:inherit}
-.wrap{max-width:1240px;margin:0 auto;padding:0 max(16px,4vw)}
+code{font-size:.92em}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:max(16px,4vw)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<style>
-header{padding:28px 0 18px}
-h1{font-size:clamp(30px,4vw,44px);line-height:1.05;letter-spacing:-.02em;margin:0 0 6px;font-weight:600}
-.sub{color:var(--mute);margin:0;max-width:70ch}
-.setup{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:14px}
-@media(max-width:820px){.setup{grid-template-columns:minmax(0,1fr)}}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
-.card h2{font-size:16px;margin:0 0 10px;font-weight:600}
-.drop{border:2px dashed var(--line);border-radius:8px;padding:16px;text-align:center;cursor:pointer}
-.drop.over{border-color:var(--acc)}
-.facts{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:10px;font-size:14px;color:var(--mute)}
-.facts b{color:var(--ink);font-weight:500}
-label{display:block;font-size:14px;color:var(--mute);margin:10px 0 4px}
-input[type=text],select,textarea{width:100%;border:1px solid var(--line);background:var(--bg);border-radius:6px;padding:9px 10px;font-size:16px;min-height:44px}
-textarea{resize:vertical}
-.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:22px;padding:8px 12px;min-height:44px;cursor:pointer;user-select:none;background:var(--bg)}
-.chip input{accent-color:var(--acc);width:18px;height:18px}
-.chip.on{border-color:var(--ink)}
-.btn{border:1px solid var(--ink);background:var(--panel);border-radius:8px;padding:10px 16px;min-height:44px;cursor:pointer;font-weight:500}
-.btn.go{background:var(--acc);border-color:var(--acc);color:#fff}
-.btn:disabled{opacity:.45;cursor:default}
-.btn:focus-visible,.chip:focus-within,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
-.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin-top:10px}
-.bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .3s}
-.msg{font-size:14px;margin-top:8px;min-height:1.5em}
-.msg.err{color:var(--warn)}
-</style>
-<div class="wrap">
-<header>
-  <h1>Localiser Translator</h1>
-  <p class="sub">Load the native Italian <code>.txt</code> exported by Korzh Localizer, translate it, review it, and download one <code>.txt</code> per language in the same format, ready to import.</p>
-</header>
 
-<section class="setup">
-  <div class="card">
-    <h2>1. Native strings file</h2>
-    <div class="drop" id="drop" tabindex="0" role="button">Drop the <b>.txt</b> here or click to choose<input type="file" id="file" accept=".txt,text/plain" hidden></div>
-    <div class="facts" id="facts"></div>
-    <div class="row" style="margin-top:6px">
-      <div style="flex:1 1 180px"><label for="base">Output file name (before .CODE.txt)</label><input type="text" id="base"></div>
-      <div style="flex:1 1 180px"><label for="enc">Output encoding</label>
-        <select id="enc"><option value="same">Same as source</option><option value="ansi">ANSI (Windows-1252)</option><option value="utf8">UTF-8</option><option value="utf8bom">UTF-8 with BOM</option><option value="utf16">Unicode (UTF-16)</option></select></div>
+<style>
+.band{background:var(--band);color:var(--bandInk);padding-block:26px 22px}
+.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+h1{font-size:clamp(30px,4vw,44px);line-height:1.05;letter-spacing:-.02em;margin:0;font-weight:600}
+.sub{color:#a8adb4;margin:6px 0 0;max-width:62ch}
+.sub code{color:#fff}
+.scale{list-style:none;margin:26px 0 0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));position:relative}
+.scale::before{content:"";position:absolute;left:10%;right:10%;top:17px;height:2px;background:#3a3d43}
+.scale li{position:relative;text-align:center}
+.scale a{display:inline-flex;flex-direction:column;align-items:center;gap:6px;color:#a8adb4;text-decoration:none;min-height:44px;padding:0 4px}
+.scale b{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--band);border:2px solid #4a4e55;font-weight:600;font-size:15px;color:#cfd3d8;position:relative}
+.scale span{font-size:14px;line-height:1.2}
+.scale .done b{background:#2b2e33;border-color:#8a9099;color:#fff}
+.scale .done b::after{content:"";position:absolute;right:-3px;bottom:-3px;width:12px;height:12px;border-radius:50%;background:var(--ok);border:2px solid var(--band)}
+.scale .now b{background:var(--acc);border-color:var(--acc);color:#fff}
+.scale .now span{color:#fff;font-weight:500}
+.scale a:focus-visible{outline:3px solid var(--acc);outline-offset:3px;border-radius:8px}
+@media(max-width:560px){.scale span{font-size:12px}.scale b{width:30px;height:30px;font-size:13px}.scale::before{top:14px}}
+
+main{padding-block:22px 48px;display:grid;gap:18px}
+.sec{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:clamp(16px,2.2vw,24px);scroll-margin-top:12px}
+.sec>header{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:baseline;justify-content:space-between;margin-bottom:14px}
+h2{font-size:22px;line-height:1.15;margin:0;font-weight:600;letter-spacing:-.01em}
+.hint{color:var(--mute);font-size:14px;margin:0}
+label,.lbl{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--mute);margin:12px 0 5px}
+input[type=text],input[type=password],input[type=search],select,textarea{width:100%;border:1px solid var(--line);background:var(--sunk);border-radius:8px;padding:9px 11px;font-size:16px;min-height:44px}
+textarea{resize:vertical}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 18px}
+@media(max-width:760px){.cols{grid-template-columns:minmax(0,1fr)}}
+.btn{border:1px solid var(--ink);background:var(--panel);border-radius:9px;padding:10px 16px;min-height:44px;cursor:pointer;font-weight:500;white-space:nowrap}
+.btn.go{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.quiet{border-color:var(--line)}
+.btn:disabled{opacity:.4;cursor:default}
+.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.drop:focus-visible,.chip:focus-within,.i:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
+.check{display:inline-flex;align-items:center;gap:8px;color:var(--ink);font-size:15px;margin:0;min-height:44px;cursor:pointer}
+.check input{width:18px;height:18px;accent-color:var(--acc)}
+.i{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;border:1px solid var(--line);background:var(--sunk);color:var(--mute);font-size:12px;font-weight:600;cursor:help;padding:0;flex:none}
+.msg{font-size:14px;margin:10px 0 0;min-height:1.5em}
+.msg.err{color:var(--warn)}
+#tip{position:fixed;z-index:50;max-width:300px;background:#141517;color:#f1f2f4;font-size:14px;line-height:1.4;padding:9px 12px;border-radius:8px;box-shadow:0 6px 20px rgb(0 0 0/.25);pointer-events:none;opacity:0;transition:opacity .12s}
+#tip.on{opacity:1}
+</style>
+<div id="tip" role="tooltip"></div>
+
+<div class="band">
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <h1>Localiser Translator</h1>
+        <p class="sub">Native strings <code>.txt</code> from Korzh Localizer in, translated <code>.txt</code> files out, line for line in the same format.</p>
+      </div>
     </div>
+    <ol class="scale" id="scale">
+      <li><a href="#s-file" data-tip="Carica il file .txt delle stringhe native."><b>1</b><span>Load file</span></a></li>
+      <li><a href="#s-lang" data-tip="Scegli le lingue di destinazione e i termini da proteggere."><b>2</b><span>Languages</span></a></li>
+      <li><a href="#s-run" data-tip="Traduci con Google (gratis) o con il tuo account Claude."><b>3</b><span>Translate</span></a></li>
+      <li><a href="#s-review" data-tip="Controlla, modifica e conferma le traduzioni."><b>4</b><span>Review</span></a></li>
+      <li><a href="#s-export" data-tip="Scarica i file .txt pronti per l'import e il report."><b>5</b><span>Export</span></a></li>
+    </ol>
   </div>
-  <div class="card">
-    <h2>2. Languages and context</h2>
-    <div class="row" id="langs"></div>
-    <div class="row" style="margin-top:8px">
-      <input type="text" id="newCode" placeholder="Code, e.g. NL" style="flex:0 1 130px">
-      <input type="text" id="newName" placeholder="Language, e.g. Dutch" style="flex:1 1 150px">
-      <button class="btn" id="addLang">Add</button>
-    </div>
-    <label for="ctx">What the program does, who uses it, tone</label>
-    <textarea id="ctx" rows="2"></textarea>
-    <label for="keep">Never translate (comma separated)</label>
-    <input type="text" id="keep">
-    <label for="engine">Translate with</label>
-    <select id="engine"><option value="google" selected>Google Translate (free, no key)</option><option value="claude">Claude (with your own account)</option></select>
-    <div id="keyRow" hidden>
-      <label for="apiKey">Your Anthropic API key (stays in this browser, used only for your translations)</label>
-      <input type="password" id="apiKey" autocomplete="off" placeholder="sk-ant-...">
-    </div>
-    <p id="engNote" class="msg" style="margin:6px 0 0"></p>
-    <div class="row" style="margin-top:12px">
-      <button class="btn go" id="run">Translate</button>
-      <button class="btn" id="stop" hidden>Stop</button>
-      <label style="margin:0;display:flex;gap:6px;align-items:center"><input type="checkbox" id="onlyEmpty" checked style="width:18px;height:18px;accent-color:var(--acc)"> Only empty rows</label>
-    </div>
-    <div class="bar"><i id="prog"></i></div>
-    <div class="msg" id="msg"></div>
-    <details id="manual" style="margin-top:10px">
-      <summary style="cursor:pointer;min-height:44px;display:flex;align-items:center">Or by hand on translate.google.com</summary>
-      <ol style="margin:6px 0 10px;padding-left:20px;font-size:15px">
-        <li><button class="btn" id="mCopy">Copy strings</button> of the open language tab (empty rows, one per line).</li>
-        <li><a id="mLink" href="https://translate.google.com/" target="_blank" rel="noopener">Open Google Translate</a>, paste on the Italian side (up to 5,000 characters at a time), copy the translation.</li>
-        <li>Paste it here and press Apply. Keep the <code>{0}</code> marks as they are.</li>
-      </ol>
-      <textarea id="mPaste" rows="4" placeholder="Paste Google's translation here"></textarea>
-      <button class="btn" id="mApply" style="margin-top:8px">Apply</button>
-    </details>
-  </div>
-</section>
 </div>
 
+<main class="wrap">
+
 <style>
-.review{padding-block:22px 40px}
-.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
-.tab{flex:none;border:1px solid var(--line);background:var(--panel);border-radius:8px 8px 0 0;padding:10px 14px;min-height:44px;cursor:pointer;white-space:nowrap}
-.tab.on{border-color:var(--ink);border-bottom:3px solid var(--acc);font-weight:600}
+.load{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:18px;align-items:stretch}
+@media(max-width:820px){.load{grid-template-columns:minmax(0,1fr)}}
+.drop{border:2px dashed var(--line);border-radius:12px;padding:22px 16px;text-align:center;cursor:pointer;background:var(--sunk);display:grid;gap:8px;place-items:center;min-height:170px}
+.drop.over{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 6%,var(--sunk))}
+.drop svg{width:46px;height:46px}
+.drop strong{font-size:17px}
+.drop small{color:var(--mute);font-size:14px}
+.reads{display:grid;grid-template-columns:repeat(auto-fit,minmax(7.5em,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.read{background:var(--panel);padding:10px 12px;cursor:help}
+.read em{display:block;font-style:normal;font-size:13px;color:var(--mute)}
+.read strong{font-size:clamp(22px,2.4vw,28px);font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-.01em;line-height:1.2}
+.spec{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 16px;margin:14px 0 0;font-size:15px}
+.spec dt{color:var(--mute)}
+.spec dd{margin:0;overflow-wrap:anywhere}
+.empty{padding:26px 16px;text-align:center;color:var(--mute)}
+</style>
+<section class="sec" id="s-file">
+  <header><h2>Load the native strings</h2><p class="hint">Exported from Localizer as text: lines like <code>12:"Testo"</code></p></header>
+  <div class="load">
+    <div class="drop" id="drop" tabindex="0" role="button" data-tip="Trascina qui il file .txt delle stringhe native esportato da Localizer, oppure clicca per sceglierlo dal computer.">
+      <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M12 6h17l9 9v27H12z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M29 6v9h9" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M25 37V22m-6 6 6-6 6 6" fill="none" stroke="#ff4f00" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <strong id="dropTitle">Drop the .txt here</strong>
+      <small id="dropSub">or click to choose a file</small>
+      <input type="file" id="file" accept=".txt,text/plain" hidden>
+    </div>
+    <div id="sheet"><div class="empty">No file loaded yet. Its data sheet appears here: strings, words, HTML, encoding, dates.</div></div>
+  </div>
+  <p class="msg" id="fileMsg"></p>
+</section>
+
+<style>
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:24px;padding:8px 14px 8px 10px;min-height:44px;cursor:pointer;user-select:none;background:var(--sunk);font-size:15px}
+.chip input{width:18px;height:18px;accent-color:var(--acc)}
+.chip.on{border-color:var(--ink);background:var(--panel)}
+.chip code{color:var(--mute);font-size:13px}
+.add{display:grid;grid-template-columns:110px minmax(0,1fr) auto;gap:8px;margin-top:10px;max-width:520px}
+</style>
+<section class="sec" id="s-lang">
+  <header><h2>Languages and terms</h2><p class="hint">The source is Italian. Pick one or more targets.</p></header>
+  <div class="chips" id="langs"></div>
+  <div class="add">
+    <input type="text" id="newCode" placeholder="Code" aria-label="Language code" data-tip="Codice lingua di 2–3 lettere, lo stesso usato in Localizer (es. NL, PL, SLO).">
+    <input type="text" id="newName" placeholder="Language name, e.g. Dutch" aria-label="Language name" data-tip="Nome della lingua in inglese, es. Dutch, Polish, Slovenian.">
+    <button class="btn quiet" id="addLang" data-tip="Aggiunge la lingua all'elenco delle destinazioni.">Add</button>
+  </div>
+  <div class="cols">
+    <div>
+      <label for="keep">Never translate <button class="i" type="button" data-tip="Termini da non tradurre mai, separati da virgola (es. ACCA, usBIM, Google Maps). Vengono protetti durante la traduzione e controllati nella revisione.">i</button></label>
+      <input type="text" id="keep" placeholder="ACCA, usBIM, Google Maps">
+    </div>
+    <div>
+      <label for="ctx">About the program (Claude only) <button class="i" type="button" data-tip="Descrivi il programma, gli utenti e il tono. Viene usato solo con Claude: Google Translate non accetta contesto.">i</button></label>
+      <input type="text" id="ctx" placeholder="Construction software for engineers and architects">
+    </div>
+  </div>
+</section>
+
+<style>
+.runbar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 18px;align-items:end}
+@media(max-width:700px){.runbar{grid-template-columns:minmax(0,1fr)}}
+.prog{display:flex;align-items:center;gap:12px;margin-top:14px}
+.bar{flex:1;height:8px;background:var(--sunk);border:1px solid var(--line);border-radius:5px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .3s}
+.clock{font-variant-numeric:tabular-nums;font-size:14px;color:var(--mute);white-space:nowrap}
+.tw{overflow-x:auto;margin-top:14px;border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:9px 12px;border-top:1px solid var(--line);vertical-align:top}
+thead th{border-top:0;font-size:13px;font-weight:500;color:var(--mute);background:var(--sunk);white-space:nowrap}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td.d{white-space:nowrap;font-variant-numeric:tabular-nums}
+.pill{display:inline-block;font-size:13px;padding:2px 9px;border-radius:20px;border:1px solid var(--line);white-space:nowrap}
+.pill.ok{color:var(--ok);border-color:currentColor}.pill.warn{color:var(--warn);border-color:currentColor}
+details.manual{margin-top:14px;border-top:1px solid var(--line);padding-top:6px}
+details.manual summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px;font-weight:500}
+details.manual ol{margin:4px 0 10px;padding-left:22px;display:grid;gap:8px}
+</style>
+<section class="sec" id="s-run">
+  <header><h2>Translate</h2><p class="hint" id="runHint">Google Translate is free and needs no key.</p></header>
+  <div class="runbar">
+    <div class="cols" style="gap:0 18px">
+      <div>
+        <label for="engine">Translate with <button class="i" type="button" data-tip="Google Translate è gratuito e non richiede chiavi: è l'opzione predefinita. Claude usa il tuo account personale e può migliorare lo stile.">i</button></label>
+        <select id="engine"><option value="google" selected>Google Translate (free, no key)</option><option value="claude">Claude (with your own account)</option></select>
+      </div>
+      <div id="keyRow" hidden>
+        <label for="apiKey">Your Anthropic API key <button class="i" type="button" data-tip="La chiave resta solo in questo browser e i costi sono addebitati sul tuo account Anthropic.">i</button></label>
+        <input type="password" id="apiKey" autocomplete="off" placeholder="sk-ant-...">
+      </div>
+    </div>
+    <div class="row">
+      <label class="check" data-tip="Traduce solo le righe ancora vuote: le traduzioni esistenti, modificate o confermate restano invariate."><input type="checkbox" id="onlyEmpty" checked> Only empty rows</label>
+      <button class="btn go" id="run" data-tip="Avvia la traduzione per tutte le lingue selezionate.">Translate</button>
+      <button class="btn" id="stop" hidden data-tip="Interrompe la traduzione: quanto già tradotto resta salvato.">Stop</button>
+    </div>
+  </div>
+  <p class="msg" id="engNote" style="margin-top:6px"></p>
+  <div class="prog"><div class="bar"><i id="prog"></i></div><span class="clock" id="clock">0.0 s</span></div>
+  <p class="msg" id="msg"></p>
+  <div class="tw"><table id="runs"><thead><tr>
+    <th>Language</th><th class="n" data-tip="Stringhe tradotte sul totale (le righe mantenute in lingua nativa contano come fatte).">Translated</th><th class="n" data-tip="Righe con problemi rilevati o modificate e non ancora confermate.">To verify</th><th class="n" data-tip="Righe confermate durante la revisione.">Confirmed</th><th data-tip="Data e ora dell'ultima traduzione automatica di questa lingua.">Translated on</th><th class="n" data-tip="Tempo impiegato dall'ultima traduzione di questa lingua.">Duration</th><th data-tip="Motore usato per l'ultima traduzione.">Engine</th><th class="n" data-tip="Numero di richieste inviate al servizio di traduzione.">Requests</th>
+  </tr></thead><tbody></tbody></table></div>
+  <details class="manual" id="manual">
+    <summary data-tip="Alternativa manuale, sempre disponibile: copia le stringhe, traducile su translate.google.com e incolla qui il risultato.">Or by hand on translate.google.com</summary>
+    <ol>
+      <li><button class="btn quiet" id="mCopy" data-tip="Copia le stringhe da tradurre della lingua aperta nella revisione, una per riga.">Copy strings</button> of the language open in Review (empty rows, one per line).</li>
+      <li><a id="mLink" href="https://translate.google.com/" target="_blank" rel="noopener">Open Google Translate</a>, paste on the Italian side (up to 5,000 characters at a time) and copy the result.</li>
+      <li>Paste it below and press Apply. Keep the <code>{0}</code> marks as they are.</li>
+    </ol>
+    <textarea id="mPaste" rows="4" placeholder="Paste Google's translation here" data-tip="Incolla qui la traduzione di Google, senza aggiungere o togliere righe."></textarea>
+    <button class="btn quiet" id="mApply" style="margin-top:8px" data-tip="Inserisce le righe tradotte nelle righe corrispondenti.">Apply</button>
+  </details>
+</section>
+
+<style>
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;border-bottom:1px solid var(--line)}
+.tab{flex:none;border:1px solid var(--line);border-bottom:0;background:var(--sunk);border-radius:9px 9px 0 0;padding:9px 14px;min-height:44px;cursor:pointer;white-space:nowrap}
+.tab.on{background:var(--panel);border-color:var(--ink);box-shadow:inset 0 3px 0 var(--acc);font-weight:600}
 .tab small{color:var(--mute);font-weight:400;margin-left:6px}
-.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin:12px 0}
-.grid{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}
-.r{display:grid;grid-template-columns:70px minmax(0,1fr) minmax(0,1.2fr) 150px 64px;gap:12px;padding:10px 14px;border-top:1px solid var(--line);align-items:start}
-.r.head{border-top:0;font-size:13px;color:var(--mute);padding-block:8px}
+.tools{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:10px;margin:14px 0}
+@media(max-width:600px){.tools{grid-template-columns:minmax(0,1fr)}}
+.grid{border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.r{display:grid;grid-template-columns:76px minmax(0,1fr) minmax(0,1.25fr) 156px 56px;gap:12px;padding:10px 14px;border-top:1px solid var(--line);align-items:start}
+.r.head{border-top:0;font-size:13px;color:var(--mute);padding-block:8px;background:var(--sunk);position:sticky;top:0;z-index:1}
+.r.verify{background:color-mix(in srgb,var(--acc) 7%,transparent)}
 .id{font-variant-numeric:tabular-nums;color:var(--mute);font-size:14px;padding-top:9px}
 .id small{display:block;font-size:13px}
-.it{padding-top:9px;white-space:pre-wrap;overflow-wrap:anywhere}
-.r textarea{min-height:44px;padding:8px 10px;font-size:16px;line-height:1.4;resize:none;overflow:hidden;field-sizing:content}
-.st .btn{display:block;margin-top:8px;padding:6px 12px;min-height:40px;font-size:14px}
-.st .conf{color:var(--ok);font-weight:500}
-.r.verify{background:color-mix(in srgb,var(--acc) 7%,transparent)}
-.st{font-size:13px;padding-top:9px}
-.st .ok{color:var(--ok)}.st .bad{color:var(--warn)}.st .none{color:var(--mute)}
-.lock{display:flex;flex-direction:column;align-items:center;font-size:13px;color:var(--mute);padding-top:6px}
-.lock input{width:20px;height:20px;accent-color:var(--acc)}
+.src{padding-top:9px;white-space:pre-wrap;overflow-wrap:anywhere}
+.r textarea{min-height:44px;padding:8px 10px;line-height:1.4;resize:none;overflow:hidden;field-sizing:content;background:var(--sunk)}
 .r.locked textarea{opacity:.5}
-.empty{padding:28px;text-align:center;color:var(--mute)}
-@media(max-width:700px){
+.st{font-size:13px;padding-top:9px}
+.st .ok{color:var(--ok)}.st .bad{color:var(--warn)}.st .none{color:var(--mute)}.st .conf{color:var(--ok);font-weight:600}
+.st .btn{display:block;margin-top:8px;padding:6px 12px;min-height:40px;font-size:14px}
+.lock{display:flex;flex-direction:column;align-items:center;font-size:12px;color:var(--mute);padding-top:6px;margin:0}
+.lock input{width:20px;height:20px;accent-color:var(--acc)}
+@media(max-width:720px){
   .r.head{display:none}
   .r{grid-template-columns:minmax(0,1fr) auto;gap:6px 10px}
   .id{grid-column:1/2;padding:0}.lock{grid-column:2/3;grid-row:1/3}
-  .it{grid-column:1/2;padding:0}.r textarea{grid-column:1/3}.st{grid-column:1/3;padding:0}
+  .src{grid-column:1/2;padding:0}.r textarea{grid-column:1/3}.st{grid-column:1/3;padding:0}
 }
-footer{color:var(--mute);font-size:14px;padding:0 0 40px}
 </style>
-<div class="wrap review">
+<section class="sec" id="s-review">
+  <header><h2>Review</h2><p class="hint">Edit any translation; rows with issues are tinted until confirmed.</p></header>
   <div class="tabs" id="tabs" role="tablist"></div>
   <div class="tools">
-    <div class="row">
-      <select id="filter" style="width:auto"><option value="all">All rows</option><option value="issue">To verify (issues or edited)</option><option value="conf">Confirmed</option><option value="empty">Not translated</option></select>
-      <label style="margin:0;display:flex;gap:6px;align-items:center"><input type="checkbox" id="fillIt" checked style="width:18px;height:18px;accent-color:var(--acc)"> Empty rows keep Italian in the file</label>
-    </div>
-    <div class="row">
-      <button class="btn" id="copy">Copy text</button>
-      <button class="btn" id="dlOne">Download .txt</button>
-      <button class="btn go" id="dlAll">Download all (.zip)</button>
-    </div>
+    <select id="filter" aria-label="Filter rows" data-tip="Mostra tutte le righe, solo quelle da verificare (problemi o modifiche), quelle confermate o quelle non tradotte."><option value="all">All rows</option><option value="issue">To verify</option><option value="conf">Confirmed</option><option value="empty">Not translated</option></select>
+    <input type="search" id="find" placeholder="Search ID or text" aria-label="Search" data-tip="Cerca per ID o per testo, nel sorgente o nella traduzione.">
   </div>
   <div class="grid" id="grid"></div>
-  <div class="msg" id="msg2"></div>
-</div>
-<div class="wrap"><footer>Lines starting with <code>;</code>, IDs, order and quoting are written back unchanged; only the text inside the quotes changes. Work is kept in this browser until you load another file.</footer></div>
+  <p class="msg" id="gridNote"></p>
+</section>
+
+<style>
+.exp{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+@media(max-width:820px){.exp{grid-template-columns:minmax(0,1fr)}}
+pre.report{margin:0;background:var(--sunk);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:13px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;max-height:420px;overflow:auto}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+</style>
+<section class="sec" id="s-export">
+  <header><h2>Export</h2><p class="hint">Every file is read back and checked against the source before it is saved.</p></header>
+  <div class="exp">
+    <div>
+      <label for="base">File name <button class="i" type="button" data-tip="Nome dei file di uscita: verrà aggiunto il codice lingua, es. Programma.PT.txt.">i</button></label>
+      <input type="text" id="base" placeholder="Program">
+      <label for="enc">Encoding <button class="i" type="button" data-tip="Codifica del file di uscita. 'Same as source' mantiene la codifica del file caricato (consigliato per l'import in Localizer).">i</button></label>
+      <select id="enc"><option value="same">Same as source</option><option value="ansi">ANSI (Windows-1252)</option><option value="utf8">UTF-8</option><option value="utf8bom">UTF-8 with BOM</option><option value="utf16">Unicode (UTF-16)</option></select>
+      <label class="check" data-tip="Le righe non tradotte vengono scritte con il testo nativo, così il file ha esattamente le stesse righe del sorgente."><input type="checkbox" id="fillIt" checked> Untranslated rows keep the native text</label>
+      <div class="acts">
+        <button class="btn go" id="dlAll" data-tip="Scarica tutte le lingue selezionate in un unico .zip, insieme al report.">Download all (.zip)</button>
+        <button class="btn" id="dlOne" data-tip="Scarica il file .txt della lingua aperta nella revisione, pronto per l'import in Localizer.">Download open language</button>
+        <button class="btn quiet" id="copy" data-tip="Copia negli appunti il testo del file della lingua aperta.">Copy file text</button>
+      </div>
+      <p class="msg" id="msg2"></p>
+    </div>
+    <div>
+      <div class="row" style="justify-content:space-between;margin:12px 0 5px"><span class="lbl" style="margin:0">Localisation report <button class="i" type="button" data-tip="Riepilogo del file, delle lingue, delle date e dei tempi di traduzione. È incluso nel file .zip.">i</button></span><button class="btn quiet" id="copyRep" data-tip="Copia il report negli appunti.">Copy report</button></div>
+      <pre class="report" id="report"></pre>
+    </div>
+  </div>
+</section>
+</main>
 
 <script src="core.js"></script>
 <script>
@@ -164,31 +281,24 @@ footer{color:var(--mute);font-size:14px;padding:0 0 40px}
 const $ = id => document.getElementById(id);
 const PRESET = [["EN","English"],["PT","Portuguese"],["FR","French"],["DE","German"],["ES","Spanish"]];
 const GCODE = { EN:"en", PT:"pt-PT", FR:"fr", DE:"de", ES:"es", IT:"it", NL:"nl", PL:"pl", RO:"ro", HU:"hu", SL:"sl", SLO:"sl", HR:"hr", CS:"cs", CZ:"cs", EL:"el", GR:"el", TR:"tr", RU:"ru", AR:"ar", BR:"pt", PTB:"pt", SV:"sv", DA:"da", NO:"no", FI:"fi", SK:"sk", BG:"bg", SR:"sr", UK:"uk", ZH:"zh-CN", JA:"ja", KO:"ko" };
+const ENGINE = { google:"Google Translate", claude:"Claude", manual:"Google (by hand)" };
 const gcode = l => GCODE[l.c] || l.c.toLowerCase();
+const inClaude = !!(window.claude && window.claude.use);
+const when = t => t ? new Date(t).toLocaleString("en-GB", { day:"2-digit", month:"short", year:"numeric", hour:"2-digit", minute:"2-digit" }) : "—";
+const kb = n => n < 1024 ? n + " bytes" : (n / 1024).toFixed(1) + " KB";
+const num = n => (n || 0).toLocaleString("en-GB");
+const pl = (n, one, many) => num(n) + " " + (n === 1 ? one : (many || one + "s"));
 
-let S = { name:"", text:"", enc:"ansi", base:"", outEnc:"same",
-  langs:PRESET.map(([c,n])=>({c,n,on:true})), cur:"EN", tr:{}, locked:{},
-  ctx:"", keep:"", fillIt:true };
-try { const saved = JSON.parse(localStorage.getItem("locx2") || "null"); if (saved && saved.text) S = Object.assign(S, saved); } catch (e) {}
-let doc, items, sample = null, downloads = null, abort = null;
+let S = { name:"", text:"", enc:"ansi", base:"", outEnc:"same", langs:PRESET.map(([c, n]) => ({ c, n, on:true })), cur:"EN",
+  tr:{}, locked:{}, conf:{}, edit:{}, ctx:"", keep:"", fillIt:true, key:"", file:null, runs:{}, exported:0 };
+try { const saved = JSON.parse(localStorage.getItem("locx2") || "null"); if (saved) S = Object.assign(S, saved); } catch (e) {}
+let doc, items = [], info = null, sample = null, downloads = null, abort = null, ticker = null;
 
 function save(){ try { localStorage.setItem("locx2", JSON.stringify(S)); } catch (e) {} }
+function el(tag, cls, text){ const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function msg(t, err, id){ const m = $(id || "msg"); m.textContent = t; m.className = "msg" + (err ? " err" : ""); }
 
-function load(){
-  doc = LocCore.parse(S.text);
-  items = [];
-  doc.lines.forEach((L, li) => { if (L.kind === "entry") L.vals.forEach((o, vi) => items.push({ k: li + "." + vi, id: L.id, vi, n: L.vals.length, text: o.v, sec: L.section })); });
-  const bad = doc.lines.filter(l => l.unparsed).length;
-  const encName = { ansi:"ANSI / ASCII", utf8:"UTF-8", utf8bom:"UTF-8 BOM", utf16:"UTF-16" }[S.enc];
-  const f = $("facts"); f.textContent = "";
-  if (!S.text) f.textContent = "No file loaded yet.";
-  else
-  [["File", S.name], ["Strings", items.length], ["Encoding", encName], ["Line ends", doc.eol === "\r\n" ? "CRLF" : "LF"]].concat(bad ? [["Unread lines", bad + " (kept as is)"]] : [])
-    .forEach(([a, b]) => { const s = document.createElement("span"); s.append(a + ": "); const x = document.createElement("b"); x.textContent = b; s.append(x); f.append(s); });
-  $("base").value = S.base; $("enc").value = S.outEnc; $("ctx").value = S.ctx; $("keep").value = S.keep; $("fillIt").checked = S.fillIt;
-  drawLangs(); drawTabs(); drawGrid();
-}
-
+/* ---------- state helpers ---------- */
 function active(){ return S.langs.filter(l => l.on); }
 function T(c){ return S.tr[c] || (S.tr[c] = {}); }
 function M(name, c){ S[name] = S[name] || {}; return S[name][c] || (S[name][c] = {}); }
@@ -198,91 +308,52 @@ function needsVerify(c, it){
   if (S.locked[it.k] || !T(c)[it.k] || M("conf", c)[it.k]) return false;
   return !!M("edit", c)[it.k] || issues(c, it).length > 0;
 }
+function stats(c){
+  let done = 0, ver = 0, conf = 0;
+  items.forEach(it => { if (S.locked[it.k] || T(c)[it.k] || !it.text.trim()) done++; if (needsVerify(c, it)) ver++; if (M("conf", c)[it.k]) conf++; });
+  return { done, ver, conf, total: items.length };
+}
 function fit(ta){ ta.style.height = "auto"; ta.style.height = (ta.scrollHeight + 2) + "px"; }
 
-function drawLangs(){
-  const box = $("langs"); box.textContent = "";
-  S.langs.forEach(l => {
-    const lab = document.createElement("label"); lab.className = "chip" + (l.on ? " on" : "");
-    const cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = l.on;
-    cb.onchange = () => { l.on = cb.checked; if (!active().some(x => x.c === S.cur) && active()[0]) S.cur = active()[0].c; save(); drawLangs(); drawTabs(); drawGrid(); };
-    lab.append(cb, l.n + " (" + l.c + ")"); box.append(lab);
+/* ---------- step 1: file + data sheet ---------- */
+function load(){
+  doc = LocCore.parse(S.text || "");
+  items = [];
+  doc.lines.forEach((L, li) => { if (L.kind === "entry") L.vals.forEach((o, vi) => items.push({ k: li + "." + vi, id: L.id, vi, n: L.vals.length, text: o.v, sec: L.section })); });
+  info = S.text ? LocCore.analyze(doc) : null;
+  $("base").value = S.base; $("enc").value = S.outEnc; $("ctx").value = S.ctx; $("keep").value = S.keep; $("fillIt").checked = S.fillIt;
+  drawSheet(); drawLangs(); refresh();
+}
+
+function drawSheet(){
+  const box = $("sheet"); box.textContent = "";
+  $("dropTitle").textContent = S.text ? "Replace the file" : "Drop the .txt here";
+  $("dropSub").textContent = S.text ? S.name : "or click to choose a file";
+  if (!info) { box.append(el("div", "empty", "No file loaded yet. Its data sheet appears here: strings, words, HTML, encoding, dates.")); return; }
+  const reads = el("div", "reads");
+  [["Strings", info.strings, "Valori traducibili: ogni voce di un elenco conta come una stringa."],
+   ["Words", info.words, "Parole del testo visibile (tag HTML esclusi)."],
+   ["Characters", info.chars, "Caratteri totali delle stringhe, inclusi i tag HTML."],
+   ["IDs", info.entries, "Righe con un identificativo (es. 12:\"...\")."],
+   ["HTML", info.html, "Stringhe che contengono tag HTML: la struttura viene preservata."],
+   ["Duplicates", info.duplicates, "Stringhe ripetute: vengono tradotte una sola volta per coerenza."]].forEach(([a, b, tip]) => {
+    const r = el("div", "read"); r.dataset.tip = tip; r.append(el("em", null, a), el("strong", null, num(b))); reads.append(r);
   });
-}
-
-function stats(c){
-  let done = 0, iss = 0;
-  items.forEach(it => { if (S.locked[it.k] || T(c)[it.k] || !it.text.trim()) done++; if (needsVerify(c, it)) iss++; });
-  return { done, iss };
-}
-
-function drawTabs(){
-  const box = $("tabs"); box.textContent = "";
-  active().forEach(l => {
-    const b = document.createElement("button"); b.className = "tab" + (l.c === S.cur ? " on" : ""); b.setAttribute("role", "tab");
-    const s = stats(l.c); b.append(l.n);
-    const sm = document.createElement("small"); sm.textContent = s.done + "/" + items.length + (s.iss ? " · " + s.iss + " to verify" : ""); b.append(sm);
-    b.onclick = () => { S.cur = l.c; save(); drawTabs(); drawGrid(); };
-    box.append(b);
-  });
-}
-
-function status(el, it){
-  el.textContent = "";
-  const c = S.cur, t = T(c)[it.k], sp = document.createElement("span"), row = el.parentNode;
-  const p = issues(c, it), edited = !!M("edit", c)[it.k], conf = !!M("conf", c)[it.k];
-  if (S.locked[it.k]) { sp.className = "none"; sp.textContent = "Kept in native language"; }
-  else if (!t) { sp.className = "none"; sp.textContent = "Not translated"; }
-  else if (conf) { sp.className = "conf"; sp.textContent = "✓ Confirmed"; }
-  else if (edited) { sp.className = p.length ? "bad" : "ok"; sp.textContent = "Edited" + (p.length ? " · check: " + p.join(", ") : ""); }
-  else if (p.length) { sp.className = "bad"; sp.textContent = "Check: " + p.join(", "); }
-  else { sp.className = "ok"; sp.textContent = "OK"; }
-  el.append(sp);
-  if (t && !S.locked[it.k] && !conf && (edited || p.length)) {
-    const b = document.createElement("button"); b.className = "btn"; b.type = "button";
-    b.textContent = edited ? "Confirm translation" : "Confirm as is";
-    b.onclick = () => { M("conf", c)[it.k] = 1; delete M("edit", c)[it.k]; save(); drawTabs(); if ($("filter").value === "issue") drawGrid(); else status(el, it); };
-    el.append(b);
-  }
-  if (row) row.classList.toggle("verify", needsVerify(c, it));
-}
-
-function drawGrid(){
-  const g = $("grid"); g.textContent = "";
-  const none = !S.text;
-  ["run","dlOne","dlAll","copy","mCopy","mApply"].forEach(id => $(id).disabled = none);
-  if (none) { g.innerHTML = '<div class="empty">Load a native strings <b>.txt</b> exported from Localizer to start.</div>'; return; }
-  if (!active().length) { g.innerHTML = '<div class="empty">Pick at least one language above.</div>'; return; }
-  const head = document.createElement("div"); head.className = "r head";
-  ["ID", "Italian (native)", (active().find(l => l.c === S.cur) || {}).n || "", "Checks", "Keep IT"].forEach(h => { const d = document.createElement("div"); d.textContent = h; head.append(d); });
-  g.append(head);
-  const flt = $("filter").value; let shown = 0;
-  items.forEach(it => {
-    const t = T(S.cur)[it.k] || "";
-    if (flt === "empty" && (t || S.locked[it.k])) return;
-    if (flt === "issue" && !needsVerify(S.cur, it)) return;
-    if (flt === "conf" && !M("conf", S.cur)[it.k]) return;
-    shown++;
-    const r = document.createElement("div"); r.className = "r" + (S.locked[it.k] ? " locked" : "");
-    const id = document.createElement("div"); id.className = "id"; id.textContent = it.id;
-    if (it.n > 1) { const s = document.createElement("small"); s.textContent = "item " + (it.vi + 1) + "/" + it.n; id.append(s); }
-    const src = document.createElement("div"); src.className = "it"; src.textContent = it.text; src.lang = "it";
-    const ta = document.createElement("textarea"); ta.rows = 1; ta.value = t; ta.disabled = !!S.locked[it.k]; ta.setAttribute("aria-label", "Translation of ID " + it.id);
-    const st = document.createElement("div"); st.className = "st";
-    ta.oninput = () => {
-      const c = S.cur;
-      if (ta.value) T(c)[it.k] = ta.value; else delete T(c)[it.k];
-      M("edit", c)[it.k] = 1; delete M("conf", c)[it.k];
-      fit(ta); status(st, it); save();
-    };
-    ta.onchange = drawTabs;
-    ta.onkeydown = e => { if (e.key === "Enter" && !/[\r\n]/.test(it.text)) e.preventDefault(); };
-    const lk = document.createElement("label"); lk.className = "lock"; const cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = !!S.locked[it.k];
-    cb.onchange = () => { if (cb.checked) S.locked[it.k] = 1; else delete S.locked[it.k]; save(); drawTabs(); drawGrid(); };
-    lk.append(cb, "Keep");
-    r.append(id, src, ta, st, lk); g.append(r); status(st, it); fit(ta);
-  });
-  if (!shown) { const e = document.createElement("div"); e.className = "empty"; e.textContent = "No rows match this filter."; g.append(e); }
+  const encName = { ansi:"ANSI / Windows-1252", utf8:"UTF-8", utf8bom:"UTF-8 with BOM", utf16:"UTF-16" }[S.enc];
+  const secs = Object.entries(info.sections).map(([k, v]) => k + " " + num(v)).join(" · ") || "—";
+  const f = S.file || {};
+  const rows = [
+    ["File", S.name], ["Size", f.size != null ? kb(f.size) : "—"], ["Encoding", encName + " · " + (doc.eol === "\r\n" ? "CRLF" : "LF") + " line ends"],
+    ["Format", info.header || "—"], ["Sections", secs],
+    ["Lists", info.lists ? pl(info.lists, "ID") + " with " + pl(info.listItems, "item") : "none"],
+    ["Special", num(info.placeholders) + " with % placeholders · " + num(info.shortcuts) + " with & shortcuts · " + num(info.empty) + " empty"],
+    ["Longest string", num(info.longest) + " characters"],
+    ["File modified", when(f.modified)], ["Loaded", when(f.loaded)]
+  ];
+  if (info.unparsed) rows.push(["Unread lines", num(info.unparsed) + " (kept exactly as they are)"]);
+  const dl = el("dl", "spec");
+  rows.forEach(([a, b]) => dl.append(el("dt", null, a), el("dd", null, b)));
+  box.append(reads, dl);
 }
 
 function readFile(file){
@@ -290,23 +361,45 @@ function readFile(file){
   fr.onload = () => {
     const d = LocCore.decode(new Uint8Array(fr.result));
     const p = LocCore.parse(d.text);
-    if (!p.count) { msg("No strings found. Is this a Localizer text export (ID:\"text\" lines)?", true); return; }
-    S = Object.assign(S, { name:file.name, text:d.text, enc:d.enc, base:LocCore.baseName(file.name), tr:{}, locked:{}, conf:{}, edit:{} });
-    save(); load(); msg("Loaded " + p.count + " strings from " + file.name + ".");
+    if (!p.count) { msg("No strings found in " + file.name + ". Is it a Localizer text export (lines like 12:\"text\")?", true, "fileMsg"); return; }
+    S = Object.assign(S, { name:file.name, text:d.text, enc:d.enc, base:LocCore.baseName(file.name), tr:{}, locked:{}, conf:{}, edit:{}, runs:{}, exported:0,
+      file:{ size:file.size, modified:file.lastModified || null, loaded:Date.now() } });
+    save(); load(); msg("", false, "fileMsg");
   };
   fr.readAsArrayBuffer(file);
 }
 
-function msg(t, err, el){ const m = $(el || "msg"); m.textContent = t; m.className = "msg" + (err ? " err" : ""); }
+/* ---------- step 2: languages ---------- */
+function drawLangs(){
+  const box = $("langs"); box.textContent = "";
+  S.langs.forEach(l => {
+    const lab = el("label", "chip" + (l.on ? " on" : ""));
+    lab.dataset.tip = "Lingua di destinazione: " + l.n + ". Codice nel nome del file: " + l.c + " · Google: " + gcode(l) + ".";
+    const cb = el("input"); cb.type = "checkbox"; cb.checked = l.on;
+    cb.onchange = () => { l.on = cb.checked; if (!active().some(x => x.c === S.cur) && active()[0]) S.cur = active()[0].c; save(); drawLangs(); refresh(); };
+    lab.append(cb, l.n + " ", el("code", null, l.c)); box.append(lab);
+  });
+}
 
-async function callModel(job, l){
-  if ($("engine").value === "google") {
+/* ---------- step 3: translate ---------- */
+function engineUI(){
+  const claude = $("engine").value === "claude";
+  $("keyRow").hidden = !claude || inClaude;
+  $("engNote").textContent = claude
+    ? (inClaude ? "Uses your own Claude sign-in; you will be asked to allow it the first time." : "Billed to your own Anthropic account. Get a key at console.anthropic.com.")
+    : (inClaude ? "Inside Claude, pages cannot reach Google directly: use “Or by hand on translate.google.com” below, or the web version of this tool." : "Free. Sent from your browser straight to Google; no key, no account.");
+}
+
+async function callModel(job, l, counter){
+  const eng = $("engine").value;
+  if (eng === "google") {
     if (inClaude) throw new Error("Google can't be reached from inside Claude. Use “Or by hand on translate.google.com” below");
-    const out = await LocCore.googleTranslateAll(job.items.map(it => it.text), gcode(l), S.keep);
-    const res = {};
-    job.items.forEach((it, i) => { if (out[i]) res[it.k] = out[i]; });
+    const f = (u, o) => { counter.req++; return fetch(u, Object.assign({ signal: abort && abort.signal }, o)); };
+    const out = await LocCore.googleTranslateAll(job.items.map(it => it.text), gcode(l), S.keep, f);
+    const res = {}; job.items.forEach((it, i) => { if (out[i]) res[it.k] = out[i]; });
     return res;
   }
+  counter.req++;
   if (sample) {
     const prompt = LocCore.buildPrompt(job);
     const out = sample.json ? await sample.json(prompt, { modelTier: "default" }) : (await sample(prompt, { modelTier: "default" })).text;
@@ -315,10 +408,9 @@ async function callModel(job, l){
   if (inClaude) throw new Error("Claude is not available in this view yet; wait a moment and try again");
   if (!S.key) throw new Error("Enter your Anthropic API key to use Claude, or choose Google Translate");
   const r = await fetch("https://api.anthropic.com/v1/messages", {
-    method: "POST",
+    method: "POST", signal: abort && abort.signal,
     headers: { "content-type": "application/json", "x-api-key": S.key, "anthropic-version": "2023-06-01", "anthropic-dangerous-direct-browser-access": "true" },
-    body: JSON.stringify({ model: "claude-sonnet-5-5", max_tokens: 8000, messages: [{ role: "user", content: LocCore.buildPrompt(job) }] }),
-    signal: abort && abort.signal
+    body: JSON.stringify({ model: "claude-sonnet-5-5", max_tokens: 8000, messages: [{ role: "user", content: LocCore.buildPrompt(job) }] })
   });
   const d = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error((d.error && d.error.message) || "Claude API error " + r.status);
@@ -329,53 +421,152 @@ function fixAll(job, res){
   return res;
 }
 
-const inClaude = !!(window.claude && window.claude.use);
-function engineUI(){
-  const claude = $("engine").value === "claude";
-  $("keyRow").hidden = !claude || inClaude;
-  $("engNote").textContent = claude
-    ? (inClaude ? "Uses your Claude sign-in; you will be asked to allow it the first time." : "Billed to your own Anthropic account. Get a key at console.anthropic.com.")
-    : (inClaude ? "Inside Claude, pages cannot reach Google directly: use “Or by hand on translate.google.com” below, or the web version of this tool." : "Free. Sent from your browser straight to Google; no key, no account.");
-}
-
-// Manual route via translate.google.com: copy protected lines, paste the result back.
-let manualKeys = [], manualPlan = null;
-function manualList(){
-  return items.filter(it => !S.locked[it.k] && it.text.trim() && !T(S.cur)[it.k]);
-}
-
 async function run(){
-  const langs = active(); if (!langs.length) { msg("Pick at least one language.", true); return; }
-  const onlyEmpty = $("onlyEmpty").checked;
+  const langs = active(); if (!langs.length) { msg("Pick at least one language in step 2.", true); return; }
+  const onlyEmpty = $("onlyEmpty").checked, eng = $("engine").value, size = eng === "google" ? 400 : 60;
   const jobs = [];
   langs.forEach(l => {
     const todo = items.filter(it => !S.locked[it.k] && it.text.trim() && !(onlyEmpty && T(l.c)[it.k]));
-    const size = $("engine").value === "google" ? 400 : 60;
     for (let i = 0; i < todo.length; i += size) jobs.push({ l, part: todo.slice(i, i + size) });
   });
-  if (!jobs.length) { msg("Nothing to translate: every row already has a translation."); return; }
+  if (!jobs.length) { msg("Nothing to translate: every row already has a translation. Untick “Only empty rows” to translate again."); return; }
   abort = new AbortController(); $("run").disabled = true; $("stop").hidden = false;
+  const t0 = performance.now(); ticker = setInterval(() => { $("clock").textContent = LocCore.fmtMs(performance.now() - t0); }, 100);
+  const per = {};
   let done = 0, fails = 0;
   for (const j of jobs) {
     if (abort.signal.aborted) break;
-    msg("Translating " + j.l.n + "… (" + (done + 1) + " of " + jobs.length + ")");
+    const c = j.l.c, rec = per[c] || (per[c] = { ms:0, req:0, n:0, chars:0, engine:eng });
+    msg("Translating " + j.l.n + "… batch " + (done + 1) + " of " + jobs.length);
+    const s0 = performance.now();
     try {
-      const res = await callModel({ lang:j.l.c, langName:j.l.n, context:S.ctx, keep:S.keep, items:j.part.map(it => ({ k:it.k, text:it.text })) }, j.l);
-      j.part.forEach(it => { const v = res && res[it.k]; if (typeof v === "string" && v) setMachine(j.l.c, it.k, v); });
-      save();
+      const res = await callModel({ lang:c, langName:j.l.n, context:S.ctx, keep:S.keep, items:j.part.map(it => ({ k:it.k, text:it.text })) }, j.l, rec);
+      j.part.forEach(it => { const v = res && res[it.k]; if (typeof v === "string" && v) { setMachine(c, it.k, v); rec.n++; rec.chars += it.text.length; } });
     } catch (e) {
       if (abort.signal.aborted) break;
       fails++; msg("A batch for " + j.l.n + " failed: " + (e.message || e.code || e), true);
-      if (e.code === "not_granted" || e.code === "rate_limited") break;
+      if (e.code === "not_granted" || e.code === "rate_limited") { rec.ms += performance.now() - s0; break; }
     }
+    rec.ms += performance.now() - s0;
+    S.runs[c] = Object.assign({}, rec, { at: Date.now() });
     done++; $("prog").style.width = Math.round(done / jobs.length * 100) + "%";
-    drawTabs(); drawGrid();
+    save(); refresh();
   }
+  clearInterval(ticker); $("clock").textContent = LocCore.fmtMs(performance.now() - t0);
   $("run").disabled = false; $("stop").hidden = true;
-  if (!fails && !abort.signal.aborted) msg("Done. Review rows marked “Check” before downloading.");
   if (abort.signal.aborted) msg("Stopped. Translations so far are kept.");
+  else if (!fails) msg("Done in " + LocCore.fmtMs(performance.now() - t0) + ". Next: review the tinted rows in step 4.");
 }
 
+function drawRuns(){
+  const tb = $("runs").tBodies[0]; tb.textContent = "";
+  if (!S.text) { const tr = el("tr"); const td = el("td", "empty", "Load a file to see the translation log."); td.colSpan = 8; tr.append(td); tb.append(tr); return; }
+  active().forEach(l => {
+    const s = stats(l.c), r = S.runs[l.c] || {}, tr = el("tr");
+    const lang = el("td"); lang.append(l.n + " ", el("code", null, l.c));
+    const pct = s.total ? Math.round(s.done / s.total * 100) : 0;
+    const v = el("td", "n"); v.append(el("span", "pill " + (s.ver ? "warn" : (s.done === s.total ? "ok" : "")), num(s.ver)));
+    tr.append(lang, el("td", "n", num(s.done) + " / " + num(s.total) + " · " + pct + "%"), v, el("td", "n", num(s.conf)),
+      el("td", "d", when(r.at)), el("td", "n", r.at ? LocCore.fmtMs(r.ms) : "—"), el("td", null, r.engine ? ENGINE[r.engine] : "—"), el("td", "n", r.at ? num(r.req) : "—"));
+    tb.append(tr);
+  });
+}
+
+/* manual route */
+let manualKeys = [], manualPlan = null;
+$("mCopy").onclick = async () => {
+  const l = active().find(x => x.c === S.cur); if (!l) return;
+  const list = items.filter(it => !S.locked[it.k] && it.text.trim() && !T(S.cur)[it.k]);
+  if (!list.length) { msg("Every row of " + l.n + " already has a translation."); return; }
+  manualKeys = list.map(it => it.k); manualPlan = LocCore.buildPlan(list.map(it => it.text), S.keep);
+  $("mLink").href = "https://translate.google.com/?sl=it&tl=" + encodeURIComponent(gcode(l)) + "&op=translate";
+  if (!manualPlan.lines.length) { manualPlan.assemble([]).forEach((t, i) => t && setMachine(S.cur, manualKeys[i], t)); manualKeys = []; save(); refresh(); msg("Nothing needed Google: those rows were copied as they are."); return; }
+  const txt = manualPlan.lines.join("\n");
+  try { await navigator.clipboard.writeText(txt); msg("Copied " + manualPlan.lines.length + " lines for " + l.n + " (" + num(txt.length) + " characters" + (txt.length > 5000 ? ", over Google's 5,000 limit: paste in parts and join them back in order" : "") + "). Now open Google Translate."); }
+  catch (e) { $("mPaste").value = txt; $("mPaste").select(); msg("The browser blocked copying: the strings are selected in the box, press Ctrl+C.", true); }
+};
+$("mApply").onclick = () => {
+  if (!manualKeys.length) { msg("Press Copy strings first, so the lines can be matched.", true); return; }
+  const lines = $("mPaste").value.replace(/\r/g, "").replace(/\n+$/, "").split("\n");
+  if (lines.length !== manualPlan.lines.length) { msg("Expected " + manualPlan.lines.length + " lines, got " + lines.length + ". Paste the whole translation without adding or removing lines.", true); return; }
+  let n = 0; manualPlan.assemble(lines).forEach((t, i) => { if (t) { setMachine(S.cur, manualKeys[i], t); n++; } });
+  S.runs[S.cur] = { at: Date.now(), ms: null, req: 0, n, engine: "manual" };
+  manualKeys = []; $("mPaste").value = ""; save(); refresh();
+  msg("Applied " + n + " translations. Review the tinted rows in step 4.");
+};
+
+/* ---------- step 4: review ---------- */
+function drawTabs(){
+  const box = $("tabs"); box.textContent = "";
+  active().forEach(l => {
+    const b = el("button", "tab" + (l.c === S.cur ? " on" : "")); b.setAttribute("role", "tab");
+    b.dataset.tip = "Apri la revisione di " + l.n + ".";
+    const s = stats(l.c); b.append(l.n);
+    b.append(el("small", null, s.done + "/" + s.total + (s.ver ? " · " + s.ver + " to verify" : "")));
+    b.onclick = () => { S.cur = l.c; save(); drawTabs(); drawGrid(); };
+    box.append(b);
+  });
+}
+
+function status(box, it){
+  box.textContent = "";
+  const c = S.cur, t = T(c)[it.k], p = issues(c, it), edited = !!M("edit", c)[it.k], conf = !!M("conf", c)[it.k];
+  let sp;
+  if (S.locked[it.k]) sp = el("span", "none", "Kept in native language");
+  else if (!t) sp = el("span", "none", it.text.trim() ? "Not translated" : "Empty in source");
+  else if (conf) sp = el("span", "conf", "✓ Confirmed");
+  else if (edited) sp = el("span", p.length ? "bad" : "ok", "Edited" + (p.length ? " · check: " + p.join(", ") : ""));
+  else if (p.length) sp = el("span", "bad", "Check: " + p.join(", "));
+  else sp = el("span", "ok", "OK");
+  box.append(sp);
+  if (t && !S.locked[it.k] && !conf && (edited || p.length)) {
+    const b = el("button", "btn", edited ? "Confirm translation" : "Confirm as is"); b.type = "button";
+    b.dataset.tip = edited ? "Conferma la traduzione modificata." : "Conferma la traduzione così com'è, nonostante l'avviso.";
+    b.onclick = () => { M("conf", c)[it.k] = 1; delete M("edit", c)[it.k]; save(); refreshNoGrid(); if ($("filter").value === "issue") drawGrid(); else status(box, it); };
+    box.append(b);
+  }
+  if (box.parentNode) box.parentNode.classList.toggle("verify", needsVerify(c, it));
+}
+
+function drawGrid(){
+  const g = $("grid"); g.textContent = "";
+  ["run","dlOne","dlAll","copy","mCopy","mApply","copyRep"].forEach(id => $(id).disabled = !S.text);
+  if (!S.text) { g.append(el("div", "empty", "Load a native strings .txt in step 1 to start.")); return; }
+  if (!active().length) { g.append(el("div", "empty", "Pick at least one language in step 2.")); return; }
+  const head = el("div", "r head");
+  [["ID", "Identificativo della stringa in Localizer."], ["Italian (native)", "Testo originale, in sola lettura."],
+   [(active().find(l => l.c === S.cur) || {}).n || "", "Traduzione: modificala liberamente. Il riquadro si adatta al testo."],
+   ["Checks", "Controlli automatici: tag HTML, entità, segnaposto %, scorciatoie &, spazi, punteggiatura finale, termini protetti."],
+   ["Keep", "Mantieni il testo nella lingua nativa per questa riga, in tutte le lingue."]].forEach(([h, tip]) => { const d = el("div", null, h); d.dataset.tip = tip; head.append(d); });
+  g.append(head);
+  const flt = $("filter").value, q = $("find").value.trim().toLowerCase(); let shown = 0;
+  items.forEach(it => {
+    const t = T(S.cur)[it.k] || "";
+    if (flt === "empty" && (t || S.locked[it.k] || !it.text.trim())) return;
+    if (flt === "issue" && !needsVerify(S.cur, it)) return;
+    if (flt === "conf" && !M("conf", S.cur)[it.k]) return;
+    if (q && !(it.id.toLowerCase() === q || it.text.toLowerCase().includes(q) || t.toLowerCase().includes(q))) return;
+    shown++;
+    const r = el("div", "r" + (S.locked[it.k] ? " locked" : ""));
+    const id = el("div", "id", it.id);
+    if (it.n > 1) id.append(el("small", null, "item " + (it.vi + 1) + "/" + it.n));
+    const src = el("div", "src", it.text); src.lang = "it";
+    const ta = el("textarea"); ta.rows = 1; ta.value = t; ta.disabled = !!S.locked[it.k]; ta.setAttribute("aria-label", "Translation of ID " + it.id);
+    const st = el("div", "st");
+    ta.oninput = () => { const c = S.cur; if (ta.value) T(c)[it.k] = ta.value; else delete T(c)[it.k]; M("edit", c)[it.k] = 1; delete M("conf", c)[it.k]; fit(ta); status(st, it); save(); };
+    ta.onchange = refreshNoGrid;
+    ta.onkeydown = e => { if (e.key === "Enter" && !/[\r\n]/.test(it.text)) e.preventDefault(); };
+    const lk = el("label", "lock"); lk.dataset.tip = "Mantieni il testo nella lingua nativa per questa riga.";
+    const cb = el("input"); cb.type = "checkbox"; cb.checked = !!S.locked[it.k]; cb.setAttribute("aria-label", "Keep native text for ID " + it.id);
+    cb.onchange = () => { if (cb.checked) S.locked[it.k] = 1; else delete S.locked[it.k]; save(); refresh(); };
+    lk.append(cb, "Keep");
+    r.append(id, src, ta, st, lk); g.append(r); status(st, it); fit(ta);
+  });
+  if (!shown) g.append(el("div", "empty", "No rows match this filter or search."));
+  $("gridNote").textContent = shown + " of " + items.length + " rows shown.";
+}
+
+/* ---------- step 5: export ---------- */
 function buildFile(c){
   const text = LocCore.serialize(doc, (li, vi, src) => {
     const k = li + "." + vi;
@@ -385,92 +576,132 @@ function buildFile(c){
   });
   const enc = S.outEnc === "same" ? S.enc : S.outEnc;
   const out = LocCore.encode(text, enc);
-  // Read the file back exactly as Localizer will, and compare it with the source.
-  const back = LocCore.decode(out.bytes).text;
-  const problems = LocCore.verifyStructure(S.text, back);
+  const problems = LocCore.verifyStructure(S.text, LocCore.decode(out.bytes).text);
   return { name: (S.base || "translation") + "." + c + ".txt", bytes: out.bytes, bad: out.bad, text, problems };
+}
+
+function report(){
+  if (!info) return "Load a file to build the report.";
+  const f = S.file || {}, L = [];
+  L.push("LOCALISATION REPORT", "Generated: " + when(Date.now()), "");
+  L.push("SOURCE FILE", "  Name:         " + S.name, "  Size:         " + (f.size != null ? kb(f.size) : "—"),
+    "  Encoding:     " + ({ ansi:"ANSI / Windows-1252", utf8:"UTF-8", utf8bom:"UTF-8 with BOM", utf16:"UTF-16" }[S.enc]) + ", " + (doc.eol === "\r\n" ? "CRLF" : "LF"),
+    "  Format:       " + (info.header || "—"), "  Modified:     " + when(f.modified), "  Loaded:       " + when(f.loaded), "");
+  L.push("CONTENT", "  Strings:      " + num(info.strings) + " (" + pl(info.entries, "ID") + ", " + pl(info.lists, "list") + ")",
+    "  Words:        " + num(info.words), "  Characters:   " + num(info.chars),
+    "  HTML strings: " + num(info.html), "  Placeholders: " + num(info.placeholders), "  & shortcuts:  " + num(info.shortcuts),
+    "  Duplicates:   " + num(info.duplicates), "  Empty:        " + num(info.empty),
+    "  Sections:     " + (Object.entries(info.sections).map(([k, v]) => k + " " + v).join(", ") || "—"), "");
+  if (S.keep) L.push("NEVER TRANSLATE", "  " + S.keep, "");
+  L.push("LANGUAGES");
+  active().forEach(l => {
+    const s = stats(l.c), r = S.runs[l.c] || {};
+    L.push("  " + l.n + " (" + l.c + ") → " + (S.base || "translation") + "." + l.c + ".txt",
+      "    Translated:   " + num(s.done) + " / " + num(s.total) + "   To verify: " + num(s.ver) + "   Confirmed: " + num(s.conf),
+      "    Translated on " + when(r.at) + " with " + (r.engine ? ENGINE[r.engine] : "—") + " in " + (r.at ? LocCore.fmtMs(r.ms) : "—") + (r.req ? " (" + pl(r.req, "request") + ", " + pl(r.chars || 0, "character") + ")" : ""));
+  });
+  if (S.exported) L.push("", "Last export: " + when(S.exported));
+  return L.join("\n");
 }
 
 async function offer(name, bytes){
   if (downloads) {
-    try { await downloads.save({ filename:name, data:bytes }); msg("Saved " + name + ".", false, "msg2"); }
+    try { await downloads.save({ filename:name, data:bytes }); S.exported = Date.now(); save(); refreshNoGrid(); msg("Saved " + name + ".", false, "msg2"); }
     catch (e) { msg(e.code === "declined" ? "Download cancelled." : "Could not save: " + (e.message || e.code), e.code !== "declined", "msg2"); }
     return;
   }
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([bytes])); a.download = name;
   document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-  msg("Downloaded " + name + ".", false, "msg2");
+  S.exported = Date.now(); save(); refreshNoGrid(); msg("Downloaded " + name + ".", false, "msg2");
 }
-
+function structureOk(files){
+  const bad = files.filter(f => f.problems.length);
+  if (bad.length) { msg("Download stopped: " + bad[0].name + " would not match the source structure (" + bad[0].problems.slice(0, 3).join("; ") + ").", true, "msg2"); return false; }
+  return true;
+}
 function warnBad(files){
   const b = files.filter(f => f.bad.length);
-  if (b.length) msg("Characters not in Windows-1252 became “?” in " + b.map(f => f.name).join(", ") + ": " + b[0].bad.join(" ") + ". Choose UTF-8 output for these.", true, "msg2");
+  if (b.length) msg("Characters not in Windows-1252 became “?” in " + b.map(f => f.name).join(", ") + ": " + b[0].bad.join(" ") + ". Choose UTF-8 encoding for these.", true, "msg2");
   return !b.length;
 }
 
+/* ---------- scale + refresh ---------- */
+function drawScale(){
+  const tot = active().reduce((a, l) => { const s = stats(l.c); a.done += s.done; a.all += s.total; a.ver += s.ver; return a; }, { done:0, all:0, ver:0 });
+  const st = [!!S.text, !!S.text && active().length > 0, Object.keys(S.runs || {}).length > 0, tot.all > 0 && tot.done === tot.all && tot.ver === 0, !!S.exported];
+  const now = st.indexOf(false);
+  [...$("scale").children].forEach((li, i) => { li.className = st[i] ? "done" : (i === now ? "now" : ""); });
+}
+function refreshNoGrid(){ drawTabs(); drawRuns(); drawScale(); $("report").textContent = report(); }
+function refresh(){ refreshNoGrid(); drawGrid(); }
+
+/* ---------- Italian tooltips ---------- */
+{
+  const tip = $("tip"); let cur = null;
+  const show = t => {
+    const txt = t && t.dataset.tip; if (!txt) return;
+    cur = t; tip.textContent = txt; tip.classList.add("on");
+    const r = t.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
+    let x = Math.min(Math.max(8, r.left + r.width / 2 - w / 2), innerWidth - w - 8), y = r.bottom + 8;
+    if (y + h > innerHeight - 8) y = r.top - h - 8;
+    tip.style.left = x + "px"; tip.style.top = Math.max(8, y) + "px";
+  };
+  const hide = () => { cur = null; tip.classList.remove("on"); };
+  document.addEventListener("pointerover", e => { const t = e.target.closest("[data-tip]"); if (t !== cur) t ? show(t) : hide(); });
+  document.addEventListener("focusin", e => { const t = e.target.closest("[data-tip]"); t ? show(t) : hide(); });
+  document.addEventListener("focusout", hide);
+  document.addEventListener("click", e => { const t = e.target.closest(".i"); if (t) { e.preventDefault(); show(t); } });
+  addEventListener("scroll", hide, { passive: true });
+}
+
+/* ---------- events ---------- */
 $("drop").onclick = () => $("file").click();
 $("drop").onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("file").click(); } };
-$("file").onchange = e => e.target.files[0] && readFile(e.target.files[0]);
+$("file").onchange = e => { e.target.files[0] && readFile(e.target.files[0]); e.target.value = ""; };
 $("drop").ondragover = e => { e.preventDefault(); $("drop").classList.add("over"); };
 $("drop").ondragleave = () => $("drop").classList.remove("over");
 $("drop").ondrop = e => { e.preventDefault(); $("drop").classList.remove("over"); e.dataTransfer.files[0] && readFile(e.dataTransfer.files[0]); };
-$("base").oninput = e => { S.base = e.target.value.trim(); save(); };
+$("base").oninput = e => { S.base = e.target.value.trim(); save(); $("report").textContent = report(); };
 $("enc").onchange = e => { S.outEnc = e.target.value; save(); };
 $("ctx").oninput = e => { S.ctx = e.target.value; save(); };
 $("keep").oninput = e => { S.keep = e.target.value; save(); };
+$("keep").onchange = refresh;
 $("fillIt").onchange = e => { S.fillIt = e.target.checked; save(); };
 $("filter").onchange = drawGrid;
+$("find").oninput = drawGrid;
 $("engine").onchange = engineUI;
-let gridW = 0;
-const gridRO = new ResizeObserver(en => { const w = Math.round(en[0].contentRect.width); if (w !== gridW) { gridW = w; document.querySelectorAll("#grid textarea").forEach(fit); } });
-gridRO.observe($("grid"));
 $("apiKey").oninput = e => { S.key = e.target.value.trim(); save(); };
 $("addLang").onclick = () => {
   const c = $("newCode").value.trim().toUpperCase(), n = $("newName").value.trim();
-  if (!/^[A-Z]{2,3}$/.test(c) || !n) { msg("Enter a 2–3 letter code and the language name.", true); return; }
+  if (!/^[A-Z]{2,3}$/.test(c) || !n) { $("newCode").focus(); return; }
   if (!S.langs.some(l => l.c === c)) S.langs.push({ c, n, on:true });
-  $("newCode").value = $("newName").value = ""; save(); drawLangs(); drawTabs(); drawGrid();
+  $("newCode").value = $("newName").value = ""; save(); drawLangs(); refresh();
 };
 $("run").onclick = run;
 $("stop").onclick = () => abort && abort.abort();
-function structureOk(files){
-  const bad = files.filter(f => f.problems.length);
-  if (bad.length) { msg("Download stopped: " + bad[0].name + " would not match the source structure (" + bad[0].problems.slice(0, 3).join("; ") + "). Please send this message to the developer.", true, "msg2"); return false; }
-  return true;
-}
 $("dlOne").onclick = () => { const f = buildFile(S.cur); if (structureOk([f]) && warnBad([f])) offer(f.name, f.bytes); };
-$("dlAll").onclick = () => { const fs = active().map(l => buildFile(l.c)); if (!structureOk(fs)) return; warnBad(fs); offer((S.base || "translation") + "_translations.zip", LocCore.zip(fs)); };
+$("dlAll").onclick = () => {
+  const fs = active().map(l => buildFile(l.c)); if (!structureOk(fs)) return; warnBad(fs);
+  const rep = LocCore.encode(report().replace(/\n/g, "\r\n"), "utf8bom").bytes;
+  offer((S.base || "translation") + "_translations.zip", LocCore.zip(fs.concat([{ name: "REPORT_" + (S.base || "translation") + ".txt", bytes: rep }])));
+};
 $("copy").onclick = async () => {
   try { await navigator.clipboard.writeText(buildFile(S.cur).text); msg("Copied. Paste into a text editor and save with the encoding shown above.", false, "msg2"); }
   catch (e) { msg("Copy was blocked by the browser; use Download instead.", true, "msg2"); }
 };
-
-$("mCopy").onclick = async () => {
-  const l = active().find(x => x.c === S.cur); if (!l) return;
-  const list = manualList();
-  if (!list.length) { msg("Every row of " + l.n + " already has a translation."); return; }
-  manualKeys = list.map(it => it.k); manualPlan = LocCore.buildPlan(list.map(it => it.text), S.keep);
-  $("mLink").href = "https://translate.google.com/?sl=it&tl=" + encodeURIComponent(gcode(l)) + "&op=translate";
-  const txt = manualPlan.lines.join("\n");
-  if (!manualPlan.lines.length) { manualPlan.assemble([]).forEach((t, i) => t && setMachine(S.cur, manualKeys[i], t)); manualKeys = []; save(); drawTabs(); drawGrid(); msg("Nothing needed Google: those rows were copied as they are."); return; }
-  try { await navigator.clipboard.writeText(txt); msg("Copied " + manualPlan.lines.length + " lines for " + l.n + " (" + txt.length + " characters" + (txt.length > 5000 ? ", over Google's 5,000 limit: paste in parts and join them back in order" : "") + "). Now open Google Translate."); }
-  catch (e) { $("mPaste").value = txt; $("mPaste").select(); msg("The browser blocked copying: the strings are selected in the box below, press Ctrl+C.", true); }
+$("copyRep").onclick = async () => {
+  try { await navigator.clipboard.writeText(report()); msg("Report copied.", false, "msg2"); }
+  catch (e) { msg("Copy was blocked by the browser: select the report text and press Ctrl+C.", true, "msg2"); }
 };
-$("mApply").onclick = () => {
-  if (!manualKeys.length) { msg("Press Copy strings first, so the lines can be matched.", true); return; }
-  const lines = $("mPaste").value.replace(/\r/g, "").replace(/\n+$/, "").split("\n");
-  if (lines.length !== manualPlan.lines.length) { msg("Expected " + manualPlan.lines.length + " lines, got " + lines.length + ". Paste the whole translation without adding or removing lines.", true); return; }
-  manualPlan.assemble(lines).forEach((t, i) => { if (t) setMachine(S.cur, manualKeys[i], t); });
-  manualKeys = []; $("mPaste").value = ""; save(); drawTabs(); drawGrid();
-  msg("Applied. Review rows marked “Check”.");
-};
+let gridW = 0;
+const gridRO = new ResizeObserver(en => { const w = Math.round(en[0].contentRect.width); if (w !== gridW) { gridW = w; document.querySelectorAll("#grid textarea").forEach(fit); } });
+gridRO.observe($("grid"));
 
 load();
 $("engine").value = "google"; $("apiKey").value = S.key || ""; engineUI();
 (async () => {
-  if (!window.claude || !window.claude.use) return;
+  if (!inClaude) return;
   try { sample = await window.claude.use("sample"); } catch (e) {}
-
   try { downloads = await window.claude.use("downloads"); } catch (e) {}
 })();
 }

@@ -371,6 +371,39 @@
     return plan.assemble(out);
   }
 
-  var api = { verifyStructure: verifyStructure, buildPlan: buildPlan, googleTranslateAll: googleTranslateAll, autofix: autofix, protect: protect, restore: restore, googleTranslate: googleTranslate, buildPrompt: buildPrompt, parseReply: parseReply, decode: decode, encode: encode, parse: parse, serialize: serialize, check: check, baseName: baseName, zip: zip, quote: quote };
+  // --- File analysis for the data sheet ---
+  function analyze(doc) {
+    var r = { lines: doc.lines.length, entries: 0, strings: 0, lists: 0, listItems: 0, empty: 0, chars: 0, words: 0,
+              html: 0, placeholders: 0, shortcuts: 0, unique: 0, sections: {}, header: "", unparsed: 0, longest: 0 };
+    var seen = {};
+    doc.lines.forEach(function (L) {
+      if (L.kind === "raw") { if (L.unparsed) r.unparsed++; if (!r.header && /^;\s*Format/i.test(L.text)) r.header = L.text.replace(/^;\s*/, ""); return; }
+      r.entries++;
+      if (L.vals.length > 1) { r.lists++; r.listItems += L.vals.length; }
+      L.vals.forEach(function (o) {
+        var v = o.v; r.strings++;
+        r.sections[L.section] = (r.sections[L.section] || 0) + 1;
+        if (!v.trim()) { r.empty++; return; }
+        var vis = v.replace(TAG, " ").replace(ENT, " ");
+        r.chars += v.length; r.longest = Math.max(r.longest, v.length);
+        r.words += (vis.match(/[A-Za-z\u00C0-\u024F0-9][\w\u00C0-\u024F'\u2019-]*/g) || []).length;
+        if (TAG.test(v)) r.html++; TAG.lastIndex = 0;
+        if (/%(\d+:)?-?\d*(\.\d+)?[sdfeugnmpx]/i.test(vis)) r.placeholders++;
+        if (/&(?!&)\S/.test(vis.replace(/&&/g, ""))) r.shortcuts++;
+        if (!seen[v]) { seen[v] = 1; r.unique++; }
+      });
+    });
+    r.duplicates = r.strings - r.empty - r.unique;
+    return r;
+  }
+
+  function fmtMs(ms) {
+    if (ms == null) return "\u2014";
+    if (ms < 1000) return Math.round(ms) + " ms";
+    var s = ms / 1000; if (s < 60) return s.toFixed(1) + " s";
+    var m = Math.floor(s / 60); return m + " min " + Math.round(s - m * 60) + " s";
+  }
+
+  var api = { analyze: analyze, fmtMs: fmtMs, verifyStructure: verifyStructure, buildPlan: buildPlan, googleTranslateAll: googleTranslateAll, autofix: autofix, protect: protect, restore: restore, googleTranslate: googleTranslate, buildPrompt: buildPrompt, parseReply: parseReply, decode: decode, encode: encode, parse: parse, serialize: serialize, check: check, baseName: baseName, zip: zip, quote: quote };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.LocCore = api;
 })(typeof self !== "undefined" ? self : this);
