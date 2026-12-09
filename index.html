@@ -31,8 +31,8 @@ code{font-size:.9em;font-family:ui-monospace,Consolas,monospace}
 #splash.gone{opacity:0;visibility:hidden}
 #fx{position:absolute;inset:0;width:100%;height:100%}
 #splash .cap{position:absolute;left:0;right:0;top:calc(50% + min(19vw,19vh));display:grid;justify-items:center;gap:8px;pointer-events:none}
-#splash .word{font:600 clamp(30px,5vw,44px)/1 Sora,sans-serif;letter-spacing:-.02em;opacity:0;transform:translateY(10px);animation:up .6s 2.55s cubic-bezier(.2,.7,.2,1) forwards}
-#splash small{font-size:clamp(13px,1.6vw,15px);color:#8a93a1;opacity:0;animation:up .6s 2.75s forwards;text-align:center;padding:0 16px}
+#splash .word{font:600 clamp(30px,5vw,44px)/1 Sora,sans-serif;letter-spacing:-.02em;opacity:0;transform:translateY(10px);animation:up .6s 2.9s cubic-bezier(.2,.7,.2,1) forwards}
+#splash small{font-size:clamp(13px,1.6vw,15px);color:#8a93a1;opacity:0;animation:up .6s 3.1s forwards;text-align:center;padding:0 16px}
 #splash .skip{position:absolute;right:18px;bottom:16px;font-size:13px;color:#5d6572}
 @keyframes up{to{opacity:1;transform:none}}
 </style>
@@ -390,7 +390,21 @@ function active(){ return S.langs.filter(l => l.on); }
         }
       }
     });
+    const LOGO = new Image(); LOGO.src = "acca-logo.png";
+    let useLogo = false;
+    const LH = M * 0.34, LW = LH * 352 / 310, LX = CX - LW / 2, LY = CY - LH / 2;
+    const logoTargets = () => {
+      const lc = document.createElement("canvas"), lg = lc.getContext("2d", { willReadFrequently: true });
+      lc.width = Math.ceil(LW); lc.height = Math.ceil(LH); lg.drawImage(LOGO, 0, 0, lc.width, lc.height);
+      const d = lg.getImageData(0, 0, lc.width, lc.height).data, out = [], st = 2.6;
+      for (let y = 0; y < lc.height; y += st) for (let x = 0; x < lc.width; x += st) {
+        const i = (Math.floor(y) * lc.width + Math.floor(x)) * 4;
+        if (d[i + 3] > 140) out.push({ x: LX + x, y: LY + y, col: d[i] + d[i + 1] + d[i + 2] < 120 ? [150, 156, 168] : [d[i], d[i + 1], d[i + 2]] });
+      }
+      return out;
+    };
     const start = () => {
+    if (useLogo) { const lt = logoTargets(); if (lt.length > 50) { targets.length = 0; lt.forEach(t => targets.push(t)); } else useLogo = false; }
     // --- source points: each language code sampled into dots ---
     const fs = Math.max(26, M * 0.07), oc = document.createElement("canvas"), og = oc.getContext("2d", { willReadFrequently: true });
     oc.width = Math.ceil(fs * 2.2); oc.height = Math.ceil(fs * 1.3);
@@ -413,13 +427,20 @@ function active(){ return S.langs.filter(l => l.on); }
     const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
     const mix = (a, b, t) => "rgb(" + Math.round(a[0] + (b[0] - a[0]) * t) + "," + Math.round(a[1] + (b[1] - a[1]) * t) + "," + Math.round(a[2] + (b[2] - a[2]) * t) + ")";
     const drawMark = alpha => {
+      if (useLogo) {
+        // a soft light rim around the outline keeps the black border readable on the dark screen
+        g.save(); g.globalAlpha = alpha; g.imageSmoothingQuality = "high";
+        g.shadowColor = "rgba(235,239,245,.85)"; g.shadowBlur = Math.max(10, M * 0.025);
+        g.drawImage(LOGO, LX, LY, LW, LH); g.shadowBlur = Math.max(4, M * 0.008); g.drawImage(LOGO, LX, LY, LW, LH);
+        g.restore(); return;
+      }
       g.save(); g.globalAlpha = alpha; g.translate(CX, CY); g.scale(U, U); g.lineCap = "round"; g.lineJoin = "round";
       const poly = (pts, fill) => { g.beginPath(); pts.forEach((q, i) => i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); g.closePath(); g.fillStyle = fill; g.fill(); };
       poly([T, UR, C, UL], "#262a33"); poly([UL, C, B, LL], "#1b1e25"); poly([C, UR, LR, B], "#14161c");
       SEG.slice().reverse().forEach(sg => { g.beginPath(); sg.pts.forEach((q, i) => i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); g.strokeStyle = "rgb(" + sg.col + ")"; g.lineWidth = sg.w; g.stroke(); });
       g.restore();
     };
-    const t0 = performance.now() + 0, MORPH = 1350, BOND = 2450, END = 3500;
+    const t0 = performance.now(), MORPH = 1350, BOND = 2450, HOLD = 3000, END = BOND + 500 + HOLD;
     const frame = now => {
       const t = now - t0;
       g.clearRect(0, 0, W, H);
@@ -447,20 +468,21 @@ function active(){ return S.langs.filter(l => l.on); }
         if (bondA > 0 && prev && Math.abs(prev.x - x) + Math.abs(prev.y - y) < 14) { g.moveTo(prev.x, prev.y); g.lineTo(x, y); }
         prev = { x, y };
       });
-      if (bondA > 0) { g.globalAlpha = bondA * 0.55; g.strokeStyle = "#ff7a3d"; g.lineWidth = 0.6; g.stroke(); }
+      if (bondA > 0) { g.globalAlpha = bondA * 0.55; g.strokeStyle = useLogo ? "#e0b800" : "#ff7a3d"; g.lineWidth = 0.6; g.stroke(); }
       g.globalAlpha = 1;
       const solid = Math.max(0, Math.min(1, (t - BOND) / 500));
       if (solid > 0) {
         drawMark(solid);
         const glow = Math.max(0, 1 - Math.abs(t - BOND - 400) / 500);
-        if (glow > 0) { g.save(); g.globalAlpha = glow * 0.35; g.fillStyle = "#ff4f00"; g.filter = "blur(" + Math.round(M * 0.04) + "px)"; g.beginPath(); g.arc(CX, CY, 52 * U, 0, 7); g.fill(); g.restore(); }
+        if (glow > 0 && !useLogo) { g.save(); g.globalAlpha = glow * 0.35; g.fillStyle = "#ff4f00"; g.filter = "blur(" + Math.round(M * 0.04) + "px)"; g.beginPath(); g.arc(CX, CY, 52 * U, 0, 7); g.fill(); g.restore(); }
       }
       if (t < END) raf = requestAnimationFrame(frame); else close();
     };
     raf = requestAnimationFrame(frame);
     };
-    (document.fonts && document.fonts.load ? Promise.race([document.fonts.load("700 40px Sora"), new Promise(r => setTimeout(r, 400))]) : Promise.resolve())
-      .then(() => { if (!closed) start(); });
+    const fontReady = document.fonts && document.fonts.load ? document.fonts.load("700 40px Sora").catch(() => {}) : Promise.resolve();
+    const logoReady = (LOGO.decode ? LOGO.decode() : new Promise((ok, no) => { LOGO.onload = ok; LOGO.onerror = no; })).then(() => { useLogo = true; }, () => {});
+    Promise.race([Promise.all([fontReady, logoReady]), new Promise(r => setTimeout(r, 700))]).then(() => { if (!closed) start(); });
   }
 }
 
