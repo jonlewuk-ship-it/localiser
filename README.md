@@ -33,7 +33,7 @@ What is written back unchanged: lines starting with `;`, IDs, line order, list i
 
 ## Interface
 
-- **Animated logo** on opening (about 2 seconds; click or press a key to skip; off for people who turn off animations).
+- **Animated intro** (about 3.5 seconds): 27+ language codes flip and rotate on a 3D sphere, break into particles that bond into the Localiser mark for AEC & BIM (an isometric BIM cube with a structural grid, an L and localisation string lines). Click or press a key to skip; off for people who turn off animations.
 - Futuristic, simplified console: dark graphite or light theme (follows the device), four steps (**Load → Translate → Review → Export**), secondary settings folded under *Options* and *File options*.
 - Italian tooltips on every control: hover, or tap the **i** buttons.
 - **File data sheet**: strings, words, characters, IDs, HTML strings, duplicates, encoding, line endings, sections, lists, placeholders, shortcuts, longest string, file date and load date.

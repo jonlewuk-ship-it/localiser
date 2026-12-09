@@ -27,42 +27,19 @@ code{font-size:.9em;font-family:ui-monospace,Consolas,monospace}
 <body>
 
 <style>
-#splash{position:fixed;inset:0;z-index:100;display:grid;place-items:center;background:#0a0b0e;color:#e8ebf0;transition:opacity .5s ease,visibility .5s;cursor:pointer}
+#splash{position:fixed;inset:0;z-index:100;background:radial-gradient(70% 60% at 50% 45%,#151821,#08090c);color:#e8ebf0;transition:opacity .6s ease,visibility .6s;cursor:pointer;overflow:hidden}
 #splash.gone{opacity:0;visibility:hidden}
-#splash .in{display:grid;justify-items:center;gap:18px}
-#splash svg{width:150px;height:150px;overflow:visible}
-#splash .word{font:600 clamp(28px,5vw,40px)/1 Sora,sans-serif;letter-spacing:-.02em;display:flex;gap:.02em}
-#splash .word span{opacity:0;transform:translateY(8px);animation:up .45s cubic-bezier(.2,.7,.2,1) forwards}
-#splash small{font-size:14px;color:#8a93a1;opacity:0;animation:fade .5s 1.15s forwards}
-.lg-ring{stroke-dasharray:340;stroke-dashoffset:340;animation:draw 1s .05s cubic-bezier(.6,0,.2,1) forwards}
-.lg-it{animation:out .4s .75s forwards}
-.lg-tg{opacity:0;animation:in .4s .9s forwards}
-.lg-path{stroke-dasharray:60;stroke-dashoffset:60;animation:draw .5s .55s ease forwards}
-.lg-dot{animation:pulse 1.6s .6s ease-in-out infinite}
-.lg-scan{animation:scan 1.1s .2s ease-in-out forwards;opacity:0}
-@keyframes draw{to{stroke-dashoffset:0}}
+#fx{position:absolute;inset:0;width:100%;height:100%}
+#splash .cap{position:absolute;left:0;right:0;top:calc(50% + min(19vw,19vh));display:grid;justify-items:center;gap:8px;pointer-events:none}
+#splash .word{font:600 clamp(30px,5vw,44px)/1 Sora,sans-serif;letter-spacing:-.02em;opacity:0;transform:translateY(10px);animation:up .6s 2.55s cubic-bezier(.2,.7,.2,1) forwards}
+#splash small{font-size:clamp(13px,1.6vw,15px);color:#8a93a1;opacity:0;animation:up .6s 2.75s forwards;text-align:center;padding:0 16px}
+#splash .skip{position:absolute;right:18px;bottom:16px;font-size:13px;color:#5d6572}
 @keyframes up{to{opacity:1;transform:none}}
-@keyframes fade{to{opacity:1}}
-@keyframes out{to{opacity:0;transform:translateY(-6px)}}
-@keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
-@keyframes scan{0%{opacity:0;transform:translateY(-34px)}20%{opacity:.9}80%{opacity:.9}100%{opacity:0;transform:translateY(34px)}}
 </style>
 <div id="splash" aria-hidden="true">
-  <div class="in">
-    <svg viewBox="-60 -60 120 120">
-      <defs><linearGradient id="lgG" x1="0" y1="-50" x2="0" y2="50" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ff7a3d"/><stop offset="1" stop-color="#ff4f00"/></linearGradient></defs>
-      <rect x="-50" y="-50" width="100" height="100" rx="26" fill="#14161c" stroke="#262a33"/>
-      <rect class="lg-ring" x="-50" y="-50" width="100" height="100" rx="26" fill="none" stroke="url(#lgG)" stroke-width="3"/>
-      <rect class="lg-scan" x="-40" y="-1" width="80" height="2" rx="1" fill="#ff4f00"/>
-      <text class="lg-it" x="0" y="9" text-anchor="middle" font-family="Sora,sans-serif" font-weight="700" font-size="28" fill="#e8ebf0">IT</text>
-      <text class="lg-tg" id="lgTarget" x="0" y="9" text-anchor="middle" font-family="Sora,sans-serif" font-weight="700" font-size="28" fill="#ff4f00">EN</text>
-      <path class="lg-path" d="M-30 30 H30" stroke="#ff4f00" stroke-width="3" stroke-linecap="round"/>
-      <circle class="lg-dot" cx="30" cy="30" r="4" fill="#ff4f00"/>
-    </svg>
-    <div class="word" id="lgWord"></div>
-    <small>Korzh Localizer · native strings to any language</small>
-  </div>
+  <canvas id="fx"></canvas>
+  <div class="cap"><div class="word">Localiser</div><small>Localisation for AEC &amp; BIM · Korzh Localizer</small></div>
+  <span class="skip">Click to skip</span>
 </div>
 
 <style>
@@ -85,7 +62,7 @@ code{font-size:.9em;font-family:ui-monospace,Consolas,monospace}
 <header class="bar">
   <div class="wrap">
     <a class="brand" href="#s-file" data-tip="Localiser Translator: traduce le stringhe native di Korzh Localizer mantenendo lo stesso formato.">
-      <svg viewBox="-60 -60 120 120" aria-hidden="true"><rect x="-50" y="-50" width="100" height="100" rx="26" fill="#14161c" stroke="#ff4f00" stroke-width="5"/><text x="0" y="11" text-anchor="middle" font-family="Sora,sans-serif" font-weight="700" font-size="34" fill="#fff">L</text><path d="M-26 30 H26" stroke="#ff4f00" stroke-width="6" stroke-linecap="round"/></svg>
+      <svg viewBox="-56 -56 112 112" aria-hidden="true"><polygon points="0,-50 43.3,-25 0,0 -43.3,-25" fill="#262a33"/><polygon points="-43.3,-25 0,0 0,50 -43.3,25" fill="#1b1e25"/><polygon points="0,0 43.3,-25 43.3,25 0,50" fill="#14161c"/><path d="M-28.87,-33.33 14.43,-8.33M-14.43,-41.67 28.87,-16.67M-28.87,-16.67 14.43,-41.67M-14.43,-8.33 28.87,-33.33" stroke="#ff4f00" stroke-opacity=".45" stroke-width="2"/><path d="M-30.3,-7.5V22.5L-10.8,33.75" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M8.66,10 34.64,-5M8.66,20 28.15,8.75M8.66,30 21.65,22.5" stroke="#aab2bf" stroke-width="4.5" stroke-linecap="round"/><path d="M0,-50 43.3,-25 43.3,25 0,50 -43.3,25 -43.3,-25Z M-43.3,-25 0,0 43.3,-25 M0,0 V50" fill="none" stroke="#ff4f00" stroke-width="5" stroke-linejoin="round"/></svg>
       <b>Localiser</b>
     </a>
     <ol class="rail" id="scale">
@@ -372,14 +349,119 @@ const outName = c => (S.base || "translation") + "." + c + ".txt";
 const langName = c => (S.langs.find(l => l.c === c) || { n: c }).n;
 function active(){ return S.langs.filter(l => l.on); }
 
-/* ---------- animated logo at access ---------- */
+/* ---------- animated logo at access: languages on a turning sphere -> particles -> AEC/BIM mark ---------- */
 {
-  const sp = $("splash"), w = $("lgWord");
-  const tg = active()[0]; $("lgTarget").textContent = tg ? tg.c : "EN";
-  [..."Localiser"].forEach((ch, i) => { const s = el("span", null, ch); s.style.animationDelay = (0.55 + i * 0.05) + "s"; w.append(s); });
+  const sp = $("splash"), cv = $("fx"), g = cv.getContext("2d");
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const close = () => { removeEventListener("keydown", close); sp.classList.add("gone"); setTimeout(() => sp.remove(), 600); };
-  if (reduce) sp.remove(); else { setTimeout(close, 1900); sp.onclick = close; addEventListener("keydown", close); }
+  let raf = 0, closed = false;
+  const close = () => { if (closed) return; closed = true; cancelAnimationFrame(raf); removeEventListener("keydown", close); sp.classList.add("gone"); setTimeout(() => sp.remove(), 700); };
+  if (reduce) sp.remove();
+  else {
+    sp.onclick = close; addEventListener("keydown", close);
+    const W = innerWidth, H = innerHeight, DPR = Math.min(2, devicePixelRatio || 1);
+    cv.width = W * DPR; cv.height = H * DPR; g.setTransform(DPR, 0, 0, DPR, 0, 0);
+    const M = Math.min(W, H), CX = W / 2, CY = H / 2 - M * 0.03, U = M * 0.15 / 50;   // mark: 50 units = half height
+    const BASE = ["IT","EN","PT","FR","DE","ES","NL","PL","RO","HU","SL","HR","CS","SK","EL","TR","RU","UK","BG","SV","DA","FI","NO","AR","ZH","JA","KO"];
+    const CODES = [...new Set(BASE.concat(S.langs.map(l => l.c)))];
+    const COLS = [[255,79,0],[238,240,244],[122,182,255],[255,158,94]];
+    const rnd = (s => () => (s = s * 16807 % 2147483647) / 2147483647)(7);
+    // --- target points: the mark, in unit coordinates ---
+    const P = (x, y) => [x, y];
+    const UL=P(-43.3,-25), UR=P(43.3,-25), T=P(0,-50), C=P(0,0), B=P(0,50), LL=P(-43.3,25), LR=P(43.3,25);
+    const lerp2 = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+    const face = (o, u, v) => (a, b) => [o[0] + a * (u[0] - o[0]) + b * (v[0] - o[0]), o[1] + a * (u[1] - o[1]) + b * (v[1] - o[1])];
+    const left = face(UL, C, LL), right = face(C, UR, B), top = face(UL, T, C);
+    const ORANGE = [255,79,0], WHITE = [245,246,248], GREY = [170,178,191], DIM = [150,70,40];
+    const SEG = [
+      { pts:[T,UR,LR,B,LL,UL,T], col:ORANGE, w:5 }, { pts:[UL,C,UR], col:ORANGE, w:5 }, { pts:[C,B], col:ORANGE, w:5 },
+      { pts:[left(.3,.2), left(.3,.8), left(.75,.8)], col:WHITE, w:7 },
+      { pts:[right(.2,.3), right(.8,.3)], col:GREY, w:4.5 }, { pts:[right(.2,.5), right(.65,.5)], col:GREY, w:4.5 }, { pts:[right(.2,.7), right(.5,.7)], col:GREY, w:4.5 },
+      { pts:[top(1/3,0), top(1/3,1)], col:DIM, w:2 }, { pts:[top(2/3,0), top(2/3,1)], col:DIM, w:2 }, { pts:[top(0,1/3), top(1,1/3)], col:DIM, w:2 }, { pts:[top(0,2/3), top(1,2/3)], col:DIM, w:2 }
+    ];
+    const step = 2.6 / U;  // ~2.6 px between target points
+    const targets = [];
+    SEG.forEach(sg => {
+      for (let i = 0; i < sg.pts.length - 1; i++) {
+        const a = sg.pts[i], b = sg.pts[i + 1], len = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(len / step));
+        const nx = -(b[1] - a[1]) / len, ny = (b[0] - a[0]) / len, rows = Math.max(1, Math.round(sg.w * U / 2.6));
+        for (let k = 0; k <= n; k++) for (let r = 0; r < rows; r++) {
+          const q = lerp2(a, b, k / n), off = (rows === 1 ? 0 : (r / (rows - 1) - .5)) * sg.w;
+          targets.push({ x: CX + (q[0] + nx * off) * U, y: CY + (q[1] + ny * off) * U, col: sg.col });
+        }
+      }
+    });
+    const start = () => {
+    // --- source points: each language code sampled into dots ---
+    const fs = Math.max(26, M * 0.07), oc = document.createElement("canvas"), og = oc.getContext("2d", { willReadFrequently: true });
+    oc.width = Math.ceil(fs * 2.2); oc.height = Math.ceil(fs * 1.3);
+    const sstep = Math.max(3, Math.round(fs / 12));
+    const R = M * 0.3, codes = CODES.map((c, i) => {
+      og.clearRect(0, 0, oc.width, oc.height); og.fillStyle = "#fff"; og.font = "700 " + fs + "px Sora, Inter, sans-serif"; og.textAlign = "center"; og.textBaseline = "middle";
+      og.fillText(c, oc.width / 2, oc.height / 2);
+      const d = og.getImageData(0, 0, oc.width, oc.height).data, pts = [];
+      for (let y = 0; y < oc.height; y += sstep) for (let x = 0; x < oc.width; x += sstep) if (d[(y * oc.width + x) * 4 + 3] > 128) pts.push([x - oc.width / 2, y - oc.height / 2]);
+      const k = i + .5, phi = Math.acos(1 - 2 * k / CODES.length), th = Math.PI * (1 + Math.sqrt(5)) * k;   // Fibonacci sphere
+      return { pts, x: Math.cos(th) * Math.sin(phi), y: Math.cos(phi), z: Math.sin(th) * Math.sin(phi), col: COLS[i % COLS.length], ph: rnd() * 6.28 };
+    });
+    const parts = [];
+    codes.forEach((c, ci) => c.pts.forEach(p => parts.push({ ci, ox: p[0], oy: p[1], d: rnd() })));
+    // match particles to targets by angle around the centre, so the bonding flows round the mark
+    const ang = (x, y) => Math.atan2(y - CY, x - CX);
+    targets.forEach(t => t.a = ang(t.x, t.y)); targets.sort((a, b) => a.a - b.a);
+    parts.forEach(p => { const c = codes[p.ci]; p.a = Math.atan2(c.y, c.x) + p.ox * 0.002; }); parts.sort((a, b) => a.a - b.a);
+    parts.forEach((p, i) => { p.t = targets[Math.floor(i * targets.length / parts.length)]; });
+    const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    const mix = (a, b, t) => "rgb(" + Math.round(a[0] + (b[0] - a[0]) * t) + "," + Math.round(a[1] + (b[1] - a[1]) * t) + "," + Math.round(a[2] + (b[2] - a[2]) * t) + ")";
+    const drawMark = alpha => {
+      g.save(); g.globalAlpha = alpha; g.translate(CX, CY); g.scale(U, U); g.lineCap = "round"; g.lineJoin = "round";
+      const poly = (pts, fill) => { g.beginPath(); pts.forEach((q, i) => i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); g.closePath(); g.fillStyle = fill; g.fill(); };
+      poly([T, UR, C, UL], "#262a33"); poly([UL, C, B, LL], "#1b1e25"); poly([C, UR, LR, B], "#14161c");
+      SEG.slice().reverse().forEach(sg => { g.beginPath(); sg.pts.forEach((q, i) => i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); g.strokeStyle = "rgb(" + sg.col + ")"; g.lineWidth = sg.w; g.stroke(); });
+      g.restore();
+    };
+    const t0 = performance.now() + 0, MORPH = 1350, BOND = 2450, END = 3500;
+    const frame = now => {
+      const t = now - t0;
+      g.clearRect(0, 0, W, H);
+      const rotY = t * 0.0011 + 0.4, rotX = -0.35, cy = Math.cos(rotY), sy = Math.sin(rotY), cx = Math.cos(rotX), sx = Math.sin(rotX), f = R * 3;
+      const intro = Math.min(1, t / 350);
+      // project every language card on the sphere; cards flip around their own axis
+      codes.forEach(c => {
+        const x1 = c.x * cy + c.z * sy, z1 = -c.x * sy + c.z * cy, y1 = c.y * cx - z1 * sx, z2 = c.y * sx + z1 * cx;
+        const per = f / (f + z2 * R);
+        c.sx = CX + x1 * R * per; c.sy = CY + y1 * R * per; c.per = per; c.depth = (1 - z2) / 2;
+        c.flip = Math.cos(t * 0.0042 + c.ph);
+      });
+      const bondA = Math.max(0, Math.min(1, (t - MORPH - 450) / 600)) * (1 - Math.max(0, Math.min(1, (t - BOND - 300) / 500)));
+      const fade = 1 - Math.max(0, Math.min(1, (t - BOND - 200) / 600));
+      if (bondA > 0) { g.beginPath(); }
+      let prev = null;
+      parts.forEach(p => {
+        const c = codes[p.ci];
+        const fx = c.sx + p.ox * c.flip * c.per, fy = c.sy + p.oy * c.per;
+        const k = ease(Math.max(0, Math.min(1, (t - MORPH - p.d * 350) / 900)));
+        const sw = Math.sin(k * Math.PI) * 40 * (p.d - .5);
+        const x = fx + (p.t.x - fx) * k - sw * Math.sin(p.a), y = fy + (p.t.y - fy) * k + sw * Math.cos(p.a);
+        const a = intro * (k > 0 ? (0.5 + 0.5 * c.depth) * (1 - k) + k : 0.45 + 0.55 * c.depth) * fade;
+        if (a > 0.01) { g.globalAlpha = a; g.fillStyle = mix(c.col, p.t.col, k); const s = 1.2 + (1 - k) * c.per * 1.3; g.fillRect(x - s / 2, y - s / 2, s, s); }
+        if (bondA > 0 && prev && Math.abs(prev.x - x) + Math.abs(prev.y - y) < 14) { g.moveTo(prev.x, prev.y); g.lineTo(x, y); }
+        prev = { x, y };
+      });
+      if (bondA > 0) { g.globalAlpha = bondA * 0.55; g.strokeStyle = "#ff7a3d"; g.lineWidth = 0.6; g.stroke(); }
+      g.globalAlpha = 1;
+      const solid = Math.max(0, Math.min(1, (t - BOND) / 500));
+      if (solid > 0) {
+        drawMark(solid);
+        const glow = Math.max(0, 1 - Math.abs(t - BOND - 400) / 500);
+        if (glow > 0) { g.save(); g.globalAlpha = glow * 0.35; g.fillStyle = "#ff4f00"; g.filter = "blur(" + Math.round(M * 0.04) + "px)"; g.beginPath(); g.arc(CX, CY, 52 * U, 0, 7); g.fill(); g.restore(); }
+      }
+      if (t < END) raf = requestAnimationFrame(frame); else close();
+    };
+    raf = requestAnimationFrame(frame);
+    };
+    (document.fonts && document.fonts.load ? Promise.race([document.fonts.load("700 40px Sora"), new Promise(r => setTimeout(r, 400))]) : Promise.resolve())
+      .then(() => { if (!closed) start(); });
+  }
 }
 
 /* ---------- event log ---------- */
