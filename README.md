@@ -33,11 +33,13 @@ What is written back unchanged: lines starting with `;`, IDs, line order, list i
 
 ## Interface
 
-- Five steps across the top (**Load → Languages → Translate → Review → Export**), each marked done as you go.
+- **Animated logo** on opening (about 2 seconds; click or press a key to skip; off for people who turn off animations).
+- Futuristic, simplified console: dark graphite or light theme (follows the device), four steps (**Load → Translate → Review → Export**), secondary settings folded under *Options* and *File options*.
 - Italian tooltips on every control: hover, or tap the **i** buttons.
 - **File data sheet**: strings, words, characters, IDs, HTML strings, duplicates, encoding, line endings, sections, lists, placeholders, shortcuts, longest string, file date and load date.
-- **Translation log** per language: translated / total, to verify, confirmed, date and time of translation, duration, engine and number of requests.
-- **Localisation report**: everything above in one text, to copy or included in the `.zip` as `REPORT_<name>.txt`.
+- **Per-language status**: output file name, translated / total, to verify, date, duration, engine.
+- **Event log**: every load, translation, edit, confirmation, export and error, with time, input file name, language, output file name, number of strings, duration and details. Filter by input file, language and event; export as CSV (opens in Excel); history is kept in the browser across files.
+- **Localisation report**: copy it, or find it in the `.zip` as `REPORT_<name>.txt` (includes this file's event log).
 
 ## Deploy on Vercel (browser only)
 
