@@ -275,7 +275,9 @@ tbody tr:hover{background:color-mix(in srgb,var(--acc) 6%,transparent)}
 .pill.mine::after{content:"your team";font-size:11px;color:var(--accInk);margin-left:2px}
 .pill code{color:var(--mute);font-size:12px}
 .pill:focus-within{outline:2px solid var(--acc);outline-offset:2px}
-.go-row{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;margin-top:18px}
+.go-row{display:flex;flex-wrap:wrap;gap:12px 14px;align-items:center;margin-top:18px}
+.go-row .engine{width:auto;flex:0 1 290px;min-height:54px;border-radius:15px;border-color:var(--edge)}
+@media(max-width:560px){.go-row .engine{flex:1 1 100%}}
 
 /* SpaceX-style telemetry */
 .mission{margin-top:18px;border:1px solid var(--line);border-radius:16px;background:linear-gradient(180deg,rgb(0 0 0/.35),rgb(0 0 0/.15));padding:16px 18px 12px;color:#e9ecf1;font-family:"JetBrains Mono",ui-monospace,Consolas,monospace}
@@ -308,6 +310,8 @@ tbody tr:hover{background:color-mix(in srgb,var(--acc) 6%,transparent)}
   <div class="pills" id="langs"></div>
   <div class="go-row">
     <button class="btn go big" id="run" data-tip="Avvia la traduzione per tutte le lingue selezionate.">Launch translation</button>
+    <select id="engine" class="engine" aria-label="Translate with" data-tip="Motore di traduzione. Google Translate è gratuito e non richiede chiavi: è l'opzione predefinita. Claude usa il tuo account personale."><option value="google" selected>Google Translate (free, no key)</option><option value="claude">Claude (with your own account)</option></select>
+    <input type="password" id="apiKey" class="engine" autocomplete="off" placeholder="Your Anthropic API key (sk-ant-...)" aria-label="Your Anthropic API key" hidden data-tip="La chiave resta solo in questo browser e i costi sono addebitati sul tuo account Anthropic.">
     <button class="btn" id="stop" hidden data-tip="Interrompe la traduzione: quanto già tradotto resta salvato.">Abort</button>
     <span class="msg" id="msg" style="margin:0"></span>
   </div>
@@ -327,13 +331,7 @@ tbody tr:hover{background:color-mix(in srgb,var(--acc) 6%,transparent)}
     <summary data-tip="Motore di traduzione, termini protetti, contesto, nuove lingue e traduzione manuale.">Options</summary>
     <div class="cols">
       <div>
-        <label for="engine">Translate with <button class="i" type="button" data-tip="Google Translate è gratuito e non richiede chiavi: è l'opzione predefinita. Claude usa il tuo account personale.">i</button></label>
-        <select id="engine"><option value="google" selected>Google Translate (free, no key)</option><option value="claude">Claude (with your own account)</option></select>
-        <div id="keyRow" hidden>
-          <label for="apiKey">Your Anthropic API key <button class="i" type="button" data-tip="La chiave resta solo in questo browser e i costi sono addebitati sul tuo account Anthropic.">i</button></label>
-          <input type="password" id="apiKey" autocomplete="off" placeholder="sk-ant-...">
-        </div>
-        <label class="check" style="margin-top:8px" data-tip="Traduce solo le righe ancora vuote."><input type="checkbox" id="onlyEmpty" checked> Only empty rows</label>
+        <label class="check" style="margin-top:12px" data-tip="Traduce solo le righe ancora vuote."><input type="checkbox" id="onlyEmpty" checked> Only empty rows</label>
       </div>
       <div>
         <label for="keep">Never translate <button class="i" type="button" data-tip="Termini da non tradurre mai, separati da virgola (es. ACCA, usBIM). Vengono protetti e controllati.">i</button></label>
@@ -929,7 +927,7 @@ function drawLangs(){
 
 function engineUI(){
   const claude = $("engine").value === "claude";
-  $("keyRow").hidden = !claude || inClaude;
+  $("apiKey").hidden = !claude || inClaude;
   $("engNote").textContent = claude
     ? (inClaude ? "Claude, with your own Claude sign-in (asked the first time)." : "Claude, billed to your own Anthropic account.")
     : (inClaude ? "Inside Claude, Google can only be used by hand: Options → By hand on translate.google.com." : "Google Translate: free, straight from your browser, no key.");
