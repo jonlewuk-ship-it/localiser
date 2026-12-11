@@ -1,4 +1,6 @@
-# Localiser Translator
+# ACCA LinguaBIM
+
+*International Teams · Translation & Localisation tools for BIM software* (formerly Localiser Translator)
 
 Translate the **native Italian strings** exported by Korzh Localizer into other languages (English, Portuguese, French, German, Spanish, or any language you add) and get back `.txt` files in the same format, ready to import into Localizer.
 
@@ -33,13 +35,18 @@ What is written back unchanged: lines starting with `;`, IDs, line order, list i
 
 ## Interface
 
-- **Animated intro** (about 6 seconds): 27+ language codes flip and rotate on a 3D sphere, break into particles that bond into the ACCA logo (`acca-logo.png`, transparent background), which holds for 3 seconds before the app opens. If the image cannot load, the particles form the Localiser cube mark instead. Click or press a key to skip; off for people who turn off animations.
-- Futuristic, simplified console: dark graphite or light theme (follows the device), four steps (**Load → Translate → Review → Export**), secondary settings folded under *Options* and *File options*.
-- Italian tooltips on every control: hover, or tap the **i** buttons.
-- **File data sheet**: strings, words, characters, IDs, HTML strings, duplicates, encoding, line endings, sections, lists, placeholders, shortcuts, longest string, file date and load date.
-- **Per-language status**: output file name, translated / total, to verify, date, duration, engine.
-- **Event log**: every load, translation, edit, confirmation, export and error, with time, input file name, language, output file name, number of strings, duration and details. Filter by input file, language and event; export as CSV (opens in Excel); history is kept in the browser across files.
-- **Localisation report**: copy it, or find it in the `.zip` as `REPORT_<name>.txt` (includes this file's event log).
+- **Animated intro** (about 6 seconds): 27+ language codes flip and rotate on a 3D sphere, break into particles that bond into the ACCA logo (`acca-logo.png`, transparent background), which holds for 3 seconds. Click or press a key to skip; off for people who turn off animations.
+- **Team sign-in, no account**: name + international team (EN TEAM, PTB TEAM, ES TEAM, DE TEAM, FR TEAM). The team's language is pre-selected. Switch user from the chip at the top right.
+- **Three pages** with animated transitions: **Translator** (Load → Translate → Review → Export, with a softly glowing step rail), **Summary**, **Log**.
+- **Glass interface**: frosted panels with yellow borders over a slowly drifting light field; dark or light theme (follows the device).
+- **Mission telemetry** while translating: T+ clock, strings done, speed (strings/s), current stage, and a SpaceX-style stage line (Ignition → each language → Verify).
+- **Preview** after each run: original and translated strings side by side, translated ones outlined in green.
+- **Review**: translations have a green outline; rows to verify are orange until confirmed.
+- **Summary**: statistics per user and per international team (strings, files, exports, time, edits, confirmations, speed), with filters for team, user and period; tables per team and per language.
+- **Log**: every sign-in, load, translation, edit, confirmation, export and error with user, team, input file, language, output file, strings, characters, duration, engine and requests; filters and CSV export.
+- Italian tooltips on every control.
+
+**Note:** sign-ins, statistics and the log are stored in each browser (localStorage). Team-wide statistics across computers need a shared database.
 
 ## Deploy on Vercel (browser only)
 
