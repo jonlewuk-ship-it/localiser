@@ -259,7 +259,10 @@ tbody tr:hover{background:color-mix(in srgb,var(--acc) 6%,transparent)}
         <small id="dropSub">or click to choose a file</small>
         <input type="file" id="file" accept=".txt,text/plain" hidden>
       </div>
-      <p class="msg" id="fileMsg"></p>
+      <div class="row" style="justify-content:space-between;margin-top:10px">
+        <p class="msg" id="fileMsg" style="margin:0"></p>
+        <button class="btn" id="reset" data-tip="Ricomincia da zero: rimuove il file, le traduzioni, le conferme, i campi e la telemetria. Utente e registro restano. Serve un secondo clic per confermare.">Start from scratch</button>
+      </div>
     </div>
     <div id="sheet"><div class="empty" style="height:100%;display:grid;place-items:center;border:1px dashed var(--line);border-radius:18px">The file's data sheet appears here: strings, words, HTML, encoding, dates.</div></div>
   </div>
@@ -301,6 +304,27 @@ tbody tr:hover{background:color-mix(in srgb,var(--acc) 6%,transparent)}
 .mstage.now span{color:#ffdd00}
 .mdot{position:absolute;top:8px;left:0;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:#fff;box-shadow:0 0 12px 3px rgb(255 255 255/.8);transition:left .5s cubic-bezier(.3,.7,.3,1);opacity:0}
 .mission.live .mdot{opacity:1}
+.mticks{position:absolute;left:0;right:0;top:4px;height:18px;background:repeating-linear-gradient(90deg,rgb(255 255 255/.22) 0 1px,transparent 1px 2%);-webkit-mask:linear-gradient(transparent 0 30%,#000 30% 70%,transparent 70%);mask:linear-gradient(transparent 0 30%,#000 30% 70%,transparent 70%);opacity:.6}
+.mline{overflow:hidden}
+.mission.live .mline::after{content:"";position:absolute;top:0;left:-20%;width:20%;height:100%;background:linear-gradient(90deg,transparent,#ffdd00,transparent);animation:sweep 1.4s linear infinite}
+@keyframes sweep{to{left:100%}}
+.mission.live .tele b{text-shadow:0 0 12px rgb(255 255 255/.35)}
+.feed{margin-top:8px;border-top:1px solid rgb(255 255 255/.1);padding-top:10px}
+.feedhead{display:flex;justify-content:space-between;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#8b94a3;margin-bottom:6px}
+.rec{display:inline-flex;align-items:center;gap:7px}
+.rec::before{content:"";width:7px;height:7px;border-radius:50%;background:#5b6270}
+.mission.live .rec::before{background:#ff3b30;box-shadow:0 0 8px #ff3b30;animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:.2}}
+#feed{display:grid;gap:3px;min-height:132px;align-content:start}
+.fidle{color:#5b6270;font-size:13px;padding:6px 0}
+.frow{display:grid;grid-template-columns:44px minmax(0,1fr) 18px minmax(0,1fr);gap:10px;align-items:baseline;font-size:13px;line-height:1.5;animation:feedin .35s cubic-bezier(.16,.84,.24,1) both}
+.frow:nth-child(n+2){opacity:.72}.frow:nth-child(n+4){opacity:.45}.frow:nth-child(n+6){opacity:.25}
+.frow b{color:#ffdd00;font-weight:600}
+.frow s{text-decoration:none;color:#8b94a3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.frow u{text-decoration:none;color:#5b6270}
+.frow i{font-style:normal;color:#34d58a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-shadow:0 0 10px rgb(52 213 138/.35)}
+@keyframes feedin{from{opacity:0;transform:translateY(-8px);filter:blur(4px)}}
+@media(max-width:620px){.frow{grid-template-columns:34px minmax(0,1fr)}.frow s,.frow u{display:none}}
 @media(max-width:620px){.mstage span{font-size:9.5px;letter-spacing:.06em}.mstage:not(.edge) span{display:none}.mstage.now span{display:block}}
 .manual ol{margin:4px 0 10px;padding-left:22px;display:grid;gap:8px}
 .add{display:grid;grid-template-columns:110px minmax(0,1fr) auto;gap:8px;max-width:520px}
@@ -322,7 +346,11 @@ tbody tr:hover{background:color-mix(in srgb,var(--acc) 6%,transparent)}
       <div><em>Speed</em><b id="tV">0</b><i>str/s</i></div>
       <div><em>Stage</em><b id="tG">Standby</b></div>
     </div>
-    <div class="mtrack"><div class="mline"><i id="mFill"></i></div><div id="mStages"></div><span class="mdot" id="mDot"></span></div>
+    <div class="mtrack"><div class="mticks"></div><div class="mline"><i id="mFill"></i></div><div id="mStages"></div><span class="mdot" id="mDot"></span></div>
+    <div class="feed" data-tip="Flusso in tempo reale dei termini tradotti: originale italiano e traduzione, che si decodifica lettera per lettera.">
+      <div class="feedhead"><span class="rec">Live term feed</span><span id="feedCount">IT → target</span></div>
+      <div id="feed"><div class="fidle">Waiting for launch</div></div>
+    </div>
   </div>
   <div class="tw" style="margin-top:16px"><table id="runs"><thead><tr>
     <th>Language</th><th>Output file</th><th class="n" data-tip="Stringhe tradotte sul totale.">Translated</th><th class="n" data-tip="Righe con problemi rilevati o modificate e non ancora confermate.">To verify</th><th data-tip="Data e ora dell'ultima traduzione.">Translated on</th><th class="n" data-tip="Tempo impiegato dall'ultima traduzione.">Duration</th><th data-tip="Motore usato.">Engine</th>
@@ -452,7 +480,7 @@ pre.report{margin:0;background:var(--sunk);border:1px solid var(--line);border-r
 <section class="view" id="v-summary">
 <main class="wrap" style="padding-top:22px">
   <section class="card" style="--i:0">
-    <div class="head"><h2>Data summary</h2><p class="hint">Statistics per user and international team, from the activity log in this browser.</p></div>
+    <div class="head"><h2>Data summary</h2><p class="hint livedot" id="sumHint">Statistics per user and international team, from the activity log in this browser.</p></div>
     <div class="filters">
       <div><label for="sumTeam">International team</label><select id="sumTeam" data-tip="Filtra le statistiche per team internazionale."></select></div>
       <div><label for="sumUser">User</label><select id="sumUser" data-tip="Filtra le statistiche per utente."></select></div>
@@ -483,6 +511,10 @@ pre.report{margin:0;background:var(--sunk);border:1px solid var(--line);border-r
 .ev::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--mute)}
 .ev.load::before{background:#5aa9ff}.ev.tr::before{background:var(--acc)}.ev.out::before{background:var(--ok)}.ev.err::before{background:var(--warn)}.ev.ed::before{background:#b38cff}.ev.in::before{background:#fff}
 #log td{font-size:13px}
+.ev.sk::before{background:transparent;border:1.5px solid var(--mute)}
+.livedot{display:inline-flex;align-items:center;gap:6px}
+.livedot::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 0 var(--okGlow);animation:ping 1.8s ease-out infinite}
+@keyframes ping{0%{box-shadow:0 0 0 0 rgb(52 213 138/.5)}100%{box-shadow:0 0 0 10px rgb(52 213 138/0)}}
 </style>
 <section class="view" id="v-log">
 <main class="wrap" style="padding-top:22px">
@@ -493,7 +525,7 @@ pre.report{margin:0;background:var(--sunk);border:1px solid var(--line);border-r
       <select id="logTeam" aria-label="Filter by team" data-tip="Filtra per team internazionale."></select>
       <select id="logFile" aria-label="Filter by input file" data-tip="Filtra per file di input."></select>
       <select id="logLang" aria-label="Filter by language" data-tip="Filtra per lingua di destinazione."></select>
-      <select id="logType" aria-label="Filter by event" data-tip="Filtra per tipo di evento."><option value="">All events</option><option>Signed in</option><option>Loaded</option><option>Translated</option><option>Applied by hand</option><option>Confirmed</option><option>Edited</option><option>Exported</option><option>Error</option></select>
+      <select id="logType" aria-label="Filter by event" data-tip="Filtra per tipo di evento."><option value="">All events</option><option>Signed in</option><option>Loaded</option><option>Translated</option><option>Applied by hand</option><option>Confirmed</option><option>Edited</option><option>Exported</option><option>Skipped</option><option>Reset</option><option>Error</option></select>
       <button class="btn" id="logCsv" data-tip="Scarica il registro filtrato in CSV (apribile con Excel).">Export CSV</button>
       <button class="btn" id="logClear" data-tip="Cancella tutto il registro. Serve un secondo clic per confermare.">Clear</button>
     </div>
@@ -707,10 +739,13 @@ $("loginForm").onsubmit = e => {
   U = { name, team, since: Date.now() };
   USERS = [U].concat(USERS.filter(u => !(u.name === name && u.team === team))).slice(0, 20);
   try { localStorage.setItem("locx_user", JSON.stringify(U)); localStorage.setItem("locx_users", JSON.stringify(USERS)); } catch (e2) {}
-  const tl = teamLang(); const l = S.langs.find(x => x.c === tl);
-  if (l) { l.on = true; S.cur = tl; save(); }
+  const tl = teamLang();
+  if (tl && S.langs.some(x => x.c === tl)) { S.langs.forEach(x => x.on = x.c === tl); S.cur = tl; save(); }
   $("login").classList.remove("on");
-  if (changed) logEvent("Signed in", { file: "", note: team });
+  if (changed) {
+    logEvent("Signed in", { file: "", note: team + " · output language " + (tl || "\u2014") });
+    if (S.text && info) logEvent("Loaded", { n: info.strings, chars: info.chars, note: "resumed from the previous session" });
+  }
   drawWho(); drawLangs(); refresh(); route(true);
 };
 $("loginCancel").onclick = () => $("login").classList.remove("on");
@@ -743,13 +778,18 @@ function goStep(id){ const c = $(id); c.scrollIntoView({ behavior: "smooth", blo
 document.querySelectorAll(".rail button").forEach(b => b.onclick = () => goStep(b.dataset.go));
 
 /* ---------- activity log ---------- */
+addEventListener("storage", e => {
+  if (e.key !== "locx_log") return;
+  try { LOG = JSON.parse(e.newValue || "[]") || []; } catch (x) { return; }
+  if (curView === "log") drawLog(); if (curView === "summary") drawSummary();
+});
 function logEvent(type, o){
   LOG.unshift(Object.assign({ t: Date.now(), type, user: U ? U.name : "", team: U ? U.team : "", file: S.name || "", lang: "", out: "", n: null, ms: null, chars: null, req: null, engine: "", note: "" }, o || {}));
   if (LOG.length > 2000) LOG.length = 2000;
   try { localStorage.setItem("locx_log", JSON.stringify(LOG)); } catch (e) {}
   if (curView === "log") drawLog(); if (curView === "summary") drawSummary();
 }
-const EVCLS = { "Signed in":"in", "Loaded":"load", "Translated":"tr", "Applied by hand":"tr", "Exported":"out", "Confirmed":"out", "Edited":"ed", "Error":"err" };
+const EVCLS = { "Skipped":"sk", "Reset":"sk", "Signed in":"in", "Loaded":"load", "Translated":"tr", "Applied by hand":"tr", "Exported":"out", "Confirmed":"out", "Edited":"ed", "Error":"err" };
 function fillSelect(sel, first, values){
   const keep = sel.value; sel.textContent = "";
   const o0 = el("option", null, first); o0.value = ""; sel.append(o0);
@@ -767,7 +807,8 @@ function drawLog(){
   fillSelect($("logFile"), "All input files", uniq(LOG, e => e.file).map(x => [x, x]));
   fillSelect($("logLang"), "All languages", uniq(LOG, e => e.lang).map(c => [c, langName(c) + " (" + c + ")"]));
   const rows = logFiltered(), tb = $("log").tBodies[0]; tb.textContent = "";
-  $("logHint").textContent = LOG.length ? rows.length + " of " + LOG.length + " events" + (rows.length > 400 ? " (latest 400 shown; the CSV has all)" : "") + ", kept in this browser." : "Every sign-in, load, translation, edit, confirmation and export appears here.";
+  const hint = $("logHint"); hint.className = "hint livedot";
+  hint.textContent = (LOG.length ? rows.length + " of " + LOG.length + " events" + (rows.length > 400 ? " (latest 400 shown; the CSV has all)" : "") : "Every sign-in, load, translation, edit, confirmation and export appears here") + " · live, updated " + new Date().toLocaleTimeString("en-GB");
   if (!rows.length) { const tr = el("tr"), td = el("td", "empty", LOG.length ? "No events match these filters." : "No events yet."); td.colSpan = 13; tr.append(td); tb.append(tr); return; }
   const dash = v => v == null || v === "" ? "—" : v;
   rows.slice(0, 400).forEach(e => {
@@ -839,6 +880,7 @@ function drawSummary(){
   });
 }
 ["sumTeam","sumUser","sumPeriod"].forEach(id => $(id).onchange = drawSummary);
+setInterval(() => { if (curView === "summary") $("sumHint").textContent = "Live statistics per user and team from this browser's log · updated " + new Date().toLocaleTimeString("en-GB"); }, 1000);
 
 /* ---------- state helpers ---------- */
 function T(c){ return S.tr[c] || (S.tr[c] = {}); }
@@ -933,6 +975,39 @@ function engineUI(){
     : (inClaude ? "Inside Claude, Google can only be used by hand: Options → By hand on translate.google.com." : "Google Translate: free, straight from your browser, no key.");
 }
 
+/* live term feed: each translated term decodes into place */
+const FEED = { q: [], timer: 0, n: 0 };
+const GLYPHS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#%&*+=<>/\\";
+const plainText = t => t.replace(/<[^>]*>/g, " ").replace(/&quot;/gi, '"').replace(/&amp;/gi, "&").replace(/&[a-z#0-9]+;/gi, " ").replace(/\s+/g, " ").trim();
+function decodeInto(node, text){
+  const t = text.length > 90 ? text.slice(0, 89) + "\u2026" : text;
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) { node.textContent = t; return; }
+  const start = performance.now(), dur = 420;
+  const step = now => {
+    const k = Math.min(1, (now - start) / dur), shown = Math.floor(t.length * k);
+    let out = t.slice(0, shown);
+    for (let i = shown; i < t.length; i++) out += t[i] === " " ? " " : GLYPHS[(Math.random() * GLYPHS.length) | 0];
+    node.textContent = out;
+    if (k < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+function feedPush(c, src, tgt){
+  FEED.q.push([c, plainText(src), plainText(tgt)]);
+  if (!FEED.timer) FEED.timer = setInterval(feedTick, 120);
+}
+function feedTick(){
+  if (!FEED.q.length) { clearInterval(FEED.timer); FEED.timer = 0; return; }
+  if (FEED.q.length > 36) FEED.q.splice(0, FEED.q.length - 36);
+  const [c, src, tgt] = FEED.q.shift(), box = $("feed");
+  if (box.firstChild && box.firstChild.className === "fidle") box.textContent = "";
+  const r = el("div", "frow"), out = el("i");
+  r.append(el("b", null, c), el("s", null, src), el("u", null, "\u2192"), out);
+  box.prepend(r); decodeInto(out, tgt);
+  while (box.children.length > 6) box.lastChild.remove();
+  FEED.n++; $("feedCount").textContent = num(FEED.n) + " terms";
+}
+
 /* mission telemetry */
 const pad = (n, w) => String(Math.floor(n)).padStart(w, "0");
 const tplus = ms => pad(ms / 3600000, 2) + ":" + pad(ms / 60000 % 60, 2) + ":" + pad(ms / 1000 % 60, 2) + "." + Math.floor(ms / 100 % 10);
@@ -995,13 +1070,18 @@ async function run(){
     const todo = items.filter(it => !S.locked[it.k] && it.text.trim() && !(onlyEmpty && T(l.c)[it.k]));
     for (let i = 0; i < todo.length; i += size) jobs.push({ l, part: todo.slice(i, i + size) });
   });
-  if (!jobs.length) { msg("Nothing to translate: every row already has a translation. Untick “Only empty rows” in Options to translate again."); return; }
+  if (!jobs.length) {
+    msg("Nothing to translate: every row of " + langs.map(l => l.c).join(", ") + " already has a translation. Untick “Only empty rows” in Options to translate again, or start from scratch.");
+    logEvent("Skipped", { lang: langs.length === 1 ? langs[0].c : "", note: "nothing to translate in " + langs.map(l => l.c).join(", ") + " (only empty rows)" });
+    return;
+  }
   const total = jobs.reduce((a, j) => a + j.part.length, 0), order = [...new Set(jobs.map(j => j.l.c))];
   abort = new AbortController(); $("run").disabled = true; $("stop").hidden = false; $("s-run").classList.add("focus");
   $("mission").classList.add("live"); buildStages(["Ignition"].concat(order, ["Verify"])); setStage(0, 0);
   const t0 = performance.now(); let doneStr = 0;
   ticker = setInterval(() => { const ms = performance.now() - t0; $("tT").textContent = tplus(ms); $("tV").textContent = num(Math.round(doneStr / Math.max(.1, ms / 1000))); }, 100);
   $("tS").textContent = "0 / " + num(total); msg("");
+  FEED.q = []; FEED.n = 0; $("feed").textContent = ""; $("feedCount").textContent = "IT \u2192 " + order.join(" · ");
   const per = {}, ranKeys = {};
   let fails = 0, doneJobs = 0;
   for (const j of jobs) {
@@ -1011,7 +1091,7 @@ async function run(){
     const s0 = performance.now();
     try {
       const res = await callModel({ lang:c, langName:j.l.n, context:S.ctx, keep:S.keep, items:j.part.map(it => ({ k:it.k, text:it.text })) }, j.l, rec);
-      j.part.forEach(it => { const v = res && res[it.k]; if (typeof v === "string" && v) { setMachine(c, it.k, v); rec.n++; rec.chars += it.text.length; (ranKeys[c] = ranKeys[c] || []).push(it.k); } });
+      j.part.forEach(it => { const v = res && res[it.k]; if (typeof v === "string" && v) { setMachine(c, it.k, v); rec.n++; rec.chars += it.text.length; (ranKeys[c] = ranKeys[c] || []).push(it.k); feedPush(c, it.text, v); } });
     } catch (e) {
       if (abort.signal.aborted) break;
       fails++; rec.err = String(e.message || e.code || e);
@@ -1037,8 +1117,9 @@ async function run(){
     setStage(STAGES.length, 1); $("tG").textContent = fails ? "Partial" : "Complete";
     if (!fails) msg("Done in " + LocCore.fmtMs(totalMs) + ".");
   }
-  setTimeout(() => $("mission").classList.remove("live"), 1200);
-  if (Object.keys(ranKeys).length) openPreview(ranKeys, totalMs, doneStr);
+  const drain = Math.min(1800, FEED.q.length * 120 + 500);
+  setTimeout(() => $("mission").classList.remove("live"), drain);
+  if (Object.keys(ranKeys).length) setTimeout(() => openPreview(ranKeys, totalMs, doneStr), drain);
 }
 
 /* preview after completion */
@@ -1311,6 +1392,28 @@ $("addLang").onclick = () => {
   $("newCode").value = $("newName").value = ""; save(); drawLangs(); refresh();
 };
 $("run").onclick = run;
+let resetArmed = 0;
+$("reset").onclick = () => {
+  const b = $("reset");
+  if (Date.now() - resetArmed > 4000) { resetArmed = Date.now(); b.textContent = "Click again to reset"; b.classList.add("go"); setTimeout(() => { b.textContent = "Start from scratch"; b.classList.remove("go"); }, 4000); return; }
+  resetArmed = 0; b.textContent = "Start from scratch"; b.classList.remove("go");
+  const had = S.name;
+  if (abort) abort.abort();
+  const tl = teamLang();
+  S = Object.assign(S, { name:"", text:"", enc:"ansi", base:"", outEnc:"same", tr:{}, locked:{}, conf:{}, edit:{}, ctx:"", keep:"", fillIt:true, file:null, runs:{}, exported:0 });
+  if (tl && S.langs.some(x => x.c === tl)) { S.langs.forEach(x => x.on = x.c === tl); S.cur = tl; }
+  save();
+  ["find","mPaste","newCode","newName"].forEach(id => $(id).value = "");
+  $("filter").value = "all"; $("onlyEmpty").checked = true; $("engine").value = "google"; engineUI();
+  manualKeys = []; manualPlan = null;
+  $("sheet").innerHTML = '<div class="empty" style="height:100%;display:grid;place-items:center;border:1px dashed var(--line);border-radius:18px">The file\'s data sheet appears here: strings, words, HTML, encoding, dates.</div>';
+  ["msg","msg2","fileMsg","gridNote"].forEach(id => msg("", false, id));
+  $("tT").textContent = "00:00:00.0"; $("tS").textContent = "0 / 0"; $("tV").textContent = "0"; $("feed").textContent = "";
+  load();
+  logEvent("Reset", { file: had || "", note: "started from scratch" });
+  msg("Ready. Load a native strings .txt to start.", false, "fileMsg");
+  goStep("s-file");
+};
 $("stop").onclick = () => abort && abort.abort();
 $("dlOne").onclick = () => { const f = buildFile(S.cur); if (structureOk([f]) && warnBad([f])) offer(f.name, f.bytes, [f]); };
 $("dlAll").onclick = () => {

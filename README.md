@@ -36,14 +36,15 @@ What is written back unchanged: lines starting with `;`, IDs, line order, list i
 ## Interface
 
 - **Animated intro** (about 6 seconds): 27+ language codes flip and rotate on a 3D sphere, break into particles that bond into the ACCA logo (`acca-logo.png`, transparent background), which holds for 3 seconds. Click or press a key to skip; off for people who turn off animations.
-- **Team sign-in, no account**: name + international team (EN TEAM, PTB TEAM, ES TEAM, DE TEAM, FR TEAM). The team's language is pre-selected. Switch user from the chip at the top right.
+- **Team sign-in, no account**: name + international team (EN TEAM, PTB TEAM, ES TEAM, DE TEAM, FR TEAM). The team's language becomes the output language. A file already open at sign-in is logged under the new user.
+- **Start from scratch** (Load step): removes the file, translations, confirmations, fields and telemetry; user and log stay. Two clicks to confirm. Switch user from the chip at the top right.
 - **Three pages** with animated transitions: **Translator** (Load → Translate → Review → Export, with a softly glowing step rail), **Summary**, **Log**.
 - **Glass interface**: frosted panels with yellow borders over a slowly drifting light field; dark or light theme (follows the device).
-- **Mission telemetry** while translating: T+ clock, strings done, speed (strings/s), current stage, and a SpaceX-style stage line (Ignition → each language → Verify).
+- **Mission telemetry** while translating: T+ clock, strings done, speed (strings/s), current stage, a SpaceX-style tick-marked stage line (Ignition → each language → Verify) with a light sweep, and a **live term feed** where each Italian term and its translation appear as the translation decodes letter by letter.
 - **Preview** after each run: original and translated strings side by side, translated ones outlined in green.
 - **Review**: translations have a green outline; rows to verify are orange until confirmed.
 - **Summary**: statistics per user and per international team (strings, files, exports, time, edits, confirmations, speed), with filters for team, user and period; tables per team and per language.
-- **Log**: every sign-in, load, translation, edit, confirmation, export and error with user, team, input file, language, output file, strings, characters, duration, engine and requests; filters and CSV export.
+- **Log** (live, also across browser tabs): every sign-in, skipped launch, reset, load, translation, edit, confirmation, export and error with user, team, input file, language, output file, strings, characters, duration, engine and requests; filters and CSV export.
 - Italian tooltips on every control.
 
 **Note:** sign-ins, statistics and the log are stored in each browser (localStorage). Team-wide statistics across computers need a shared database.
