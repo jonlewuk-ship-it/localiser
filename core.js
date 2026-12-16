@@ -224,14 +224,16 @@
     return parts.map(function (p) { return p.tag !== undefined ? p.tag : p.t; }).join("").replace(/ {2,}/g, function (x) { return / {2}/.test(src) ? x : " "; });
   }
 
-  function ruleIssues(src, tgt) {
+  function ruleIssues(src, tgt, keep) {
+    // terms in the Exceptions box are approved: never sent to review
+    var ok = String(keep || "").split(",").map(function (x) { return x.trim().toLowerCase(); }).filter(Boolean);
     var p = [], qs = quoteCount(src), qt = quoteCount(tgt);
     if (qs !== qt) p.push("quotes " + qt + " instead of " + qs);
     var known = function (s) { return (vis(s).match(ACR_RE) || []).sort().join(","); };
     if (known(src) !== known(tgt)) p.push("acronyms changed");
     var us = (vis(src).match(UNIT_RE) || []).length, ut = (vis(tgt).match(UNIT_RE) || []).length;
     if (us !== ut) p.push("units changed");
-    unknownAcronyms(src).forEach(function (a) { p.push("acronym " + a + ": review"); });
+    unknownAcronyms(src).forEach(function (a) { if (ok.indexOf(a.toLowerCase()) < 0) p.push("acronym " + a + ": review"); });
     return p;
   }
   function check(src, tgt, keep) {
@@ -251,7 +253,7 @@
     if (count(/\n|#13|\\n/g, src) !== count(/\n|#13|\\n/g, tgt)) p.push("line breaks");
     if (/^\s/.test(src) !== /^\s/.test(tgt) || /\s$/.test(src) !== /\s$/.test(tgt)) p.push("edge spaces");
     if (/[:.!?…]$/.test(src.trim()) && src.trim().slice(-1) !== tgt.trim().slice(-1)) p.push("end punctuation");
-    p.push.apply(p, ruleIssues(arguments[0], arguments[1]));
+    p.push.apply(p, ruleIssues(arguments[0], arguments[1], keep));
     return p;
   }
 

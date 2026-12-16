@@ -408,8 +408,8 @@ tbody tr:hover{background:color-mix(in srgb,var(--acc) 6%,transparent)}
         <label class="check" style="margin-top:12px" data-tip="Traduce solo le righe ancora vuote."><input type="checkbox" id="onlyEmpty" checked> Only empty rows</label>
       </div>
       <div>
-        <label for="keep">Never translate <button class="i" type="button" data-tip="Termini da non tradurre mai, separati da virgola (es. ACCA, usBIM). Vengono protetti e controllati.">i</button></label>
-        <input type="text" id="keep" placeholder="ACCA, usBIM, Google Maps">
+        <label for="keep">Exceptions · never translate <button class="i" type="button" data-tip="Eccezioni: termini e acronimi da non tradurre mai, separati da virgola (es. SVN, CAM, usBIM). Vengono copiati identici e gli acronimi elencati qui non vanno in revisione manuale.">i</button></label>
+        <input type="text" id="keep" placeholder="Acronyms and terms, e.g. SVN, CAM, usBIM">
         <label for="ctx">About the program (Claude only) <button class="i" type="button" data-tip="Descrivi il programma e il tono. Usato solo con Claude.">i</button></label>
         <input type="text" id="ctx" placeholder="BIM software for engineers and architects">
       </div>

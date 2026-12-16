@@ -77,6 +77,7 @@ A 7-second canvas intro: a BIM building drawn line by line, a turning GIS globe,
 ## Localisation rules (built in)
 - **Code identifiers are never translated** (e.g. `WODDlgAddFavorites`, `WODMEPDlgClcHvacAeraulicoDatiClcSerranda`): copied unchanged to every language.
 - **Strings already in English in the native file stay in English** in every language.
+- **Exceptions box** (Options → "Exceptions · never translate"): comma-separated acronyms and terms your team adds; they are copied unchanged and never sent to review.
 - **Acronyms are never translated**: IFC, BCF, IDS, BIM, GIS, CDE, MEP, DXF, PDF, NTC, UNI, EN, ISO… (also with numbers: IFC4, NTC2018, ISO 19650). Any other acronym is kept as written and the row is sent to **manual review**.
 - **Units of measurement are never translated**: kg, m, m2, m3, m², cm, mm, kN, kPa, MPa, kW, °C… (also kg/m3, [m], 10 m).
 - **HTML and quotes**: tags, attributes and entities keep the same structure; a translation never gets extra quote marks and must have **exactly as many `"` as the native string** (extra ones are removed, missing ones are flagged).
