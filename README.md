@@ -1,6 +1,8 @@
-# ACCA LinguaBIM
+# ACCA TranslaTus
 
-*International Teams · Translation & Localisation tools for BIM software* (formerly Localiser Translator)
+*Translatus* (Latin): "carried across", translated. Translation and localisation of ACCA AECO, BIM, GIS and AI-driven tools for the International Teams.
+
+*International Teams · AECO · BIM · GIS · AI localisation* (formerly ACCA LinguaBIM / Localiser Translator)
 
 Translate the **native Italian strings** exported by Korzh Localizer into other languages (English, Portuguese, French, German, Spanish, or any language you add) and get back `.txt` files in the same format, ready to import into Localizer.
 
@@ -67,3 +69,7 @@ Work in progress is kept in the browser (localStorage) until another file is loa
 ## Import back into Localizer
 
 Put the downloaded file where Localizer expects it (same name pattern as your export, e.g. `MyProgram.PT.txt`) and import it into the matching language file. Test the first time with one language and check a few strings in Language Manager.
+
+
+## Intro
+A 7-second canvas intro: a BIM building drawn line by line, a turning GIS globe, an AI node network, and AECO/BIM/GIS/IFC/CDE tags spinning with every localisation language, while AECO terms flip through IT · EN · PTB · FR · DE · ES. Everything converges into the ACCA logo, holds 3 s and opens. Click or press a key to skip.

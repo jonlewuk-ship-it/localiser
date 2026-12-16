@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ACCA LinguaBIM</title>
+<title>ACCA TranslaTus</title>
 <link rel="icon" href="acca-logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
@@ -36,15 +36,27 @@ code,.mono{font-family:"JetBrains Mono",ui-monospace,Consolas,monospace;font-siz
 #splash.gone{opacity:0;visibility:hidden}
 #fx{position:absolute;inset:0;width:100%;height:100%}
 #splash .cap{position:absolute;left:0;right:0;top:calc(50% + min(19vw,19vh));display:grid;justify-items:center;gap:8px;pointer-events:none}
-#splash .word{font:600 clamp(30px,5vw,44px)/1 Sora,sans-serif;letter-spacing:-.02em;opacity:0;transform:translateY(10px);animation:up .6s 2.9s cubic-bezier(.2,.7,.2,1) forwards}
-#splash small{font-size:clamp(13px,1.6vw,15px);color:#8a93a1;opacity:0;animation:up .6s 3.1s forwards;text-align:center;padding:0 16px}
+#splash .word{font:600 clamp(30px,5vw,44px)/1 Sora,sans-serif;letter-spacing:-.02em;opacity:0;transform:translateY(10px);animation:up .6s 4.1s cubic-bezier(.2,.7,.2,1) forwards}
+#splash small{font-size:clamp(13px,1.6vw,15px);color:#8a93a1;opacity:0;animation:up .6s 4.3s forwards;text-align:center;padding:0 16px}
+#splash .xword{position:absolute;left:0;right:0;top:9vh;display:grid;justify-items:center;gap:4px;pointer-events:none;perspective:600px;transition:opacity .5s}
+#splash .xword small{font:600 12px/1 "JetBrains Mono",monospace;letter-spacing:.2em;color:#ffdd00}
+#splash .xword b{font:600 clamp(24px,4vw,38px)/1.1 Sora,sans-serif;letter-spacing:-.01em;color:#fff;display:inline-block;transform-origin:50% 50% -20px}
+#splash .xword b.flip{animation:xflip .26s cubic-bezier(.3,.7,.3,1)}
+@keyframes xflip{from{transform:rotateX(-90deg);opacity:0;filter:blur(3px)}to{transform:none;opacity:1}}
+#splash .xtags{position:absolute;left:0;right:0;bottom:9vh;display:flex;flex-wrap:wrap;justify-content:center;gap:8px 10px;padding:0 16px;pointer-events:none;transition:opacity .5s}
+#splash .xtags span{font:600 13px/1 "JetBrains Mono",monospace;letter-spacing:.12em;color:#e9ecf1;border:1px solid rgb(255 221 0/.45);border-radius:999px;padding:7px 12px;background:rgb(255 221 0/.06);opacity:0;animation:up .5s forwards}
+#splash .xtags span:nth-child(1){animation-delay:.3s}#splash .xtags span:nth-child(2){animation-delay:.55s}#splash .xtags span:nth-child(3){animation-delay:.8s}#splash .xtags span:nth-child(4){animation-delay:1.05s}
+#splash .xtags em{flex-basis:100%;text-align:center;font-style:normal;font-size:13px;color:#8a93a1;opacity:0;animation:up .5s 1.35s forwards}
+#splash .off{opacity:0!important}
 #splash .skip{position:absolute;right:18px;bottom:16px;font-size:13px;color:#5d6572}
 @keyframes up{to{opacity:1;transform:none}}
 
 </style>
 <div id="splash" aria-hidden="true">
   <canvas id="fx"></canvas>
-  <div class="cap"><div class="word">ACCA LinguaBIM</div><small>International Teams · Translation &amp; Localisation for BIM software</small></div>
+  <div class="cap"><div class="word">ACCA TranslaTus</div><small>International Teams · Translation &amp; Localisation of AECO, BIM, GIS &amp; AI-driven tools</small></div>
+  <div class="xword" id="xword"><small id="xpair">IT</small><b id="xw">Edificio</b></div>
+  <div class="xtags" id="xtags"><span>AECO</span><span>BIM</span><span>GIS</span><span>AI-driven tools</span><em>managed and translated</em></div>
   <span class="skip">Click to skip</span>
 </div>
 
@@ -88,9 +100,9 @@ code,.mono{font-family:"JetBrains Mono",ui-monospace,Consolas,monospace;font-siz
 </style>
 <header class="bar">
   <div class="wrap">
-    <a class="brand" href="#translator" data-tip="ACCA LinguaBIM: strumenti di traduzione e localizzazione per i team internazionali dei software BIM ACCA.">
+    <a class="brand" href="#translator" data-tip="ACCA TranslaTus (dal latino translatus, &quot;portato oltre&quot;, tradotto): traduzione e localizzazione degli strumenti AECO, BIM, GIS e AI di ACCA per i team internazionali.">
       <img src="acca-logo.png" alt="">
-      <span><b>ACCA LinguaBIM</b><small>International Teams · Localisation for BIM software</small></span>
+      <span><b>ACCA TranslaTus</b><small>International Teams · AECO · BIM · GIS · AI localisation</small></span>
     </a>
     <nav class="seg" aria-label="Pages">
       <button data-view="translator" data-tip="Traduttore: carica, traduci, rivedi ed esporta.">Translator</button>
@@ -586,8 +598,13 @@ function afterIntro(){ setTimeout(() => { if (introDone) return; introDone = tru
     cv.width = W * DPR; cv.height = H * DPR; g.setTransform(DPR, 0, 0, DPR, 0, 0);
     const M = Math.min(W, H), CX = W / 2, CY = H / 2 - M * 0.03, U = M * 0.15 / 50;   // mark: 50 units = half height
     const BASE = ["IT","EN","PT","FR","DE","ES","NL","PL","RO","HU","SL","HR","CS","SK","EL","TR","RU","UK","BG","SV","DA","FI","NO","AR","ZH","JA","KO"];
+    const TAGS = ["AECO","BIM","GIS","AI","IFC","CDE","MEP","4D","5D","6D"];
     const CODES = [...new Set(BASE.concat(S.langs.map(l => l.c)))];
-    const COLS = [[255,79,0],[238,240,244],[122,182,255],[255,158,94]];
+    const ALL = [];
+    CODES.forEach((c, i) => { ALL.push(c); if (i % 3 === 1 && TAGS.length) ALL.push(TAGS.shift()); });
+    TAGS.forEach(t => ALL.push(t));
+    const COLS = [[255,221,0],[238,240,244],[255,176,60],[238,240,244]];
+    const TAGCOL = { AI:[52,213,138], GIS:[90,180,255], BIM:[255,221,0] };
     const rnd = (s => () => (s = s * 16807 % 2147483647) / 2147483647)(7);
     // --- target points: the mark, in unit coordinates ---
     const P = (x, y) => [x, y];
@@ -631,15 +648,16 @@ function afterIntro(){ setTimeout(() => { if (introDone) return; introDone = tru
     if (useLogo) { const lt = logoTargets(); if (lt.length > 50) { targets.length = 0; lt.forEach(t => targets.push(t)); } else useLogo = false; }
     // --- source points: each language code sampled into dots ---
     const fs = Math.max(26, M * 0.07), oc = document.createElement("canvas"), og = oc.getContext("2d", { willReadFrequently: true });
-    oc.width = Math.ceil(fs * 2.2); oc.height = Math.ceil(fs * 1.3);
+    oc.width = Math.ceil(fs * 2.9); oc.height = Math.ceil(fs * 1.3);
     const sstep = Math.max(3, Math.round(fs / 12));
-    const R = M * 0.3, codes = CODES.map((c, i) => {
+    const R = M * 0.3, codes = ALL.map((c, i) => {
       og.clearRect(0, 0, oc.width, oc.height); og.fillStyle = "#fff"; og.font = "700 " + fs + "px Sora, Inter, sans-serif"; og.textAlign = "center"; og.textBaseline = "middle";
       og.fillText(c, oc.width / 2, oc.height / 2);
       const d = og.getImageData(0, 0, oc.width, oc.height).data, pts = [];
       for (let y = 0; y < oc.height; y += sstep) for (let x = 0; x < oc.width; x += sstep) if (d[(y * oc.width + x) * 4 + 3] > 128) pts.push([x - oc.width / 2, y - oc.height / 2]);
-      const k = i + .5, phi = Math.acos(1 - 2 * k / CODES.length), th = Math.PI * (1 + Math.sqrt(5)) * k;   // Fibonacci sphere
-      return { pts, x: Math.cos(th) * Math.sin(phi), y: Math.cos(phi), z: Math.sin(th) * Math.sin(phi), col: COLS[i % COLS.length], ph: rnd() * 6.28 };
+      const k = i + .5, phi = Math.acos(1 - 2 * k / ALL.length), th = Math.PI * (1 + Math.sqrt(5)) * k;   // Fibonacci sphere
+      const tag = !CODES.includes(c);
+      return { pts, x: Math.cos(th) * Math.sin(phi), y: Math.cos(phi), z: Math.sin(th) * Math.sin(phi), col: tag ? (TAGCOL[c] || [122,200,255]) : COLS[i % COLS.length], ph: rnd() * 6.28 };
     });
     const parts = [];
     codes.forEach((c, ci) => c.pts.forEach(p => parts.push({ ci, ox: p[0], oy: p[1], d: rnd() })));
@@ -664,12 +682,67 @@ function afterIntro(){ setTimeout(() => { if (introDone) return; introDone = tru
       SEG.slice().reverse().forEach(sg => { g.beginPath(); sg.pts.forEach((q, i) => i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); g.strokeStyle = "rgb(" + sg.col + ")"; g.lineWidth = sg.w; g.stroke(); });
       g.restore();
     };
-    const t0 = performance.now(), MORPH = 1350, BOND = 2450, HOLD = 3000, END = BOND + 500 + HOLD;
+    const t0 = performance.now(), MORPH = 2600, BOND = MORPH + 1100, HOLD = 3000, END = BOND + 500 + HOLD;
+    const clamp01 = v => Math.max(0, Math.min(1, v));
+    // isometric BIM building: floors, columns and a roof, drawn line by line
+    const BLD = (() => {
+      const S2 = M * 0.045, Hf = M * 0.03, F = 5, L = [];
+      const iso = (x, y, z) => [CX + (x - y) * 0.866 * S2, CY + M * 0.07 + (x + y) * 0.5 * S2 - z];
+      const ring = z => [[0,0],[2,0],[2,2],[0,2]].map(q => iso(q[0] - 1, q[1] - 1, z));
+      for (let f = 0; f <= F; f++) { const r = ring(f * Hf); for (let i = 0; i < 4; i++) L.push([r[i], r[(i + 1) % 4], f === 0 || f === F ? 1 : .55]); }
+      const b0 = ring(0), b1 = ring(F * Hf); for (let i = 0; i < 4; i++) L.push([b0[i], b1[i], 1]);
+      const top = iso(0, 0, F * Hf + Hf * 1.4); b1.forEach(q => L.push([q, top, .8]));
+      return L;
+    })();
+    const NODES = Array.from({ length: 16 }, (_, i) => ({ a: i / 16 * Math.PI * 2, r: 1.38 + (rnd() - .5) * .16, p: rnd() }));
+    const drawScene = (t, a) => {
+      if (a <= 0.01) return;
+      g.save(); g.lineCap = "round";
+      const GR = R * 1.08, rot = t * 0.0007, tilt = 0.34;
+      g.strokeStyle = "rgba(90,170,255," + (0.26 * a) + ")"; g.lineWidth = 1;
+      g.beginPath(); g.arc(CX, CY, GR, 0, Math.PI * 2); g.stroke();
+      for (let i = -2; i <= 2; i++) { const lat = i * 0.5, rr = GR * Math.cos(lat); g.beginPath(); g.ellipse(CX, CY + GR * Math.sin(lat) * Math.cos(tilt), rr, rr * Math.sin(tilt) + .1, 0, 0, Math.PI * 2); g.stroke(); }
+      for (let j = 0; j < 6; j++) { const lon = j * Math.PI / 6 + rot; g.beginPath(); g.ellipse(CX, CY, Math.abs(GR * Math.sin(lon)) + .1, GR, 0, 0, Math.PI * 2); g.stroke(); }
+      [[-0.32, 0.0009], [0.48, -0.0012]].forEach(([ang, sp], k) => {
+        g.save(); g.translate(CX, CY); g.rotate(ang);
+        g.strokeStyle = "rgba(255,221,0," + (0.22 * a) + ")"; g.beginPath(); g.ellipse(0, 0, R * 1.3, R * 0.36, 0, 0, Math.PI * 2); g.stroke();
+        const th = t * sp + k * 2; g.fillStyle = "rgba(255,221,0," + (0.9 * a) + ")"; g.beginPath(); g.arc(Math.cos(th) * R * 1.3, Math.sin(th) * R * 0.36, 2.6, 0, 7); g.fill();
+        g.restore();
+      });
+      const pos = NODES.map(n => { const an = n.a + t * 0.00025; return [CX + Math.cos(an) * R * n.r, CY + Math.sin(an) * R * n.r * 0.92]; });
+      g.strokeStyle = "rgba(52,213,138," + (0.18 * a) + ")"; g.lineWidth = 0.8; g.beginPath();
+      pos.forEach((q, i) => { const n1 = pos[(i + 1) % pos.length], n5 = pos[(i + 5) % pos.length]; g.moveTo(q[0], q[1]); g.lineTo(n1[0], n1[1]); g.moveTo(q[0], q[1]); g.lineTo(n5[0], n5[1]); }); g.stroke();
+      pos.forEach((q, i) => {
+        g.fillStyle = "rgba(52,213,138," + (0.85 * a) + ")"; g.beginPath(); g.arc(q[0], q[1], 2.4, 0, 7); g.fill();
+        const ph = (t * 0.0008 + NODES[i].p) % 1;
+        if (i % 2 === 0) { g.fillStyle = "rgba(160,255,210," + (0.9 * a * (1 - ph)) + ")"; g.beginPath(); g.arc(q[0] + (CX - q[0]) * ph, q[1] + (CY - q[1]) * ph, 1.8, 0, 7); g.fill(); }
+      });
+      const bp = clamp01((t - 200) / 1500) * BLD.length;
+      g.shadowColor = "#ffdd00"; g.shadowBlur = 8;
+      BLD.forEach((ln, i) => {
+        const k = clamp01(bp - i); if (k <= 0) return;
+        const [p0, p1, w] = ln;
+        g.strokeStyle = "rgba(255,221,0," + (0.85 * a * w) + ")"; g.lineWidth = 1.6 * w;
+        g.beginPath(); g.moveTo(p0[0], p0[1]); g.lineTo(p0[0] + (p1[0] - p0[0]) * k, p0[1] + (p1[1] - p0[1]) * k); g.stroke();
+      });
+      g.restore();
+    };
+    const TERMS = [["Edificio","Building","Edifício","Bâtiment","Gebäude","Edificio"],["Progetto","Project","Projeto","Projet","Projekt","Proyecto"],["Rilievo","Survey","Levantamento","Relevé","Vermessung","Levantamiento"],["Computo","Estimate","Orçamento","Métré","Kalkulation","Presupuesto"],["Mappa","Map","Mapa","Carte","Karte","Mapa"]];
+    const TL = ["IT","EN","PTB","FR","DE","ES"];
+    let wi = 0; const xw = $("xw"), xp = $("xpair");
+    const wordTimer = setInterval(() => {
+      if (closed) { clearInterval(wordTimer); return; }
+      wi++; const term = TERMS[Math.floor(wi / TL.length) % TERMS.length], li = wi % TL.length;
+      xw.textContent = term[li]; xp.textContent = TL[li]; xw.classList.remove("flip"); void xw.offsetWidth; xw.classList.add("flip");
+    }, 240);
     const frame = now => {
       const t = now - t0;
       g.clearRect(0, 0, W, H);
       const rotY = t * 0.0011 + 0.4, rotX = -0.35, cy = Math.cos(rotY), sy = Math.sin(rotY), cx = Math.cos(rotX), sx = Math.sin(rotX), f = R * 3;
       const intro = Math.min(1, t / 350);
+      const sceneA = intro * (1 - clamp01((t - MORPH - 150) / 650));
+      drawScene(t, sceneA);
+      if (t > MORPH) { $("xword").classList.add("off"); $("xtags").classList.add("off"); clearInterval(wordTimer); }
       // project every language card on the sphere; cards flip around their own axis
       codes.forEach(c => {
         const x1 = c.x * cy + c.z * sy, z1 = -c.x * sy + c.z * cy, y1 = c.y * cx - z1 * sx, z2 = c.y * sx + z1 * cx;
@@ -1286,7 +1359,7 @@ function buildFile(c){
 function report(){
   if (!info) return "Load a file to build the report.";
   const f = S.file || {}, L = [];
-  L.push("ACCA LinguaBIM – LOCALISATION REPORT", "Generated: " + when(Date.now()) + (U ? " by " + U.name + " (" + U.team + ")" : ""), "");
+  L.push("ACCA TranslaTus – LOCALISATION REPORT", "Generated: " + when(Date.now()) + (U ? " by " + U.name + " (" + U.team + ")" : ""), "");
   L.push("SOURCE FILE", "  Name:         " + S.name, "  Size:         " + (f.size != null ? kb(f.size) : "—"),
     "  Encoding:     " + ENC[S.enc] + ", " + (doc.eol === "\r\n" ? "CRLF" : "LF"),
     "  Format:       " + (info.header || "—"), "  Modified:     " + when(f.modified), "  Loaded:       " + when(f.loaded) + (f.by ? " by " + f.by : ""), "");
