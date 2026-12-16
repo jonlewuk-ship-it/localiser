@@ -1271,11 +1271,24 @@ async function run(){
   if (!U) { openLogin(false); return; }
   const langs = active(); if (!langs.length) { msg("Pick at least one language.", true); return; }
   const onlyEmpty = $("onlyEmpty").checked, eng = $("engine").value, size = eng === "google" ? 400 : 60;
+  if (eng === "google" && inClaude) {
+    // Inside Claude the browser may not call Google: open the by-hand route instead of failing.
+    const d = document.querySelector(".manual").closest("details"); d.open = true;
+    d.scrollIntoView({ behavior: "smooth", block: "center" });
+    msg("Inside Claude, Google can't be called automatically. Use the steps below (Copy → translate.google.com → Paste → Apply), or open the Vercel version where Launch translates directly.", true);
+    return;
+  }
   const jobs = [];
   langs.forEach(l => {
     const todo = items.filter(it => !S.locked[it.k] && it.text.trim() && !(onlyEmpty && T(l.c)[it.k]));
     for (let i = 0; i < todo.length; i += size) jobs.push({ l, part: todo.slice(i, i + size) });
   });
+  const kept = items.filter(it => S.locked[it.k] && it.text.trim()).length, open = items.filter(it => !S.locked[it.k] && it.text.trim()).length;
+  if (!jobs.length && !open && kept) {
+    msg("Nothing to translate: all " + num(kept) + " strings are kept as in the native file (" + (ruleText(ruled) || "Keep ticked") + "). Untick Keep in Review for any row you want translated.");
+    logEvent("Skipped", { lang: langs.length === 1 ? langs[0].c : "", note: "all strings kept by rules or Keep" });
+    return;
+  }
   if (!jobs.length) {
     msg("Nothing to translate: every row of " + langs.map(l => l.c).join(", ") + " already has a translation. Untick “Only empty rows” in Options to translate again, or start from scratch.");
     logEvent("Skipped", { lang: langs.length === 1 ? langs[0].c : "", note: "nothing to translate in " + langs.map(l => l.c).join(", ") + " (only empty rows)" });
