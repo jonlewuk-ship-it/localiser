@@ -1336,7 +1336,8 @@ async function run(){
     setStage(STAGES.length, 1); $("tG").textContent = fails ? "Partial" : "Complete";
     if (!fails) msg("Done in " + LocCore.fmtMs(totalMs) + ".");
   }
-  const drain = Math.min(1800, FEED.q.length * 120 + 500);
+  // let the translation machine finish its words before the preview opens
+  const drain = Math.min(4200, Math.max(FEED.q.length * 120 + 500, MACH.q.length * 330 + 2800));
   setTimeout(() => $("mission").classList.remove("live"), drain);
   if (Object.keys(ranKeys).length) setTimeout(() => openPreview(ranKeys, totalMs, doneStr), drain);
 }
