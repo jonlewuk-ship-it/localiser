@@ -1,8 +1,8 @@
-# ACCA TranslaTus
+# ACCA Translator
 
-*Translatus* (Latin): "carried across", translated. Translation and localisation of ACCA AECO, BIM, GIS and AI-driven tools for the International Teams.
+Translation and localisation of ACCA AECO, BIM, GIS and AI-driven tools for the International Teams.
 
-*International Teams · AECO · BIM · GIS · AI localisation* (formerly ACCA LinguaBIM / Localiser Translator)
+*International Teams · AECO · BIM · GIS · AI localisation* (formerly Localiser Translator)
 
 Translate the **native Italian strings** exported by Korzh Localizer into other languages (English, Portuguese, French, German, Spanish, or any language you add) and get back `.txt` files in the same format, ready to import into Localizer.
 
@@ -73,3 +73,15 @@ Put the downloaded file where Localizer expects it (same name pattern as your ex
 
 ## Intro
 A 7-second canvas intro: a BIM building drawn line by line, a turning GIS globe, an AI node network, and AECO/BIM/GIS/IFC/CDE tags spinning with every localisation language, while AECO terms flip through IT · EN · PTB · FR · DE · ES. Everything converges into the ACCA logo, holds 3 s and opens. Click or press a key to skip.
+
+## Localisation rules (built in)
+- **Code identifiers are never translated** (e.g. `WODDlgAddFavorites`, `WODMEPDlgClcHvacAeraulicoDatiClcSerranda`): copied unchanged to every language.
+- **Strings already in English in the native file stay in English** in every language.
+- **Acronyms are never translated**: IFC, BCF, IDS, BIM, GIS, CDE, MEP, DXF, PDF, NTC, UNI, EN, ISO… (also with numbers: IFC4, NTC2018, ISO 19650). Any other acronym is kept as written and the row is sent to **manual review**.
+- **Units of measurement are never translated**: kg, m, m2, m3, m², cm, mm, kN, kPa, MPa, kW, °C… (also kg/m3, [m], 10 m).
+- **HTML and quotes**: tags, attributes and entities keep the same structure; a translation never gets extra quote marks and must have **exactly as many `"` as the native string** (extra ones are removed, missing ones are flagged).
+- These rows show as *Never translated* in Review (filter "Never translated (rules)"); untick **Keep** to translate one anyway.
+
+## Team features
+- Sign in with name and team, **Log out** from the header.
+- **Log**: localisation task history (one task per file, user and day: loaded → translated → edits/confirmations → exported) above the full activity log.

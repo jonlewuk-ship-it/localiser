@@ -127,6 +127,113 @@
   function tags(s) { return (s.match(TAG) || []).map(function (t) { return t.replace(/\s+/g, " ").toLowerCase(); }).join(""); }
   function visible(s) { return s.replace(TAG, " ").replace(ENT, "\u0001"); }
 
+
+  // --- Localisation rules: what is never translated ---
+  // Acronyms always kept as written. Any other ACRONYM in a string is protected too, but the row goes to manual review.
+  var ACRONYMS = ["IFC","BCF","IDS","bSDD","MVD","COBie","BIM","GIS","AECO","AEC","CDE","MEP","HVAC","CAD","DXF","DWG","DWF","PDF","XML","JSON","CSV","XLS","XLSX","URL","API","HTML","ACCA","2D","3D","4D","5D","6D","7D","LOD","LOI","OpenBIM","usBIM","GPS","UTM","WGS84","EPSG","NTC","UNI","EN","ISO","DIN","CEI","CEN","ASTM","ANSI","SVN","GUID","RGB","QR"];
+  var UNITS_MULTI = ["kg","g","mg","t","cm","mm","km","dm","m2","m3","m²","m³","cm2","cm3","cm²","cm³","mm2","mm²","dm2","dm3","km2","km²","ha","mq","mc","kN","kNm","daN","kPa","MPa","GPa","Pa","kW","kWh","MW","MWh","Wh","kcal","kJ","MJ","kVA","dB","Hz","kHz","°C","°F","°","rad","lt","ml","mbar","bar"];
+  var UNITS_ONE = ["m","l","N","W","V","A","K","s","h"];
+  var ESC = function (x) { return x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); };
+  var byLen = function (a, b) { return b.length - a.length; };
+  var UA = UNITS_MULTI.concat(UNITS_ONE).sort(byLen).map(ESC).join("|");
+  var NB = "(?<![A-Za-z0-9À-ɏ_])", NA = "(?![A-Za-z0-9À-ɏ_²³])";
+  // compound (kg/m3, W/m²K), after a number (10 m, 2,5kg), inside brackets ([m], (kN)), or a multi-letter unit on its own
+  var UNIT_RE = new RegExp(
+    NB + "(?:" + UA + ")(?:\\s?[/·*]\\s?(?:" + UA + "))+" + NA +
+    "|(?<=\\d\\s?)(?:" + UA + ")" + NA +
+    "|(?<=[\\[(])\\s?(?:" + UA + ")\\s?(?=[\\])])" +
+    "|" + NB + "(?:" + UNITS_MULTI.filter(function (u) { return u.length > 1 && u !== "ha" && u !== "lt" && u !== "bar" && u !== "rad"; }).sort(byLen).map(ESC).join("|") + ")" + NA, "g");
+  var ACR_RE = new RegExp(NB + "(?:" + ACRONYMS.slice().sort(byLen).map(ESC).join("|") + ")(?:[ \\-]?\\d{1,5}(?:[-:]\\d{1,4})*)?" + NA, "g");
+  // an unknown ACRONYM: 2-6 capitals, not part of an UPPERCASE PHRASE, not an uppercase word like VIDEO or NOTA
+  var CAPS_RE = new RegExp("(?<![A-Z\u00C0-\u00DD]{2,}[\\s\\-]+)" + NB + "[A-Z][A-Z0-9]{1,5}" + NA + "(?![\\s\\-]+[A-Z\u00C0-\u00DD]{2,})", "g");
+  function isAcro(m) { return /[A-Z].*[A-Z]|[A-Z]\d|\d[A-Z]/.test(m) && !(m.length >= 4 && (m.match(/[AEIOU]/g) || []).length >= 2); }
+
+  function vis(s) { return String(s || "").replace(TAG, " ").replace(ENT, " "); }
+  function allCaps(s) { var v = vis(s).replace(/[^A-Za-zÀ-ɏ]/g, ""); return v.length > 3 && v === v.toUpperCase(); }
+  // Acronyms not in the list: protected, and the row is sent to manual review.
+  function unknownAcronyms(s) {
+    if (allCaps(s)) return [];
+    var v = vis(s).replace(ACR_RE, " ").replace(/%(\d+:)?-?\d*(\.\d+)?[sdfeugnmpx]/gi, " "), out = [];
+    (v.match(CAPS_RE) || []).forEach(function (a) { if (isAcro(a) && out.indexOf(a) < 0) out.push(a); });
+    return out;
+  }
+  var EN_W = " the and of to is are be for with this that these those from by on at or not you your will can has have was were it its an as all any each select click enter open save delete error warning please invalid must cannot unable new add remove show hide settings view edit insert close update value name type list number get wall walls floor roof door window beam column slab height width length level model project building export import layer color colour size default options properties help yes file files folder found missing loading loaded failed success successfully would should which when where what there their than then into only also more most other such use used using does do done here now back next finish cancel apply start stop run print preview search find replace copy paste cut undo redo zoom ";
+  var IT_W = " il lo la le gli un una uno di del della dei delle dello degli che per con non sono nel nella nei nelle al alla ai alle sul sulla da dal dalla dai si ci questo questa questi queste quello quella selezionare seleziona inserire inserisci impossibile errore valore nome tipo elenco salva apri chiudi nuovo nuova aggiungi elimina modifica visualizza impostazioni altezza larghezza lunghezza livello progetto edificio muro parete pareti solaio trave pilastro tetto porta finestra ed o oppure anche come dove quando sempre tutti tutte ogni come più già ";
+  // Strings written in English in the native file stay in English in every language.
+  function isEnglish(s) {
+    var v = vis(s).replace(/%(\d+:)?-?\d*(\.\d+)?[sdfeugnmpx]/gi, " ").replace(/&&?/g, "");
+    if (/[àèéìòùÀÈÉÌÒÙ]/.test(v)) return false;
+    var w = (v.toLowerCase().match(/[a-z']{2,}/g) || []).map(function (x) { return x.replace(/'.*$/, ""); }).filter(Boolean);
+    if (!w.length) return false;
+    var en = 0, it = 0, cons = 0;
+    w.forEach(function (x) { if (EN_W.indexOf(" " + x + " ") >= 0) en++; if (IT_W.indexOf(" " + x + " ") >= 0) it++; if (/[^aeiou]$/.test(x)) cons++; });
+    if (/\b\w+'\w/.test(v.toLowerCase()) && /\b(l|un|dell|all|nell|sull|dall|c|d|quest)'/i.test(v)) it++;
+    if (/\b\w+'(s|t|re|ll|ve|d)\b/i.test(v)) en++;
+    if (it) return false;
+    if (w.length <= 2) return en === w.length;
+    return en >= 2 && en / w.length >= 0.25 && cons / w.length >= 0.4;
+  }
+  // Rows that are copied untouched to every language. Returns the reason, or "".
+  function rule(s) {
+    var t = String(s || "").trim();
+    if (!t) return "";
+    if (/^[A-Za-z_][A-Za-z0-9_.]*$/.test(t) && t.length >= 3 && t !== t.toUpperCase() && (/[a-z][A-Z]/.test(t) || /_/.test(t) || /^[A-Z]{2,}[a-z]/.test(t)) && !/^[A-Z][a-z]+$/.test(t)) return "code identifier";
+    if (new RegExp("^[\\[(]?(?:" + UA + ")(?:\\s?[/\u00B7*]\\s?(?:" + UA + "))*[\\])]?$").test(t)) return "unit of measurement";
+    var rest = vis(t).replace(ACR_RE, " ").replace(UNIT_RE, " ");
+    if (!/[A-Za-zÀ-ɏ]/.test(rest)) {
+      if (ACR_RE.test(vis(t))) { ACR_RE.lastIndex = 0; return "acronym"; }
+      ACR_RE.lastIndex = 0;
+      if (/[A-Za-z°²³]/.test(t)) return "unit of measurement";
+      return "";
+    }
+    if (isEnglish(t)) return "English in the source";
+    return "";
+  }
+  // Quotes: the translation must hold exactly as many " as the native string, never more.
+  var QCHAR = /&quot;|["“”„«»]/gi;
+  function quoteCount(s) { return (String(s || "").replace(TAG, " ").match(QCHAR) || []).length; }
+  function fixQuotes(src, tgt) {
+    var n = quoteCount(src), parts = [], seg, last = 0, m;
+    TAG.lastIndex = 0;
+    while ((m = TAG.exec(tgt))) { parts.push({ t: tgt.slice(last, m.index) }, { tag: m[0] }); last = m.index + m[0].length; }
+    parts.push({ t: tgt.slice(last) });
+    var vs = String(src).replace(TAG, " "), useEnt = /&quot;/i.test(vs) && !/"/.test(vs), keepCurly = /[“”„«»]/.test(vs);
+    var found = [];
+    parts.forEach(function (p, pi) { if (p.tag !== undefined) return; var r = new RegExp(QCHAR.source, "gi"), q; while ((q = r.exec(p.t))) found.push({ pi: pi, i: q.index, s: q[0] }); });
+    if (found.length > n) {
+      // drop the extra ones: first quote styles the source does not use, then from the end
+      var fancy = found.filter(function (q) { return !keepCurly && /[“”„«»]/.test(q.s); });
+      var plain = found.filter(function (q) { return fancy.indexOf(q) < 0; });
+      // quotes wrapped around the whole string by the translator go first
+      var flat = parts.map(function (p) { return p.tag !== undefined ? "" : p.t; });
+      var before = function (q) { return flat.slice(0, q.pi).join("") + flat[q.pi].slice(0, q.i); };
+      var after = function (q) { return flat[q.pi].slice(q.i + q.s.length) + flat.slice(q.pi + 1).join(""); };
+      var sv = vs.trim(), edge = found.filter(function (q) {
+        return (!/^["\u201C\u201D\u201E\u00AB]|^&quot;/i.test(sv) && !before(q).trim()) || (!/["\u201C\u201D\u00BB]$|&quot;$/i.test(sv) && !after(q).replace(/[.:!?\u2026]+$/, "").trim());
+      });
+      var rest2 = plain.filter(function (q) { return edge.indexOf(q) < 0; });
+      var drop = fancy.concat(edge.filter(function (q) { return fancy.indexOf(q) < 0; }), rest2.reverse()).slice(0, found.length - n);
+      drop.sort(function (a, b) { return b.pi - a.pi || b.i - a.i; }).forEach(function (q) {
+        var t = parts[q.pi].t, a = q.i, b = q.i + q.s.length;
+        if (q.s === "«" && t[b] === " ") b++;
+        if (q.s === "»" && t[a - 1] === " ") a--;
+        parts[q.pi].t = t.slice(0, a) + t.slice(b);
+      });
+    }
+    if (!keepCurly) parts.forEach(function (p) { if (p.tag === undefined) p.t = p.t.replace(/«\s?/g, "“").replace(/\s?»/g, "”").replace(/&quot;|["“”„]/gi, useEnt ? "&quot;" : '"'); });
+    return parts.map(function (p) { return p.tag !== undefined ? p.tag : p.t; }).join("").replace(/ {2,}/g, function (x) { return / {2}/.test(src) ? x : " "; });
+  }
+
+  function ruleIssues(src, tgt) {
+    var p = [], qs = quoteCount(src), qt = quoteCount(tgt);
+    if (qs !== qt) p.push("quotes " + qt + " instead of " + qs);
+    var known = function (s) { return (vis(s).match(ACR_RE) || []).sort().join(","); };
+    if (known(src) !== known(tgt)) p.push("acronyms changed");
+    var us = (vis(src).match(UNIT_RE) || []).length, ut = (vis(tgt).match(UNIT_RE) || []).length;
+    if (us !== ut) p.push("units changed");
+    unknownAcronyms(src).forEach(function (a) { p.push("acronym " + a + ": review"); });
+    return p;
+  }
   function check(src, tgt, keep) {
     var p = [];
     String(keep || "").split(",").map(function (x) { return x.trim(); }).filter(Boolean).forEach(function (term) {
@@ -144,7 +251,7 @@
     if (count(/\n|#13|\\n/g, src) !== count(/\n|#13|\\n/g, tgt)) p.push("line breaks");
     if (/^\s/.test(src) !== /^\s/.test(tgt) || /\s$/.test(src) !== /\s$/.test(tgt)) p.push("edge spaces");
     if (/[:.!?…]$/.test(src.trim()) && src.trim().slice(-1) !== tgt.trim().slice(-1)) p.push("end punctuation");
-    if (tgt.indexOf('"') >= 0 && src.indexOf('"') < 0) p.push("new quote mark");
+    p.push.apply(p, ruleIssues(arguments[0], arguments[1]));
     return p;
   }
 
@@ -193,7 +300,9 @@
       "- Keep every & accelerator (exactly one per string if the source has one), && pairs, % placeholders such as %s %d %0:s, line breaks, leading/trailing spaces and final punctuation (: ... !).",
       "- Product, company and brand names stay as they are (e.g. ACCA SOFTWARE, Google Maps).",
       "- Keep length close to the Italian; buttons and labels have little room.",
-      "- Do not add quotes or explanations.",
+      "- Never add quote marks: a translation has exactly as many \" as its source (count them). No quotes around the whole string, no explanations.",
+      "- Never translate acronyms (IFC, BCF, IDS, BIM, GIS, CDE, MEP, DXF, PDF...) or units of measurement (kg, m, m2, m3, kN, kPa, °C...): copy them exactly.",
+      "- Strings already written in English and code identifiers (e.g. WODDlgAddFavorites) are copied unchanged.",
       "Return ONLY a JSON object with the same keys and the translated strings as values.",
       "Strings:",
       JSON.stringify(src)
@@ -218,7 +327,11 @@
       .map(function (x) { return x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); });
     var re = "<\\/?[A-Za-z!][^<>]*>|&(?:#\\d+|#x[0-9a-f]+|[a-z][a-z0-9]{1,7});|%(\\d+:)?-?\\d*(\\.\\d+)?[sdfeugnmpx]|&&|\\r?\\n|#13#10|\\\\n";
     if (terms.length) re = "\\b(?:" + terms.join("|") + ")\\b|" + re;
-    t = t.replace(new RegExp(re, "gi"), function (m) { tok.push(m); return "{" + (tok.length - 1) + "}"; });
+    var put = function (m) { tok.push(m); return "{" + (tok.length - 1) + "}"; };
+    t = t.replace(new RegExp(re, "gi"), put);
+    // never translated: acronyms (case-sensitive), unknown ACRONYMS (sent to review) and units of measurement
+    t = t.replace(ACR_RE, put).replace(UNIT_RE, put);
+    if (!allCaps(s)) t = t.replace(CAPS_RE, function (m) { return isAcro(m) ? put(m) : m; });
     var am = t.match(/&(?=[^\s{])/);
     if (am) { acc = t[am.index + 1]; t = t.slice(0, am.index) + t.slice(am.index + 1); }
     return { t: t, tok: tok, acc: acc, lead: lead, trail: trail };
@@ -356,7 +469,7 @@
               if (pt.q) t = t.replace(QUOTES, "&quot;");
               return pt.lead + t + pt.trail;
             }).join("");
-            r = ok ? autofix(u.src, r) : undefined;
+            r = ok ? fixQuotes(u.src, autofix(u.src, r)) : undefined;
           }
           u.idx.forEach(function (i) { res[i] = r; });
         });
@@ -404,6 +517,6 @@
     var m = Math.floor(s / 60); return m + " min " + Math.round(s - m * 60) + " s";
   }
 
-  var api = { analyze: analyze, fmtMs: fmtMs, verifyStructure: verifyStructure, buildPlan: buildPlan, googleTranslateAll: googleTranslateAll, autofix: autofix, protect: protect, restore: restore, googleTranslate: googleTranslate, buildPrompt: buildPrompt, parseReply: parseReply, decode: decode, encode: encode, parse: parse, serialize: serialize, check: check, baseName: baseName, zip: zip, quote: quote };
+  var api = { analyze: analyze, fmtMs: fmtMs, verifyStructure: verifyStructure, buildPlan: buildPlan, googleTranslateAll: googleTranslateAll, autofix: autofix, protect: protect, restore: restore, googleTranslate: googleTranslate, buildPrompt: buildPrompt, rule: rule, fixQuotes: fixQuotes, quoteCount: quoteCount, unknownAcronyms: unknownAcronyms, isEnglish: isEnglish, ACRONYMS: ACRONYMS, parseReply: parseReply, decode: decode, encode: encode, parse: parse, serialize: serialize, check: check, baseName: baseName, zip: zip, quote: quote };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.LocCore = api;
 })(typeof self !== "undefined" ? self : this);

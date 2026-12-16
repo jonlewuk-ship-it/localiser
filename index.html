@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ACCA TranslaTus</title>
+<title>ACCA Translator</title>
 <link rel="icon" href="acca-logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
@@ -54,7 +54,7 @@ code,.mono{font-family:"JetBrains Mono",ui-monospace,Consolas,monospace;font-siz
 </style>
 <div id="splash" aria-hidden="true">
   <canvas id="fx"></canvas>
-  <div class="cap"><div class="word">ACCA TranslaTus</div><small>International Teams · Translation &amp; Localisation of AECO, BIM, GIS &amp; AI-driven tools</small></div>
+  <div class="cap"><div class="word">ACCA Translator</div><small>International Teams · Translation &amp; Localisation of AECO, BIM, GIS &amp; AI-driven tools</small></div>
   <div class="xword" id="xword"><small id="xpair">IT</small><b id="xw">Edificio</b></div>
   <div class="xtags" id="xtags"><span>AECO</span><span>BIM</span><span>GIS</span><span>AI-driven tools</span><em>managed and translated</em></div>
   <span class="skip">Click to skip</span>
@@ -84,6 +84,9 @@ code,.mono{font-family:"JetBrains Mono",ui-monospace,Consolas,monospace;font-siz
 .who{display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:4px 12px 4px 4px;min-height:40px;cursor:pointer}
 .who .av{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--acc);color:#111;font:700 13px Sora,sans-serif}
 .who>span:last-child{display:grid;text-align:left;line-height:1.15}.who b{font-size:14px;font-weight:600}.who small{font-size:12px;color:var(--mute)}
+.logout{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--panel);color:var(--mute);border-radius:999px;padding:0 14px;min-height:40px;cursor:pointer;font:inherit;font-size:13px;transition:color .2s,border-color .2s,background .2s}
+.logout:hover{color:var(--ink);border-color:rgb(255 59 48/.6);background:rgb(255 59 48/.1)}
+@media(max-width:760px){.logout span{display:none}.logout{padding:0 11px}}
 @media(max-width:760px){.brand small,.who small{display:none}.seg button{padding:7px 11px}}
 @media(max-width:520px){.brand b{font-size:15px}.who b{display:none}.who{padding:4px}}
 
@@ -100,9 +103,9 @@ code,.mono{font-family:"JetBrains Mono",ui-monospace,Consolas,monospace;font-siz
 </style>
 <header class="bar">
   <div class="wrap">
-    <a class="brand" href="#translator" data-tip="ACCA TranslaTus (dal latino translatus, &quot;portato oltre&quot;, tradotto): traduzione e localizzazione degli strumenti AECO, BIM, GIS e AI di ACCA per i team internazionali.">
+    <a class="brand" href="#translator" data-tip="ACCA Translator: traduzione e localizzazione degli strumenti AECO, BIM, GIS e AI di ACCA per i team internazionali.">
       <img src="acca-logo.png" alt="">
-      <span><b>ACCA TranslaTus</b><small>International Teams · AECO · BIM · GIS · AI localisation</small></span>
+      <span><b>ACCA Translator</b><small>International Teams · AECO · BIM · GIS · AI localisation</small></span>
     </a>
     <nav class="seg" aria-label="Pages">
       <button data-view="translator" data-tip="Traduttore: carica, traduci, rivedi ed esporta.">Translator</button>
@@ -110,6 +113,7 @@ code,.mono{font-family:"JetBrains Mono",ui-monospace,Consolas,monospace;font-siz
       <button data-view="log" data-tip="Registro dettagliato di tutte le attività.">Log</button>
     </nav>
     <button class="who" id="who" data-tip="Utente collegato e team. Clicca per cambiare utente."><span class="av" id="whoAv">?</span><span><b id="whoName">Sign in</b><small id="whoTeam"></small></span></button>
+    <button class="logout" id="logout" hidden aria-label="Log out" data-tip="Esci: chiude la sessione di questo utente. Il file e le traduzioni restano salvati in questo browser."><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg><span>Log out</span></button>
   </div>
 </header>
 
@@ -321,6 +325,31 @@ tbody tr:hover{background:color-mix(in srgb,var(--acc) 6%,transparent)}
 .mission.live .mline::after{content:"";position:absolute;top:0;left:-20%;width:20%;height:100%;background:linear-gradient(90deg,transparent,#ffdd00,transparent);animation:sweep 1.4s linear infinite}
 @keyframes sweep{to{left:100%}}
 .mission.live .tele b{text-shadow:0 0 12px rgb(255 255 255/.35)}
+.xm{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 92px minmax(0,1fr);align-items:center;height:118px;margin:14px 0 6px}
+.xl{position:relative;height:100%;overflow:hidden;border-block:1px solid rgb(255 255 255/.07)}
+.xl::before{content:"";position:absolute;inset:50% 0 auto;height:1px;background:linear-gradient(90deg,transparent,rgb(255 221 0/.25),transparent)}
+.xl.in{-webkit-mask:linear-gradient(90deg,transparent,#000 14%);mask:linear-gradient(90deg,transparent,#000 14%)}
+.xl.out{-webkit-mask:linear-gradient(90deg,#000 86%,transparent);mask:linear-gradient(90deg,#000 86%,transparent)}
+.xl.out::before{background:linear-gradient(90deg,transparent,rgb(52 213 138/.3),transparent)}
+.xl em{position:absolute;top:6px;font-style:normal;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:#5b6270}
+.xl.in em{left:22%}.xl.out em{right:22%}
+.xw{position:absolute;white-space:nowrap;font-size:13.5px;line-height:1;padding:5px 10px;border-radius:999px;will-change:transform,opacity}
+.xl.in .xw{right:0;color:#d5d9e0;background:rgb(255 255 255/.06);border:1px solid rgb(255 255 255/.12);animation:xin 1.15s cubic-bezier(.45,.05,.75,.4) forwards}
+.xl.out .xw{left:0;color:#34d58a;background:rgb(52 213 138/.09);border:1px solid rgb(52 213 138/.4);text-shadow:0 0 10px rgb(52 213 138/.4);animation:xout 1.6s cubic-bezier(.16,.84,.24,1) forwards}
+@keyframes xin{0%{transform:translateX(calc(-100% - var(--w,280px)));opacity:0}18%{opacity:1}82%{opacity:1;filter:none}100%{transform:translateX(34px) scale(.35);opacity:0;filter:blur(3px)}}
+@keyframes xout{0%{transform:translateX(-40px) scale(.4);opacity:0;filter:blur(3px)}22%{opacity:1;filter:none}80%{opacity:1}100%{transform:translateX(var(--w,280px));opacity:0}}
+.xc{position:relative;display:grid;place-items:center;height:92px;z-index:1}
+.xc svg{width:84px;height:84px;overflow:visible}
+.xc .r1,.xc .r2{fill:none;stroke-width:1.5;transform-origin:50px 50px}
+.xc .r1{stroke:rgb(255 221 0/.35);stroke-dasharray:6 9}.xc .r2{stroke:rgb(52 213 138/.35);stroke-dasharray:2 6}
+.xc .tri{fill:#ffdd00;stroke:#111;stroke-width:3;stroke-linejoin:round;transform-origin:50px 50px;transition:transform .2s}
+.xc b{position:absolute;bottom:-14px;font-size:10.5px;letter-spacing:.12em;color:#ffdd00;white-space:nowrap}
+.mission.live .xc .r1{animation:spin 3s linear infinite}.mission.live .xc .r2{animation:spin 2s linear infinite reverse}
+.mission.live .xc svg{filter:drop-shadow(0 0 14px rgb(255 221 0/.45))}
+.xc.eat .tri{transform:scale(1.18)}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(max-width:620px){.xm{grid-template-columns:minmax(0,1fr) 64px minmax(0,1fr);height:104px}.xc svg{width:58px;height:58px}.xw{font-size:12px}.xl em{display:none}}
+@media(prefers-reduced-motion:reduce){.xw{animation-duration:.01s!important}}
 .feed{margin-top:8px;border-top:1px solid rgb(255 255 255/.1);padding-top:10px}
 .feedhead{display:flex;justify-content:space-between;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#8b94a3;margin-bottom:6px}
 .rec{display:inline-flex;align-items:center;gap:7px}
@@ -359,6 +388,11 @@ tbody tr:hover{background:color-mix(in srgb,var(--acc) 6%,transparent)}
       <div><em>Stage</em><b id="tG">Standby</b></div>
     </div>
     <div class="mtrack"><div class="mticks"></div><div class="mline"><i id="mFill"></i></div><div id="mStages"></div><span class="mdot" id="mDot"></span></div>
+    <div class="xm" id="xm" aria-hidden="true" data-tip="Macchina di traduzione: le stringhe italiane entrano a sinistra ed escono tradotte a destra.">
+      <div class="xl in" id="xmIn"><em>IT · native</em></div>
+      <div class="xc"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" class="r1"/><circle cx="50" cy="50" r="36" class="r2"/><path d="M50 22 L74 70 Q50 52 26 70 Z" class="tri"/></svg><b id="xmLang">IT → EN</b></div>
+      <div class="xl out" id="xmOut"><em id="xmOutL">EN · translated</em></div>
+    </div>
     <div class="feed" data-tip="Flusso in tempo reale dei termini tradotti: originale italiano e traduzione, che si decodifica lettera per lettera.">
       <div class="feedhead"><span class="rec">Live term feed</span><span id="feedCount">IT → target</span></div>
       <div id="feed"><div class="fidle">Waiting for launch</div></div>
@@ -418,7 +452,7 @@ tbody tr:hover{background:color-mix(in srgb,var(--acc) 6%,transparent)}
 .r textarea.warn{border:1.5px solid var(--warn)}
 .r.locked textarea{opacity:.45}
 .st{font-size:13px;padding-top:9px}
-.st .ok{color:var(--ok)}.st .bad{color:var(--warn)}.st .none{color:var(--mute)}.st .conf{color:var(--ok);font-weight:600}
+.st .ok{color:var(--ok)}.st .bad{color:var(--warn)}.st .none{color:var(--mute)}.st .conf{color:var(--ok);font-weight:600}.st .rule{color:#7ab6ff}
 .st .btn{display:block;margin-top:8px;padding:6px 12px;min-height:40px;font-size:14px}
 .lock{display:flex;flex-direction:column;align-items:center;font-size:12px;color:var(--mute);padding-top:6px;margin:0}
 .lock input{width:20px;height:20px;accent-color:var(--acc)}
@@ -433,7 +467,7 @@ tbody tr:hover{background:color-mix(in srgb,var(--acc) 6%,transparent)}
   <div class="head"><h2>Review</h2><p class="hint">Translated rows have a green outline. Orange rows wait for your confirmation.</p></div>
   <div class="tabs" id="tabs" role="tablist"></div>
   <div class="tools">
-    <select id="filter" aria-label="Filter rows" data-tip="Mostra tutte le righe, solo quelle da verificare, quelle confermate o quelle non tradotte."><option value="all">All rows</option><option value="issue">To verify</option><option value="conf">Confirmed</option><option value="empty">Not translated</option></select>
+    <select id="filter" aria-label="Filter rows" data-tip="Mostra tutte le righe, solo quelle da verificare, quelle confermate o quelle non tradotte."><option value="all">All rows</option><option value="issue">To verify</option><option value="conf">Confirmed</option><option value="empty">Not translated</option><option value="rule">Never translated (rules)</option></select>
     <input type="search" id="find" placeholder="Search ID or text" aria-label="Search" data-tip="Cerca per ID o per testo.">
   </div>
   <div class="grid" id="grid"></div>
@@ -516,6 +550,19 @@ pre.report{margin:0;background:var(--sunk);border:1px solid var(--line);border-r
 
 <!-- ============ LOG ============ -->
 <style>
+.tasks{display:grid;gap:10px}
+.task{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px 16px;align-items:start;border:1px solid var(--line);border-left:3px solid var(--mute);border-radius:14px;padding:12px 16px;background:var(--panel);animation:feedin .4s cubic-bezier(.16,.84,.24,1) both;animation-delay:calc(var(--i,0)*40ms)}
+.task.done{border-left-color:var(--ok)}.task.rev{border-left-color:#ffdd00}.task.err{border-left-color:#ff3b30}
+.task .when{font:600 13px/1.3 "JetBrains Mono",monospace;color:var(--mute);min-width:92px}
+.task .when b{display:block;color:var(--ink);font-size:14px}
+.task h3{margin:0;font-size:15px;font-weight:600;overflow-wrap:anywhere}
+.task .who2{font-size:13px;color:var(--mute);margin-top:2px}
+.task .steps{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.task .steps span{font-size:12px;padding:3px 9px;border-radius:999px;border:1px solid var(--line);color:var(--ink)}
+.task .steps span.tr{border-color:rgb(52 213 138/.5)}.task .steps span.out{border-color:rgb(122 182 255/.5)}.task .steps span.err{border-color:rgb(255 59 48/.6)}
+.task .st2{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;padding:4px 10px;border-radius:999px;white-space:nowrap}
+.task.done .st2{color:var(--ok);background:rgb(52 213 138/.12)}.task.rev .st2{color:#ffdd00;background:rgb(255 221 0/.12)}.task.err .st2{color:#ff6b61;background:rgb(255 59 48/.12)}.task.new .st2{color:var(--mute);background:rgb(127 127 127/.12)}
+@media(max-width:620px){.task{grid-template-columns:minmax(0,1fr) auto}.task .when{grid-column:1/-1;display:flex;gap:8px}.task .when b{display:inline}}
 .logtools{display:grid;grid-template-columns:repeat(5,minmax(0,1fr)) auto auto;gap:10px;align-items:center;margin-bottom:12px}
 @media(max-width:980px){.logtools{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:560px){.logtools{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
@@ -531,13 +578,17 @@ pre.report{margin:0;background:var(--sunk);border:1px solid var(--line);border-r
 <section class="view" id="v-log">
 <main class="wrap" style="padding-top:22px">
   <section class="card" style="--i:0">
+    <div class="head"><h2>Localisation task history</h2><p class="hint" id="taskHint" data-tip="Ogni attività è un file lavorato da un utente in un giorno: caricamento, traduzione, revisione ed esportazione. Usa i filtri del registro qui sotto.">One task per file, user and day</p></div>
+    <div class="tasks" id="tasks"></div>
+  </section>
+  <section class="card" style="--i:0">
     <div class="head"><h2>Activity log</h2><p class="hint" id="logHint"></p></div>
     <div class="logtools">
       <select id="logUser" aria-label="Filter by user" data-tip="Filtra per utente."></select>
       <select id="logTeam" aria-label="Filter by team" data-tip="Filtra per team internazionale."></select>
       <select id="logFile" aria-label="Filter by input file" data-tip="Filtra per file di input."></select>
       <select id="logLang" aria-label="Filter by language" data-tip="Filtra per lingua di destinazione."></select>
-      <select id="logType" aria-label="Filter by event" data-tip="Filtra per tipo di evento."><option value="">All events</option><option>Signed in</option><option>Loaded</option><option>Translated</option><option>Applied by hand</option><option>Confirmed</option><option>Edited</option><option>Exported</option><option>Skipped</option><option>Reset</option><option>Error</option></select>
+      <select id="logType" aria-label="Filter by event" data-tip="Filtra per tipo di evento."><option value="">All events</option><option>Signed in</option><option>Signed out</option><option>Loaded</option><option>Translated</option><option>Applied by hand</option><option>Confirmed</option><option>Edited</option><option>Exported</option><option>Skipped</option><option>Reset</option><option>Error</option></select>
       <button class="btn" id="logCsv" data-tip="Scarica il registro filtrato in CSV (apribile con Excel).">Export CSV</button>
       <button class="btn" id="logClear" data-tip="Cancella tutto il registro. Serve un secondo clic per confermare.">Clear</button>
     </div>
@@ -573,7 +624,7 @@ if (!S.langs.some(l => l.c === "PTB")) S.langs.splice(1, 0, { c:"PTB", n:"Portug
 let U = null, USERS = [], LOG = [];
 try { U = JSON.parse(localStorage.getItem("locx_user") || "null"); USERS = JSON.parse(localStorage.getItem("locx_users") || "[]") || []; } catch (e) {}
 try { LOG = JSON.parse(localStorage.getItem("locx_log") || "[]") || []; } catch (e) {}
-let doc, items = [], info = null, sample = null, downloads = null, abort = null, ticker = null, introDone = false;
+let ruled = {}, doc, items = [], info = null, sample = null, downloads = null, abort = null, ticker = null, introDone = false;
 
 function save(){ try { localStorage.setItem("locx2", JSON.stringify(S)); } catch (e) {} }
 function el(tag, cls, text){ const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
@@ -823,7 +874,15 @@ $("loginForm").onsubmit = e => {
 };
 $("loginCancel").onclick = () => $("login").classList.remove("on");
 $("who").onclick = () => openLogin(true);
+$("logout").onclick = () => {
+  if (!U) return;
+  logEvent("Signed out", { file: "", note: U.team });
+  U = null;
+  try { localStorage.removeItem("locx_user"); } catch (e) {}
+  drawWho(); drawLangs(); refresh(); openLogin(false);
+};
 function drawWho(){
+  $("logout").hidden = !U;
   $("whoAv").textContent = U ? initials(U.name) : "?";
   $("whoName").textContent = U ? U.name : "Sign in";
   $("whoTeam").textContent = U ? U.team : "";
@@ -862,7 +921,7 @@ function logEvent(type, o){
   try { localStorage.setItem("locx_log", JSON.stringify(LOG)); } catch (e) {}
   if (curView === "log") drawLog(); if (curView === "summary") drawSummary();
 }
-const EVCLS = { "Skipped":"sk", "Reset":"sk", "Signed in":"in", "Loaded":"load", "Translated":"tr", "Applied by hand":"tr", "Exported":"out", "Confirmed":"out", "Edited":"ed", "Error":"err" };
+const EVCLS = { "Skipped":"sk", "Reset":"sk", "Signed in":"in", "Signed out":"sk", "Loaded":"load", "Translated":"tr", "Applied by hand":"tr", "Exported":"out", "Confirmed":"out", "Edited":"ed", "Error":"err" };
 function fillSelect(sel, first, values){
   const keep = sel.value; sel.textContent = "";
   const o0 = el("option", null, first); o0.value = ""; sel.append(o0);
@@ -874,7 +933,49 @@ function logFiltered(){
   const u = $("logUser").value, tm = $("logTeam").value, f = $("logFile").value, l = $("logLang").value, t = $("logType").value;
   return LOG.filter(e => (!u || e.user === u) && (!tm || e.team === tm) && (!f || e.file === f) && (!l || e.lang === l) && (!t || e.type === t));
 }
+function drawTasks(){
+  const u = $("logUser").value, tm = $("logTeam").value, f = $("logFile").value, l = $("logLang").value;
+  const map = new Map();
+  LOG.slice().reverse().forEach(e => {
+    if (!e.file || e.type === "Signed in" || e.type === "Signed out") return;
+    const day = new Date(e.t).toDateString(), key = e.user + "|" + e.team + "|" + e.file + "|" + day;
+    let k = map.get(key);
+    if (!k) { k = { user: e.user, team: e.team, file: e.file, t0: e.t, t1: e.t, langs: new Set(), str: 0, ms: 0, edit: 0, conf: 0, exp: [], err: 0, skip: 0, reset: 0, loaded: 0 }; map.set(key, k); }
+    k.t1 = e.t; if (e.lang) k.langs.add(e.lang);
+    if (e.type === "Loaded") k.loaded++;
+    if (e.type === "Translated" || e.type === "Applied by hand") { k.str += e.n || 0; k.ms += e.ms || 0; }
+    if (e.type === "Edited") k.edit += e.n || 1;
+    if (e.type === "Confirmed") k.conf += e.n || 1;
+    if (e.type === "Exported") k.exp.push(e.lang);
+    if (e.type === "Error") k.err++;
+    if (e.type === "Reset") k.reset++;
+  });
+  const list = [...map.values()].filter(k => (!u || k.user === u) && (!tm || k.team === tm) && (!f || k.file === f) && (!l || k.langs.has(l))).sort((a, b) => b.t1 - a.t1);
+  const box = $("tasks"); box.textContent = "";
+  $("taskHint").textContent = list.length ? pl(list.length, "task") + " · one per file, user and day" + (list.length > 40 ? " (latest 40 shown)" : "") : "One task per file, user and day";
+  if (!list.length) { box.append(el("div", "empty", LOG.length ? "No tasks match these filters." : "No localisation tasks yet: load a native .txt to start one.")); return; }
+  list.slice(0, 40).forEach((k, i) => {
+    const exp = [...new Set(k.exp)], cls = k.err && !exp.length ? "err" : exp.length ? "done" : k.str ? "rev" : "new";
+    const label = { done: "Delivered", rev: "In review", err: "Error", new: "Loaded" }[cls];
+    const c = el("div", "task " + cls); c.style.setProperty("--i", i);
+    const w = el("div", "when"); w.append(el("b", null, new Date(k.t0).toLocaleDateString("en-GB", { day: "2-digit", month: "short" })),
+      new Date(k.t0).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) + "–" + new Date(k.t1).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }));
+    const m = el("div"); m.append(el("h3", null, k.file), el("div", "who2", (k.user || "—") + " · " + (k.team || "no team") + (k.langs.size ? " · " + [...k.langs].join(", ") : "")));
+    const st = el("div", "steps");
+    const chip = (cl, t) => st.append(el("span", cl, t));
+    if (k.loaded) chip("", "Loaded");
+    if (k.str) chip("tr", "Translated " + num(k.str) + (k.ms ? " in " + LocCore.fmtMs(k.ms) : ""));
+    if (k.edit) chip("", pl(k.edit, "edit"));
+    if (k.conf) chip("tr", num(k.conf) + " confirmed");
+    if (exp.length) chip("out", "Exported " + exp.join(", "));
+    if (k.err) chip("err", pl(k.err, "error"));
+    if (k.reset) chip("", "Reset");
+    m.append(st);
+    c.append(w, m, el("span", "st2", label)); box.append(c);
+  });
+}
 function drawLog(){
+  setTimeout(drawTasks, 0);
   fillSelect($("logUser"), "All users", uniq(LOG, e => e.user).map(x => [x, x]));
   fillSelect($("logTeam"), "All teams", TEAMS.map(t => [t[0], t[0]]));
   fillSelect($("logFile"), "All input files", uniq(LOG, e => e.file).map(x => [x, x]));
@@ -972,10 +1073,23 @@ function stats(c){
 function fit(ta){ ta.style.height = "auto"; ta.style.height = (ta.scrollHeight + 2) + "px"; }
 
 /* ---------- 1 load ---------- */
+function applyRules(){
+  // Code identifiers, acronyms, units and English strings stay as in the native file, in every language.
+  S.rule = S.rule || {}; const out = {};
+  items.forEach(it => {
+    if (it.k in S.rule) { if (S.rule[it.k]) out[S.rule[it.k]] = (out[S.rule[it.k]] || 0) + 1; return; }
+    const r = LocCore.rule(it.text); S.rule[it.k] = r;
+    if (r) { S.locked[it.k] = 1; out[r] = (out[r] || 0) + 1; }
+  });
+  return out;
+}
+const RULE_ORDER = ["code identifier", "English in the source", "acronym", "unit of measurement"];
+const ruleText = o => RULE_ORDER.filter(r => o[r]).map(r => pl(o[r], r === "English in the source" ? "English string" : r)).join(" · ");
 function load(){
   doc = LocCore.parse(S.text || "");
   items = [];
   doc.lines.forEach((L, li) => { if (L.kind === "entry") L.vals.forEach((o, vi) => items.push({ k: li + "." + vi, id: L.id, vi, n: L.vals.length, text: o.v, sec: L.section })); });
+  ruled = S.text ? applyRules() : {};
   info = S.text ? LocCore.analyze(doc) : null;
   $("base").value = S.base; $("enc").value = S.outEnc; $("ctx").value = S.ctx; $("keep").value = S.keep; $("fillIt").checked = S.fillIt;
   drawSheet(); drawLangs(); refresh();
@@ -1005,9 +1119,10 @@ function drawSheet(){
     ["Special", num(info.placeholders) + " with % · " + num(info.shortcuts) + " with & · " + num(info.empty) + " empty"],
     ["Longest", pl(info.longest, "character")], ["Modified", when(f.modified)], ["Loaded", when(f.loaded) + (f.by ? " by " + f.by : "")]
   ];
+  rows.push(["Never translated", ruleText(ruled) || "none", "Copiati identici in tutte le lingue: identificativi di codice (es. WODDlgAddFavorites), stringhe già in inglese, acronimi (IFC, BCF, IDS...) e unità di misura (kg, m, m2, m3...). Togli la spunta Keep in Review per tradurli."]);
   if (info.unparsed) rows.push(["Unread lines", num(info.unparsed) + " (kept exactly as they are)"]);
   const dl = el("dl", "spec");
-  rows.forEach(([a, b]) => dl.append(el("dt", null, a), el("dd", null, b)));
+  rows.forEach(([a, b, tip]) => { const dt = el("dt", null, a); if (tip) dt.dataset.tip = tip; dl.append(dt, el("dd", null, b)); });
   box.append(reads, dl);
 }
 
@@ -1017,10 +1132,10 @@ function readFile(file){
     const d = LocCore.decode(new Uint8Array(fr.result));
     const p = LocCore.parse(d.text);
     if (!p.count) { msg("No strings found in " + file.name + ". Is it a Localizer text export (lines like 12:\"text\")?", true, "fileMsg"); logEvent("Error", { file: file.name, note: "No strings found: not a Localizer text export" }); return; }
-    S = Object.assign(S, { name:file.name, text:d.text, enc:d.enc, base:LocCore.baseName(file.name), tr:{}, locked:{}, conf:{}, edit:{}, runs:{}, exported:0,
+    S = Object.assign(S, { name:file.name, text:d.text, enc:d.enc, base:LocCore.baseName(file.name), tr:{}, locked:{}, rule:{}, conf:{}, edit:{}, runs:{}, exported:0,
       file:{ size:file.size, modified:file.lastModified || null, loaded:Date.now(), by: U ? U.name + " (" + U.team + ")" : "" } });
     save(); load(); msg("", false, "fileMsg");
-    logEvent("Loaded", { n: info.strings, chars: info.chars, note: kb(file.size) + " · " + ENC[d.enc] + " · " + pl(info.words, "word") + (info.html ? " · " + info.html + " HTML" : "") + (info.duplicates ? " · " + info.duplicates + " duplicates" : "") });
+    logEvent("Loaded", { n: info.strings, chars: info.chars, note: kb(file.size) + " · " + ENC[d.enc] + " · " + pl(info.words, "word") + (info.html ? " · " + info.html + " HTML" : "") + (info.duplicates ? " · " + info.duplicates + " duplicates" : "") + (ruleText(ruled) ? " · never translated: " + ruleText(ruled) : "") });
     goStep("s-run");
   };
   fr.readAsArrayBuffer(file);
@@ -1065,7 +1180,25 @@ function decodeInto(node, text){
   };
   requestAnimationFrame(step);
 }
+const MACH = { q: [], timer: 0, row: 0 };
+const short = (t, n) => t.length > n ? t.slice(0, n - 1).trimEnd() + "…" : t;
+function machTick(){
+  if (!MACH.q.length) { clearInterval(MACH.timer); MACH.timer = 0; return; }
+  if (MACH.q.length > 10) MACH.q.splice(0, MACH.q.length - 10);
+  const [c, src, tgt] = MACH.q.shift(), lin = $("xmIn"), lout = $("xmOut");
+  if (!src || !tgt) return;
+  const y = [16, 44, 72][MACH.row++ % 3] + "%", w = lin.clientWidth + "px";
+  const a = el("span", "xw", short(src, 34)); a.style.top = y; a.style.setProperty("--w", w); lin.append(a);
+  $("xmLang").textContent = "IT → " + c; $("xmOutL").textContent = c + " · translated";
+  setTimeout(() => {
+    a.remove(); const core = document.querySelector(".xc"); core.classList.add("eat"); setTimeout(() => core.classList.remove("eat"), 180);
+    const b = el("span", "xw"); b.style.top = y; b.style.setProperty("--w", lout.clientWidth + "px"); lout.append(b); decodeInto(b, short(tgt, 34));
+    setTimeout(() => b.remove(), 1650);
+  }, 1100);
+}
 function feedPush(c, src, tgt){
+  MACH.q.push([c, plainText(src), plainText(tgt)]);
+  if (!MACH.timer) { machTick(); MACH.timer = setInterval(machTick, 330); }
   FEED.q.push([c, plainText(src), plainText(tgt)]);
   if (!FEED.timer) FEED.timer = setInterval(feedTick, 120);
 }
@@ -1130,7 +1263,7 @@ async function callModel(job, l, counter){
   return fixAll(job, LocCore.parseReply((d.content || []).filter(c => c.type === "text").map(c => c.text).join("")));
 }
 function fixAll(job, res){
-  job.items.forEach(it => { if (typeof res[it.k] === "string" && res[it.k]) res[it.k] = LocCore.autofix(it.text, res[it.k]); });
+  job.items.forEach(it => { if (typeof res[it.k] === "string" && res[it.k]) res[it.k] = LocCore.fixQuotes(it.text, LocCore.autofix(it.text, res[it.k])); });
   return res;
 }
 
@@ -1154,7 +1287,7 @@ async function run(){
   const t0 = performance.now(); let doneStr = 0;
   ticker = setInterval(() => { const ms = performance.now() - t0; $("tT").textContent = tplus(ms); $("tV").textContent = num(Math.round(doneStr / Math.max(.1, ms / 1000))); }, 100);
   $("tS").textContent = "0 / " + num(total); msg("");
-  FEED.q = []; FEED.n = 0; $("feed").textContent = ""; $("feedCount").textContent = "IT \u2192 " + order.join(" · ");
+  FEED.q = []; FEED.n = 0; $("feed").textContent = ""; MACH.q = []; $("feedCount").textContent = "IT \u2192 " + order.join(" · ");
   const per = {}, ranKeys = {};
   let fails = 0, doneJobs = 0;
   for (const j of jobs) {
@@ -1281,7 +1414,7 @@ function status(box, it, ta){
   box.textContent = "";
   const c = S.cur, t = T(c)[it.k], p = issues(c, it), edited = !!M("edit", c)[it.k], conf = !!M("conf", c)[it.k];
   let sp;
-  if (S.locked[it.k]) sp = el("span", "none", "Kept in native language");
+  if (S.locked[it.k]) sp = el("span", S.rule && S.rule[it.k] ? "rule" : "none", S.rule && S.rule[it.k] ? "Never translated · " + S.rule[it.k] : "Kept in native language");
   else if (!t) sp = el("span", "none", it.text.trim() ? "Not translated" : "Empty in source");
   else if (conf) sp = el("span", "conf", "✓ Confirmed");
   else if (edited) sp = el("span", p.length ? "bad" : "ok", "Edited" + (p.length ? " · check: " + p.join(", ") : ""));
@@ -1320,6 +1453,7 @@ function drawGrid(){
     if (flt === "empty" && (t || S.locked[it.k] || !it.text.trim())) return;
     if (flt === "issue" && !needsVerify(S.cur, it)) return;
     if (flt === "conf" && !M("conf", S.cur)[it.k]) return;
+    if (flt === "rule" && !(S.locked[it.k] && S.rule && S.rule[it.k])) return;
     if (q && !(it.id.toLowerCase() === q || it.text.toLowerCase().includes(q) || t.toLowerCase().includes(q))) return;
     shown++;
     const r = el("div", "r" + (S.locked[it.k] ? " locked" : ""));
@@ -1359,7 +1493,7 @@ function buildFile(c){
 function report(){
   if (!info) return "Load a file to build the report.";
   const f = S.file || {}, L = [];
-  L.push("ACCA TranslaTus – LOCALISATION REPORT", "Generated: " + when(Date.now()) + (U ? " by " + U.name + " (" + U.team + ")" : ""), "");
+  L.push("ACCA Translator – LOCALISATION REPORT", "Generated: " + when(Date.now()) + (U ? " by " + U.name + " (" + U.team + ")" : ""), "");
   L.push("SOURCE FILE", "  Name:         " + S.name, "  Size:         " + (f.size != null ? kb(f.size) : "—"),
     "  Encoding:     " + ENC[S.enc] + ", " + (doc.eol === "\r\n" ? "CRLF" : "LF"),
     "  Format:       " + (info.header || "—"), "  Modified:     " + when(f.modified), "  Loaded:       " + when(f.loaded) + (f.by ? " by " + f.by : ""), "");
@@ -1369,6 +1503,7 @@ function report(){
     "  Duplicates:   " + num(info.duplicates), "  Empty:        " + num(info.empty),
     "  Sections:     " + (Object.entries(info.sections).map(([k, v]) => k + " " + v).join(", ") || "—"), "");
   if (S.keep) L.push("NEVER TRANSLATE", "  " + S.keep, "");
+  if (ruleText(ruled)) L.push("KEPT AS IN THE NATIVE FILE (rules)", "  " + ruleText(ruled), "  Acronyms kept: " + LocCore.ACRONYMS.join(", "), "  Units of measurement are never translated; other acronyms are sent to manual review.", "");
   L.push("LANGUAGES");
   active().forEach(l => {
     const s = stats(l.c), r = S.runs[l.c] || {};
@@ -1473,7 +1608,7 @@ $("reset").onclick = () => {
   const had = S.name;
   if (abort) abort.abort();
   const tl = teamLang();
-  S = Object.assign(S, { name:"", text:"", enc:"ansi", base:"", outEnc:"same", tr:{}, locked:{}, conf:{}, edit:{}, ctx:"", keep:"", fillIt:true, file:null, runs:{}, exported:0 });
+  S = Object.assign(S, { name:"", text:"", enc:"ansi", base:"", outEnc:"same", tr:{}, locked:{}, rule:{}, conf:{}, edit:{}, ctx:"", keep:"", fillIt:true, file:null, runs:{}, exported:0 });
   if (tl && S.langs.some(x => x.c === tl)) { S.langs.forEach(x => x.on = x.c === tl); S.cur = tl; }
   save();
   ["find","mPaste","newCode","newName"].forEach(id => $(id).value = "");
