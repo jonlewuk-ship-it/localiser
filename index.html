@@ -563,6 +563,7 @@ pre.report{margin:0;background:var(--sunk);border:1px solid var(--line);border-r
 .task .st2{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;padding:4px 10px;border-radius:999px;white-space:nowrap}
 .task.done .st2{color:var(--ok);background:rgb(52 213 138/.12)}.task.rev .st2{color:#ffdd00;background:rgb(255 221 0/.12)}.task.err .st2{color:#ff6b61;background:rgb(255 59 48/.12)}.task.new .st2{color:var(--mute);background:rgb(127 127 127/.12)}
 @media(max-width:620px){.task{grid-template-columns:minmax(0,1fr) auto}.task .when{grid-column:1/-1;display:flex;gap:8px}.task .when b{display:inline}}
+#grid .more{display:block;margin:14px auto 4px}
 .logtools{display:grid;grid-template-columns:repeat(5,minmax(0,1fr)) auto auto;gap:10px;align-items:center;margin-bottom:12px}
 @media(max-width:980px){.logtools{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:560px){.logtools{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
@@ -619,14 +620,31 @@ const initials = n => (n || "?").trim().split(/\s+/).map(w => w[0]).slice(0, 2).
 
 let S = { name:"", text:"", enc:"ansi", base:"", outEnc:"same", langs:PRESET.map(([c, n, on]) => ({ c, n, on: !!on })), cur:"EN",
   tr:{}, locked:{}, conf:{}, edit:{}, ctx:"", keep:"", fillIt:true, key:"", file:null, runs:{}, exported:0 };
-try { const saved = JSON.parse(localStorage.getItem("locx2") || "null"); if (saved) S = Object.assign(S, saved); } catch (e) {}
+let BIGBOOT = false;
+try { const saved = JSON.parse(localStorage.getItem("locx2") || "null"); if (saved && saved.idb) BIGBOOT = true; else if (saved) S = Object.assign(S, saved); } catch (e) {}
 if (!S.langs.some(l => l.c === "PTB")) S.langs.splice(1, 0, { c:"PTB", n:"Portuguese (Brazil)", on:true });
 let U = null, USERS = [], LOG = [];
 try { U = JSON.parse(localStorage.getItem("locx_user") || "null"); USERS = JSON.parse(localStorage.getItem("locx_users") || "[]") || []; } catch (e) {}
 try { LOG = JSON.parse(localStorage.getItem("locx_log") || "[]") || []; } catch (e) {}
 let ruled = {}, doc, items = [], info = null, sample = null, downloads = null, abort = null, ticker = null, introDone = false;
 
-function save(){ try { localStorage.setItem("locx2", JSON.stringify(S)); } catch (e) {} }
+// Work is saved in this browser. Small files: localStorage. Large files (over the ~5 MB localStorage limit): IndexedDB.
+let saveT = 0, bigSaved = false;
+function save(){ clearTimeout(saveT); saveT = setTimeout(saveNow, 400); }
+function idb(){ return new Promise((ok, ko) => { const r = indexedDB.open("acca-translator", 1); r.onupgradeneeded = () => r.result.createObjectStore("kv"); r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); }); }
+function idbPut(v){ return idb().then(db => new Promise((ok, ko) => { const tx = db.transaction("kv", "readwrite"); tx.objectStore("kv").put(v, "S"); tx.oncomplete = ok; tx.onerror = () => ko(tx.error); })); }
+function idbGet(){ return idb().then(db => new Promise((ok, ko) => { const r = db.transaction("kv").objectStore("kv").get("S"); r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); })); }
+function saveNow(){
+  clearTimeout(saveT);
+  const json = JSON.stringify(S);
+  if (json.length < 2500000) {
+    try { localStorage.setItem("locx2", json); if (bigSaved) { bigSaved = false; idbPut(null).catch(() => {}); } return; } catch (e) {}
+  }
+  bigSaved = true;
+  try { localStorage.setItem("locx2", JSON.stringify({ idb: 1, name: S.name })); } catch (e) {}
+  idbPut(json).catch(() => msg("This file is too large to keep in this browser: export your .txt before closing.", true));
+}
+addEventListener("pagehide", () => { if (saveT) saveNow(); });
 function el(tag, cls, text){ const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
 function msg(t, err, id){ const m = $(id || "msg"); m.textContent = t; m.className = "msg" + (err ? " err" : ""); }
 const outName = c => (S.base || "translation") + "." + c + ".txt";
@@ -1060,7 +1078,13 @@ setInterval(() => { if (curView === "summary") $("sumHint").textContent = "Live 
 function T(c){ return S.tr[c] || (S.tr[c] = {}); }
 function M(name, c){ S[name] = S[name] || {}; return S[name][c] || (S[name][c] = {}); }
 function setMachine(c, k, v){ T(c)[k] = v; delete M("conf", c)[k]; delete M("edit", c)[k]; }
-function issues(c, it){ const t = T(c)[it.k]; return t ? LocCore.check(it.text, t, S.keep) : []; }
+const ISS = {};
+function issues(c, it){
+  const t = T(c)[it.k]; if (!t) return [];
+  const m = ISS[c] || (ISS[c] = {}), hit = m[it.k];
+  if (hit && hit[0] === t && hit[1] === S.keep) return hit[2];
+  const r = LocCore.check(it.text, t, S.keep); m[it.k] = [t, S.keep, r]; return r;
+}
 function needsVerify(c, it){
   if (S.locked[it.k] || !T(c)[it.k] || M("conf", c)[it.k]) return false;
   return !!M("edit", c)[it.k] || issues(c, it).length > 0;
@@ -1071,6 +1095,11 @@ function stats(c){
   return { done, ver, conf, total: items.length };
 }
 function fit(ta){ ta.style.height = "auto"; ta.style.height = (ta.scrollHeight + 2) + "px"; }
+function fitAll(list){
+  list.forEach(ta => { ta.style.height = "auto"; });
+  const h = list.map(ta => ta.scrollHeight);
+  list.forEach((ta, i) => { ta.style.height = (h[i] + 2) + "px"; });
+}
 
 /* ---------- 1 load ---------- */
 function applyRules(){
@@ -1086,6 +1115,7 @@ function applyRules(){
 const RULE_ORDER = ["code identifier", "English in the source", "acronym", "unit of measurement"];
 const ruleText = o => RULE_ORDER.filter(r => o[r]).map(r => pl(o[r], r === "English in the source" ? "English string" : r)).join(" · ");
 function load(){
+  for (const c in ISS) delete ISS[c];
   doc = LocCore.parse(S.text || "");
   items = [];
   doc.lines.forEach((L, li) => { if (L.kind === "entry") L.vals.forEach((o, vi) => items.push({ k: li + "." + vi, id: L.id, vi, n: L.vals.length, text: o.v, sec: L.section })); });
@@ -1322,8 +1352,9 @@ async function run(){
     $("tS").textContent = num(doneStr) + " / " + num(total);
     const lastOfLang = !jobs.slice(doneJobs).some(x => x.l.c === c);
     setStage(lastOfLang ? si + 1 : si, (lastOfLang ? si : si - 0.5) / (STAGES.length - 1));
-    save(); refresh();
+    save(); refreshNoGrid();
   }
+  saveNow(); drawGrid();
   const totalMs = performance.now() - t0;
   clearInterval(ticker); $("tT").textContent = tplus(totalMs); $("tV").textContent = num(Math.round(doneStr / Math.max(.1, totalMs / 1000)));
   $("run").disabled = false; $("stop").hidden = true; $("s-run").classList.remove("focus");
@@ -1461,15 +1492,40 @@ function drawGrid(){
    ["Checks", "Controlli automatici: tag HTML, entità, segnaposto %, scorciatoie &, spazi, punteggiatura finale, termini protetti."],
    ["Keep", "Mantieni il testo nella lingua nativa per questa riga, in tutte le lingue."]].forEach(([h, tip]) => { const d = el("div", null, h); d.dataset.tip = tip; head.append(d); });
   g.append(head);
-  const flt = $("filter").value, q = $("find").value.trim().toLowerCase(); let shown = 0;
-  items.forEach(it => {
+  const flt = $("filter").value, q = $("find").value.trim().toLowerCase();
+  const list = items.filter(it => {
     const t = T(S.cur)[it.k] || "";
-    if (flt === "empty" && (t || S.locked[it.k] || !it.text.trim())) return;
-    if (flt === "issue" && !needsVerify(S.cur, it)) return;
-    if (flt === "conf" && !M("conf", S.cur)[it.k]) return;
-    if (flt === "rule" && !(S.locked[it.k] && S.rule && S.rule[it.k])) return;
-    if (q && !(it.id.toLowerCase() === q || it.text.toLowerCase().includes(q) || t.toLowerCase().includes(q))) return;
-    shown++;
+    if (flt === "empty" && (t || S.locked[it.k] || !it.text.trim())) return false;
+    if (flt === "issue" && !needsVerify(S.cur, it)) return false;
+    if (flt === "conf" && !M("conf", S.cur)[it.k]) return false;
+    if (flt === "rule" && !(S.locked[it.k] && S.rule && S.rule[it.k])) return false;
+    if (q && !(it.id.toLowerCase() === q || it.text.toLowerCase().includes(q) || t.toLowerCase().includes(q))) return false;
+    return true;
+  });
+  const shown = list.length;
+  if (GRIDOBS) GRIDOBS.disconnect();
+  let at = 0;
+  const more = el("button", "btn more", ""); more.type = "button";
+  more.dataset.tip = "Le righe vengono mostrate a blocchi mentre scorri, per restare veloci anche con file molto grandi.";
+  const chunk = () => {
+    const frag = document.createDocumentFragment(), tas = [], end = Math.min(shown, at + 150);
+    for (; at < end; at++) tas.push(row(list[at], frag));
+    more.before(frag); fitAll(tas);
+    more.hidden = at >= shown; more.textContent = "Show " + num(Math.min(150, shown - at)) + " more rows (" + num(shown - at) + " left)";
+  };
+  more.onclick = chunk;
+  g.append(more);
+  if (shown) chunk();
+  if (shown > at && "IntersectionObserver" in window) {
+    GRIDOBS = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting) && at < shown) chunk(); }, { rootMargin: "900px 0px" });
+    GRIDOBS.observe(more);
+  }
+  if (!shown) g.append(el("div", "empty", "No rows match this filter or search."));
+  $("gridNote").textContent = num(shown) + " of " + num(items.length) + " rows" + (shown > 150 ? " · shown in blocks as you scroll" : " shown.");
+}
+let GRIDOBS = null;
+function row(it, g){
+    const t = T(S.cur)[it.k] || "";
     const r = el("div", "r" + (S.locked[it.k] ? " locked" : ""));
     const id = el("div", "id", it.id);
     if (it.n > 1) id.append(el("small", null, "item " + (it.vi + 1) + "/" + it.n));
@@ -1482,12 +1538,11 @@ function drawGrid(){
     ta.onkeydown = e => { if (e.key === "Enter" && !/[\r\n]/.test(it.text)) e.preventDefault(); };
     const lk = el("label", "lock"); lk.dataset.tip = "Mantieni il testo nella lingua nativa per questa riga.";
     const cb = el("input"); cb.type = "checkbox"; cb.checked = !!S.locked[it.k]; cb.setAttribute("aria-label", "Keep native text for ID " + it.id);
-    cb.onchange = () => { if (cb.checked) S.locked[it.k] = 1; else delete S.locked[it.k]; save(); refresh(); };
+    // Keep: update only this row (no full redraw, the scroll position stays)
+    cb.onchange = () => { if (cb.checked) S.locked[it.k] = 1; else delete S.locked[it.k]; r.classList.toggle("locked", cb.checked); ta.disabled = cb.checked; status(st, it, ta); save(); refreshNoGrid(); };
     lk.append(cb, "Keep");
-    r.append(id, src, ta, st, lk); g.append(r); status(st, it, ta); fit(ta);
-  });
-  if (!shown) g.append(el("div", "empty", "No rows match this filter or search."));
-  $("gridNote").textContent = shown + " of " + items.length + " rows shown.";
+    r.append(id, src, ta, st, lk); g.append(r); status(st, it, ta);
+    return ta;
 }
 
 /* ---------- 4 export ---------- */
@@ -1674,6 +1729,10 @@ gridRO.observe($("grid"));
 const barRO = new ResizeObserver(() => document.documentElement.style.setProperty("--barH", document.querySelector(".bar").offsetHeight + "px"));
 barRO.observe(document.querySelector(".bar"));
 drawWho(); load();
+if (BIGBOOT) {
+  bigSaved = true;
+  idbGet().then(json => { if (json) { S = Object.assign(S, JSON.parse(json)); load(); } }).catch(() => msg("Saved work could not be read from this browser.", true, "fileMsg"));
+}
 $("engine").value = "google"; $("apiKey").value = S.key || ""; engineUI();
 if (!$("splash")) afterIntro();
 (async () => {

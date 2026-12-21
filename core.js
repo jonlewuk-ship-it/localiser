@@ -148,6 +148,7 @@
   var CAPS_RE = new RegExp("(?<![A-Z\u00C0-\u00DD]{2,}[\\s\\-]+)" + NB + "[A-Z][A-Z0-9]{1,5}" + NA + "(?![\\s\\-]+[A-Z\u00C0-\u00DD]{2,})", "g");
   function isAcro(m) { return /[A-Z].*[A-Z]|[A-Z]\d|\d[A-Z]/.test(m) && !(m.length >= 4 && (m.match(/[AEIOU]/g) || []).length >= 2); }
 
+  var UNIT_ONLY = new RegExp("^[\\[(]?(?:" + UA + ")(?:\\s?[/\u00B7*]\\s?(?:" + UA + "))*[\\])]?$");
   function vis(s) { return String(s || "").replace(TAG, " ").replace(ENT, " "); }
   function allCaps(s) { var v = vis(s).replace(/[^A-Za-zÀ-ɏ]/g, ""); return v.length > 3 && v === v.toUpperCase(); }
   // Acronyms not in the list: protected, and the row is sent to manual review.
@@ -178,7 +179,7 @@
     var t = String(s || "").trim();
     if (!t) return "";
     if (/^[A-Za-z_][A-Za-z0-9_.]*$/.test(t) && t.length >= 3 && t !== t.toUpperCase() && (/[a-z][A-Z]/.test(t) || /_/.test(t) || /^[A-Z]{2,}[a-z]/.test(t)) && !/^[A-Z][a-z]+$/.test(t)) return "code identifier";
-    if (new RegExp("^[\\[(]?(?:" + UA + ")(?:\\s?[/\u00B7*]\\s?(?:" + UA + "))*[\\])]?$").test(t)) return "unit of measurement";
+    if (UNIT_ONLY.test(t)) return "unit of measurement";
     var rest = vis(t).replace(ACR_RE, " ").replace(UNIT_RE, " ");
     if (!/[A-Za-zÀ-ɏ]/.test(rest)) {
       if (ACR_RE.test(vis(t))) { ACR_RE.lastIndex = 0; return "acronym"; }
@@ -364,19 +365,29 @@
       cur.push(i); len += l;
     });
     if (cur.length) groups.push(cur);
+    var wait = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+    // one request, retried on network errors and "too many requests" with growing pauses
     async function one(q) {
       var url = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=it&tl=" + encodeURIComponent(tl) + "&dt=t&q=" + encodeURIComponent(q);
-      var r = await fetchFn(url);
-      if (!r.ok) throw new Error("Google Translate answered " + r.status + (r.status === 429 ? " (too many requests, wait a minute)" : ""));
-      var d = await r.json();
-      return (d[0] || []).map(function (seg) { return seg[0] || ""; }).join("");
+      for (var a = 0; ; a++) {
+        var r, err = null;
+        try { r = await fetchFn(url); } catch (e) { if (e && e.name === "AbortError") throw e; err = e; }
+        if (r && r.ok) { var d = await r.json(); return (d[0] || []).map(function (seg) { return seg[0] || ""; }).join(""); }
+        var retry = err || (r && (r.status === 429 || r.status >= 500));
+        if (!retry || a >= 3) throw err || new Error("Google Translate answered " + r.status + (r.status === 429 ? " (too many requests, wait a minute)" : ""));
+        await wait(800 * Math.pow(2, a) + Math.random() * 300);
+      }
     }
-    for (var g = 0; g < groups.length; g++) {
-      var idx = groups[g];
+    async function group(idx) {
       var res = (await one(idx.map(function (i) { return texts[i]; }).join("\n"))).split("\n");
       if (res.length === idx.length) idx.forEach(function (i, k) { out[i] = res[k]; });
       else for (var k = 0; k < idx.length; k++) out[idx[k]] = await one(texts[idx[k]]);
     }
+    // up to 4 requests at the same time: much faster on large files, still gentle with Google
+    var next = 0, PAR = Math.min(4, groups.length);
+    async function worker() { while (next < groups.length) await group(groups[next++]); }
+    var ws = []; for (var w = 0; w < PAR; w++) ws.push(worker());
+    await Promise.all(ws);
     return out;
   }
 

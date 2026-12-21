@@ -86,3 +86,10 @@ A 7-second canvas intro: a BIM building drawn line by line, a turning GIS globe,
 ## Team features
 - Sign in with name and team, **Log out** from the header.
 - **Log**: localisation task history (one task per file, user and day: loaded → translated → edits/confirmations → exported) above the full activity log.
+
+## Performance (large files)
+- Review shows rows in blocks of 150 as you scroll; checks are cached per row and language.
+- No full redraw while translating: one redraw at the end.
+- Google requests run up to 4 at a time, with automatic retries on network errors and "too many requests".
+- Work is saved in the browser with a short delay; files larger than the ~5 MB localStorage limit are saved in IndexedDB, so nothing is lost on reload.
+- Measured on 15,000 strings: load 0.6 s, review opens in 0.1 s, 5 languages translated in about 2 min 40 s.
