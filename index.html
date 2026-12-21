@@ -275,6 +275,13 @@ tbody tr:hover{background:color-mix(in srgb,var(--acc) 6%,transparent)}
         <small id="dropSub">or click to choose a file</small>
         <input type="file" id="file" accept=".txt,text/plain" hidden>
       </div>
+      <div class="tmbox" id="tmbox">
+        <button class="btn" id="tmBtn" type="button" data-tip="Memoria di traduzione: carica il TMX del team. Le stringhe già tradotte vengono applicate subito e a Google o Claude vanno solo quelle nuove. Il TMX viene letto solo in questo browser: non viene caricato da nessuna parte né salvato, si tengono solo le traduzioni utili a questo file.">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 5h16M4 12h16M4 19h10"/><path d="M18 16l3 3-3 3"/></svg>Translation memory (.tmx)</button>
+        <input type="file" id="tmFile" accept=".tmx,.xml" hidden>
+        <div class="tmbar" id="tmBar" hidden><i id="tmFill"></i></div>
+        <p class="msg" id="tmMsg"></p>
+      </div>
       <div class="row" style="justify-content:space-between;margin-top:10px">
         <p class="msg" id="fileMsg" style="margin:0"></p>
         <button class="btn" id="reset" data-tip="Ricomincia da zero: rimuove il file, le traduzioni, le conferme, i campi e la telemetria. Utente e registro restano. Serve un secondo clic per confermare.">Start from scratch</button>
@@ -410,8 +417,8 @@ tbody tr:hover{background:color-mix(in srgb,var(--acc) 6%,transparent)}
       <div>
         <label for="keep">Exceptions · never translate <button class="i" type="button" data-tip="Eccezioni: termini e acronimi da non tradurre mai, separati da virgola (es. SVN, CAM, usBIM). Vengono copiati identici e gli acronimi elencati qui non vanno in revisione manuale.">i</button></label>
         <input type="text" id="keep" placeholder="Acronyms and terms, e.g. SVN, CAM, usBIM">
-        <label for="ctx">About the program (Claude only) <button class="i" type="button" data-tip="Descrivi il programma e il tono. Usato solo con Claude.">i</button></label>
-        <input type="text" id="ctx" placeholder="BIM software for engineers and architects">
+        <label for="ctx">About the program (Claude only) <button class="i" type="button" data-tip="Contesto per Claude: scegliendo Claude come motore si compila da solo con il contesto dei software ACCA (AECO, BIM, strutture, impianti, computo, sicurezza, GIS). Puoi modificarlo. Google Translate gratuito non può usare un contesto. Con Claude vengono inviati anche i termini del glossario TMX presenti nelle stringhe.">i</button></label>
+        <input type="text" id="ctx" placeholder="Filled in with the ACCA AECO/BIM context when Claude is selected">
       </div>
     </div>
     <label>Add a language <button class="i" type="button" data-tip="Aggiunge una lingua con il suo codice di 2–3 lettere, come in Localizer.">i</button></label>
@@ -467,7 +474,7 @@ tbody tr:hover{background:color-mix(in srgb,var(--acc) 6%,transparent)}
   <div class="head"><h2>Review</h2><p class="hint">Translated rows have a green outline. Orange rows wait for your confirmation.</p></div>
   <div class="tabs" id="tabs" role="tablist"></div>
   <div class="tools">
-    <select id="filter" aria-label="Filter rows" data-tip="Mostra tutte le righe, solo quelle da verificare, quelle confermate o quelle non tradotte."><option value="all">All rows</option><option value="issue">To verify</option><option value="conf">Confirmed</option><option value="empty">Not translated</option><option value="rule">Never translated (rules)</option></select>
+    <select id="filter" aria-label="Filter rows" data-tip="Mostra tutte le righe, solo quelle da verificare, quelle confermate o quelle non tradotte."><option value="all">All rows</option><option value="issue">To verify</option><option value="conf">Confirmed</option><option value="empty">Not translated</option><option value="rule">Never translated (rules)</option><option value="tm">From translation memory</option></select>
     <input type="search" id="find" placeholder="Search ID or text" aria-label="Search" data-tip="Cerca per ID o per testo.">
   </div>
   <div class="grid" id="grid"></div>
@@ -564,6 +571,12 @@ pre.report{margin:0;background:var(--sunk);border:1px solid var(--line);border-r
 .task.done .st2{color:var(--ok);background:rgb(52 213 138/.12)}.task.rev .st2{color:#ffdd00;background:rgb(255 221 0/.12)}.task.err .st2{color:#ff6b61;background:rgb(255 59 48/.12)}.task.new .st2{color:var(--mute);background:rgb(127 127 127/.12)}
 @media(max-width:620px){.task{grid-template-columns:minmax(0,1fr) auto}.task .when{grid-column:1/-1;display:flex;gap:8px}.task .when b{display:inline}}
 #grid .more{display:block;margin:14px auto 4px}
+.tmbox{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-top:12px;padding:12px 14px;border:1px dashed rgb(255 221 0/.45);border-radius:14px;background:rgb(255 221 0/.04)}
+.tmbox .btn{display:inline-flex;align-items:center;gap:8px}
+.tmbox .msg{margin:0;flex:1 1 260px}
+.tmbar{flex:1 1 160px;height:6px;border-radius:9px;background:rgb(127 127 127/.25);overflow:hidden}
+.tmbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffdd00,#34d58a);transition:width .2s}
+.st .tm{color:#34d58a}
 .logtools{display:grid;grid-template-columns:repeat(5,minmax(0,1fr)) auto auto;gap:10px;align-items:center;margin-bottom:12px}
 @media(max-width:980px){.logtools{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:560px){.logtools{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
@@ -589,7 +602,7 @@ pre.report{margin:0;background:var(--sunk);border:1px solid var(--line);border-r
       <select id="logTeam" aria-label="Filter by team" data-tip="Filtra per team internazionale."></select>
       <select id="logFile" aria-label="Filter by input file" data-tip="Filtra per file di input."></select>
       <select id="logLang" aria-label="Filter by language" data-tip="Filtra per lingua di destinazione."></select>
-      <select id="logType" aria-label="Filter by event" data-tip="Filtra per tipo di evento."><option value="">All events</option><option>Signed in</option><option>Signed out</option><option>Loaded</option><option>Translated</option><option>Applied by hand</option><option>Confirmed</option><option>Edited</option><option>Exported</option><option>Skipped</option><option>Reset</option><option>Error</option></select>
+      <select id="logType" aria-label="Filter by event" data-tip="Filtra per tipo di evento."><option value="">All events</option><option>Signed in</option><option>Signed out</option><option>TM applied</option><option>Loaded</option><option>Translated</option><option>Applied by hand</option><option>Confirmed</option><option>Edited</option><option>Exported</option><option>Skipped</option><option>Reset</option><option>Error</option></select>
       <button class="btn" id="logCsv" data-tip="Scarica il registro filtrato in CSV (apribile con Excel).">Export CSV</button>
       <button class="btn" id="logClear" data-tip="Cancella tutto il registro. Serve un secondo clic per confermare.">Clear</button>
     </div>
@@ -939,7 +952,7 @@ function logEvent(type, o){
   try { localStorage.setItem("locx_log", JSON.stringify(LOG)); } catch (e) {}
   if (curView === "log") drawLog(); if (curView === "summary") drawSummary();
 }
-const EVCLS = { "Skipped":"sk", "Reset":"sk", "Signed in":"in", "Signed out":"sk", "Loaded":"load", "Translated":"tr", "Applied by hand":"tr", "Exported":"out", "Confirmed":"out", "Edited":"ed", "Error":"err" };
+const EVCLS = { "TM applied":"tr", "Skipped":"sk", "Reset":"sk", "Signed in":"in", "Signed out":"sk", "Loaded":"load", "Translated":"tr", "Applied by hand":"tr", "Exported":"out", "Confirmed":"out", "Edited":"ed", "Error":"err" };
 function fillSelect(sel, first, values){
   const keep = sel.value; sel.textContent = "";
   const o0 = el("option", null, first); o0.value = ""; sel.append(o0);
@@ -961,6 +974,7 @@ function drawTasks(){
     if (!k) { k = { user: e.user, team: e.team, file: e.file, t0: e.t, t1: e.t, langs: new Set(), str: 0, ms: 0, edit: 0, conf: 0, exp: [], err: 0, skip: 0, reset: 0, loaded: 0 }; map.set(key, k); }
     k.t1 = e.t; if (e.lang) k.langs.add(e.lang);
     if (e.type === "Loaded") k.loaded++;
+    if (e.type === "TM applied") k.tm = (k.tm || 0) + 1;
     if (e.type === "Translated" || e.type === "Applied by hand") { k.str += e.n || 0; k.ms += e.ms || 0; }
     if (e.type === "Edited") k.edit += e.n || 1;
     if (e.type === "Confirmed") k.conf += e.n || 1;
@@ -982,6 +996,7 @@ function drawTasks(){
     const st = el("div", "steps");
     const chip = (cl, t) => st.append(el("span", cl, t));
     if (k.loaded) chip("", "Loaded");
+    if (k.tm) chip("tr", "Translation memory applied");
     if (k.str) chip("tr", "Translated " + num(k.str) + (k.ms ? " in " + LocCore.fmtMs(k.ms) : ""));
     if (k.edit) chip("", pl(k.edit, "edit"));
     if (k.conf) chip("tr", num(k.conf) + " confirmed");
@@ -1087,7 +1102,7 @@ function issues(c, it){
 }
 function needsVerify(c, it){
   if (S.locked[it.k] || !T(c)[it.k] || M("conf", c)[it.k]) return false;
-  return !!M("edit", c)[it.k] || issues(c, it).length > 0;
+  return !!M("edit", c)[it.k] || M("tm", c)[it.k] === 2 || issues(c, it).length > 0;
 }
 function stats(c){
   let done = 0, ver = 0, conf = 0;
@@ -1099,6 +1114,91 @@ function fitAll(list){
   list.forEach(ta => { ta.style.height = "auto"; });
   const h = list.map(ta => ta.scrollHeight);
   list.forEach((ta, i) => { ta.style.height = (h[i] + 2) + "px"; });
+}
+
+/* ---------- translation memory (TMX) ---------- */
+// Only what this file needs is kept: matched translations (as normal translations) and a short glossary for Claude, in memory.
+let GLOS = {};
+const tmText = it => it.text.trim();
+$("tmBtn").onclick = () => S.text ? $("tmFile").click() : msg("Load the native .txt first: the memory is matched against its strings.", true, "tmMsg");
+$("tmFile").onchange = e => { const f = e.target.files[0]; e.target.value = ""; if (f) readTMX(f); };
+async function readTMX(file){
+  const codes = S.langs.map(l => l.c), need = new Map(), needN = new Map();
+  items.forEach(it => { if (S.locked[it.k] || !tmText(it)) return; need.set(it.text, 1); needN.set(LocCore.tmNorm(it.text), 1); });
+  const cand = {}, candN = {}, glos = {};
+  const add = (box, c, src, tgt) => { const a = (box[c] = box[c] || new Map()), m = a.get(src) || new Map(); m.set(tgt, (m.get(tgt) || 0) + 1); a.set(src, m); };
+  $("tmBtn").disabled = true; $("tmBar").hidden = false; $("tmFill").style.width = "0";
+  msg("Reading " + file.name + "…", false, "tmMsg");
+  const t0 = performance.now(); let units = 0, read = 0;
+  try {
+    const reader = file.stream().getReader(), tr = new LocCore.TmxReader();
+    let dec = null;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (value) {
+        if (!dec) dec = new TextDecoder(value[0] === 0xFF && value[1] === 0xFE ? "utf-16le" : value[0] === 0xFE && value[1] === 0xFF ? "utf-16be" : "utf-8");
+        read += value.length;
+      }
+      const tus = tr.push(done ? (dec ? dec.decode() : "") : dec.decode(value, { stream: true }), done);
+      for (const tu of tus) {
+        units++;
+        const src = tu.IT; if (src == null) continue;
+        const exact = need.has(src), near = !exact && needN.has(LocCore.tmNorm(src));
+        const short = src.length <= 40 && src.trim().split(/\s+/).length <= 3 && /[A-Za-zÀ-ÿ]/.test(src);
+        for (const c in tu) {
+          if (c === "IT" || !tu[c] || !codes.includes(c)) continue;
+          if (exact) add(cand, c, src, tu[c]); else if (near) add(candN, c, LocCore.tmNorm(src), tu[c]);
+          if (short) { const g = (glos[c] = glos[c] || new Map()); if (g.size < 40000 && !g.has(src.trim())) g.set(src.trim(), tu[c].trim()); }
+        }
+      }
+      $("tmFill").style.width = Math.round(read / Math.max(1, file.size) * 100) + "%";
+      if (done) break;
+      if (units % 20000 < tus.length) await new Promise(r => setTimeout(r));
+    }
+  } catch (e) {
+    $("tmBtn").disabled = false; $("tmBar").hidden = true;
+    msg("Could not read the TMX: " + (e.message || e), true, "tmMsg"); return;
+  }
+  GLOS = glos;
+  // apply: only empty rows, exact matches confirmed, similar matches to check
+  const best = m => [...m.entries()].sort((a, b) => b[1] - a[1])[0][0];
+  const per = {};
+  codes.forEach(c => {
+    const ex = cand[c], nr = candN[c]; if (!ex && !nr) return;
+    const r = per[c] = { exact: 0, near: 0 };
+    items.forEach(it => {
+      if (S.locked[it.k] || !tmText(it) || T(c)[it.k]) return;
+      let v = ex && ex.get(it.text) && best(ex.get(it.text)), near = false;
+      if (!v && nr) { const m = nr.get(LocCore.tmNorm(it.text)); if (m) { v = best(m); near = true; } }
+      if (!v) return;
+      setMachine(c, it.k, v); M("tm", c)[it.k] = near ? 2 : 1;
+      if (!near && !LocCore.check(it.text, v, S.keep).length) M("conf", c)[it.k] = 1;
+      near ? r.near++ : r.exact++;
+    });
+  });
+  const open = c => items.filter(it => !S.locked[it.k] && tmText(it) && !T(c)[it.k]).length;
+  const act = active().map(l => l.c);
+  const parts = Object.entries(per).map(([c, r]) => c + " " + num(r.exact) + (r.near ? " + " + num(r.near) + " similar" : ""));
+  S.tmInfo = { file: file.name, units, at: Date.now(), per };
+  saveNow(); refresh(); drawSheet();
+  $("tmBtn").disabled = false; $("tmBar").hidden = true;
+  msg(num(units) + " units read in " + LocCore.fmtMs(performance.now() - t0) + ". " + (parts.length ? "Applied: " + parts.join(" · ") + ". Still to translate: " + act.map(c => c + " " + num(open(c))).join(" · ") + "." : "No string of this file is in the memory."), false, "tmMsg");
+  logEvent("TM applied", { note: file.name + " · " + num(units) + " units · " + (parts.join(" · ") || "no matches") });
+}
+function glossaryFor(c, texts){
+  const g = GLOS[c]; if (!g || !g.size) return [];
+  const hay = " " + texts.join(" \n ").toLowerCase() + " ", out = [];
+  for (const [src, tgt] of g) {
+    const s2 = src.toLowerCase();
+    let i = hay.indexOf(s2);
+    while (i >= 0) {
+      const a = hay[i - 1], b = hay[i + s2.length];
+      if (!/[a-zà-ÿ0-9]/.test(a) && !/[a-zà-ÿ0-9]/.test(b)) { out.push([src, tgt]); break; }
+      i = hay.indexOf(s2, i + 1);
+    }
+    if (out.length >= 60) break;
+  }
+  return out;
 }
 
 /* ---------- 1 load ---------- */
@@ -1149,6 +1249,7 @@ function drawSheet(){
     ["Special", num(info.placeholders) + " with % · " + num(info.shortcuts) + " with & · " + num(info.empty) + " empty"],
     ["Longest", pl(info.longest, "character")], ["Modified", when(f.modified)], ["Loaded", when(f.loaded) + (f.by ? " by " + f.by : "")]
   ];
+  if (S.tmInfo) rows.push(["Translation memory", S.tmInfo.file + " · " + (Object.entries(S.tmInfo.per).map(([c, r]) => c + " " + num(r.exact) + (r.near ? " (+" + num(r.near) + " similar)" : "")).join(" · ") || "no matches"), "Traduzioni applicate dal TMX prima della traduzione automatica: le corrispondenze esatte sono già confermate, quelle simili vanno controllate in Review."]);
   rows.push(["Never translated", ruleText(ruled) || "none", "Copiati identici in tutte le lingue: identificativi di codice (es. WODDlgAddFavorites), stringhe già in inglese, acronimi (IFC, BCF, IDS...) e unità di misura (kg, m, m2, m3...). Togli la spunta Keep in Review per tradurli."]);
   if (info.unparsed) rows.push(["Unread lines", num(info.unparsed) + " (kept exactly as they are)"]);
   const dl = el("dl", "spec");
@@ -1162,7 +1263,7 @@ function readFile(file){
     const d = LocCore.decode(new Uint8Array(fr.result));
     const p = LocCore.parse(d.text);
     if (!p.count) { msg("No strings found in " + file.name + ". Is it a Localizer text export (lines like 12:\"text\")?", true, "fileMsg"); logEvent("Error", { file: file.name, note: "No strings found: not a Localizer text export" }); return; }
-    S = Object.assign(S, { name:file.name, text:d.text, enc:d.enc, base:LocCore.baseName(file.name), tr:{}, locked:{}, rule:{}, conf:{}, edit:{}, runs:{}, exported:0,
+    S = Object.assign(S, { name:file.name, text:d.text, enc:d.enc, base:LocCore.baseName(file.name), tr:{}, locked:{}, rule:{}, conf:{}, edit:{}, tm:{}, tmInfo:null, runs:{}, exported:0,
       file:{ size:file.size, modified:file.lastModified || null, loaded:Date.now(), by: U ? U.name + " (" + U.team + ")" : "" } });
     save(); load(); msg("", false, "fileMsg");
     logEvent("Loaded", { n: info.strings, chars: info.chars, note: kb(file.size) + " · " + ENC[d.enc] + " · " + pl(info.words, "word") + (info.html ? " · " + info.html + " HTML" : "") + (info.duplicates ? " · " + info.duplicates + " duplicates" : "") + (ruleText(ruled) ? " · never translated: " + ruleText(ruled) : "") });
@@ -1187,6 +1288,7 @@ function drawLangs(){
 
 function engineUI(){
   const claude = $("engine").value === "claude";
+  if (claude && !S.ctx) { S.ctx = LocCore.ACCA_CONTEXT; $("ctx").value = S.ctx; save(); }
   $("apiKey").hidden = !claude || inClaude;
   $("engNote").textContent = claude
     ? (inClaude ? "Claude, with your own Claude sign-in (asked the first time)." : "Claude, billed to your own Anthropic account.")
@@ -1310,7 +1412,7 @@ async function run(){
   }
   const jobs = [];
   langs.forEach(l => {
-    const todo = items.filter(it => !S.locked[it.k] && it.text.trim() && !(onlyEmpty && T(l.c)[it.k]));
+    const todo = items.filter(it => !S.locked[it.k] && it.text.trim() && !(onlyEmpty && T(l.c)[it.k]) && !M("tm", l.c)[it.k]);
     for (let i = 0; i < todo.length; i += size) jobs.push({ l, part: todo.slice(i, i + size) });
   });
   const kept = items.filter(it => S.locked[it.k] && it.text.trim()).length, open = items.filter(it => !S.locked[it.k] && it.text.trim()).length;
@@ -1339,7 +1441,7 @@ async function run(){
     setStage(si, (si - 1 + 0.5) / (STAGES.length - 1));
     const s0 = performance.now();
     try {
-      const res = await callModel({ lang:c, langName:j.l.n, context:S.ctx, keep:S.keep, items:j.part.map(it => ({ k:it.k, text:it.text })) }, j.l, rec);
+      const res = await callModel({ lang:c, langName:j.l.n, context:S.ctx || LocCore.ACCA_CONTEXT, keep:S.keep, glossary: eng === "claude" ? glossaryFor(c, j.part.map(it => it.text)) : [], items:j.part.map(it => ({ k:it.k, text:it.text })) }, j.l, rec);
       j.part.forEach(it => { const v = res && res[it.k]; if (typeof v === "string" && v) { setMachine(c, it.k, v); rec.n++; rec.chars += it.text.length; (ranKeys[c] = ranKeys[c] || []).push(it.k); feedPush(c, it.text, v); } });
     } catch (e) {
       if (abort.signal.aborted) break;
@@ -1461,6 +1563,8 @@ function status(box, it, ta){
   let sp;
   if (S.locked[it.k]) sp = el("span", S.rule && S.rule[it.k] ? "rule" : "none", S.rule && S.rule[it.k] ? "Never translated · " + S.rule[it.k] : "Kept in native language");
   else if (!t) sp = el("span", "none", it.text.trim() ? "Not translated" : "Empty in source");
+  else if (conf && M("tm", c)[it.k] === 1) sp = el("span", "tm", "✓ From translation memory");
+  else if (M("tm", c)[it.k] === 2 && !edited) sp = el("span", "bad", "Similar match in memory · check" + (p.length ? ": " + p.join(", ") : ""));
   else if (conf) sp = el("span", "conf", "✓ Confirmed");
   else if (edited) sp = el("span", p.length ? "bad" : "ok", "Edited" + (p.length ? " · check: " + p.join(", ") : ""));
   else if (p.length) sp = el("span", "bad", "Check: " + p.join(", "));
@@ -1468,7 +1572,7 @@ function status(box, it, ta){
   box.append(sp);
   const verify = needsVerify(c, it);
   if (ta) ta.className = t && !S.locked[it.k] ? (verify ? "warn" : "ok") : "";
-  if (t && !S.locked[it.k] && !conf && (edited || p.length)) {
+  if (t && !S.locked[it.k] && !conf && (edited || p.length || M("tm", c)[it.k] === 2)) {
     const b = el("button", "btn", edited ? "Confirm translation" : "Confirm as is"); b.type = "button";
     b.dataset.tip = edited ? "Conferma la traduzione modificata." : "Conferma la traduzione così com'è, nonostante l'avviso.";
     b.onclick = () => {
@@ -1499,6 +1603,7 @@ function drawGrid(){
     if (flt === "issue" && !needsVerify(S.cur, it)) return false;
     if (flt === "conf" && !M("conf", S.cur)[it.k]) return false;
     if (flt === "rule" && !(S.locked[it.k] && S.rule && S.rule[it.k])) return false;
+    if (flt === "tm" && !M("tm", S.cur)[it.k]) return false;
     if (q && !(it.id.toLowerCase() === q || it.text.toLowerCase().includes(q) || t.toLowerCase().includes(q))) return false;
     return true;
   });
@@ -1533,7 +1638,7 @@ function row(it, g){
     const ta = el("textarea"); ta.rows = 1; ta.value = t; ta.disabled = !!S.locked[it.k]; ta.setAttribute("aria-label", "Translation of ID " + it.id);
     const st = el("div", "st");
     let before = t;
-    ta.oninput = () => { const c = S.cur; if (ta.value) T(c)[it.k] = ta.value; else delete T(c)[it.k]; M("edit", c)[it.k] = 1; delete M("conf", c)[it.k]; fit(ta); status(st, it, ta); save(); };
+    ta.oninput = () => { const c = S.cur; if (ta.value) T(c)[it.k] = ta.value; else delete T(c)[it.k]; M("edit", c)[it.k] = 1; delete M("tm", c)[it.k]; delete M("conf", c)[it.k]; fit(ta); status(st, it, ta); save(); };
     ta.onchange = () => { if (ta.value !== before) { logEvent("Edited", { lang: S.cur, out: outName(S.cur), n: 1, note: "ID " + it.id + (it.n > 1 ? " item " + (it.vi + 1) : "") }); before = ta.value; } refreshNoGrid(); };
     ta.onkeydown = e => { if (e.key === "Enter" && !/[\r\n]/.test(it.text)) e.preventDefault(); };
     const lk = el("label", "lock"); lk.dataset.tip = "Mantieni il testo nella lingua nativa per questa riga.";
@@ -1572,6 +1677,7 @@ function report(){
     "  Duplicates:   " + num(info.duplicates), "  Empty:        " + num(info.empty),
     "  Sections:     " + (Object.entries(info.sections).map(([k, v]) => k + " " + v).join(", ") || "—"), "");
   if (S.keep) L.push("NEVER TRANSLATE", "  " + S.keep, "");
+  if (S.tmInfo) L.push("TRANSLATION MEMORY", "  " + S.tmInfo.file + " (" + num(S.tmInfo.units) + " units)", "  " + Object.entries(S.tmInfo.per).map(([c, r]) => c + ": " + num(r.exact) + " exact (confirmed), " + num(r.near) + " similar (to check)").join("\n  "), "");
   if (ruleText(ruled)) L.push("KEPT AS IN THE NATIVE FILE (rules)", "  " + ruleText(ruled), "  Acronyms kept: " + LocCore.ACRONYMS.join(", "), "  Units of measurement are never translated; other acronyms are sent to manual review.", "");
   L.push("LANGUAGES");
   active().forEach(l => {
@@ -1677,7 +1783,8 @@ $("reset").onclick = () => {
   const had = S.name;
   if (abort) abort.abort();
   const tl = teamLang();
-  S = Object.assign(S, { name:"", text:"", enc:"ansi", base:"", outEnc:"same", tr:{}, locked:{}, rule:{}, conf:{}, edit:{}, ctx:"", keep:"", fillIt:true, file:null, runs:{}, exported:0 });
+  S = Object.assign(S, { name:"", text:"", enc:"ansi", base:"", outEnc:"same", tr:{}, locked:{}, rule:{}, conf:{}, edit:{}, tm:{}, tmInfo:null, ctx:"", keep:"", fillIt:true, file:null, runs:{}, exported:0 });
+  msg("", false, "tmMsg");
   if (tl && S.langs.some(x => x.c === tl)) { S.langs.forEach(x => x.on = x.c === tl); S.cur = tl; }
   save();
   ["find","mPaste","newCode","newName"].forEach(id => $(id).value = "");

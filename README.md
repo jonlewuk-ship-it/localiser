@@ -93,3 +93,16 @@ A 7-second canvas intro: a BIM building drawn line by line, a turning GIS globe,
 - Google requests run up to 4 at a time, with automatic retries on network errors and "too many requests".
 - Work is saved in the browser with a short delay; files larger than the ~5 MB localStorage limit are saved in IndexedDB, so nothing is lost on reload.
 - Measured on 15,000 strings: load 0.6 s, review opens in 0.1 s, 5 languages translated in about 2 min 40 s.
+
+## Translation memory (TMX)
+- After loading the native .txt, click **Translation memory (.tmx)** and pick the team's TMX (any size: it is read in chunks).
+- The TMX is read **only in your browser**: nothing is uploaded or stored. Only the translations this file needs are kept.
+- Exact matches are applied and **confirmed**; similar matches (spacing, & shortcut, letter case) are applied and sent to **review**.
+- Only the strings still missing go to Google or Claude. TM rows are never re-sent, even with "Only empty rows" off.
+- Language codes: it → native, en → EN, pt-BR → PTB, pt/pt-PT → PT, es → ES, de → DE, fr → FR (others by their first two letters).
+- Measured: 210,000 units (45 MB) read and applied in about 2 seconds.
+
+## Claude engine: ACCA context
+- Selecting Claude fills "About the program" with the ACCA AECO/BIM context (BIM authoring, structural design, MEP, quantity take-off and cost estimating, site safety, GIS, usBIM). It stays editable.
+- Short terms from the TMX (up to 3 words) found in each batch are sent to Claude as approved terminology.
+- Google Translate (free) cannot use a context: for Google the TMX does the job.

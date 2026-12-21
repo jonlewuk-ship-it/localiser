@@ -128,6 +128,56 @@
   function visible(s) { return s.replace(TAG, " ").replace(ENT, "\u0001"); }
 
 
+
+  // --- Translation memory (TMX), read in the browser in chunks: nothing is uploaded or stored ---
+  function xmlUnescape(t) {
+    return t.replace(/&(lt|gt|quot|apos|amp|#\d+|#x[0-9a-f]+);/gi, function (m, e) {
+      var l = e.toLowerCase();
+      if (l === "lt") return "<"; if (l === "gt") return ">"; if (l === "quot") return '"'; if (l === "apos") return "'"; if (l === "amp") return "&";
+      return String.fromCodePoint(l[1] === "x" ? parseInt(l.slice(2), 16) : parseInt(l.slice(1), 10));
+    });
+  }
+  // a <seg>: inline codes (bpt, ept, ph, it, ut) hold the native markup, escaped: keep it, drop the TMX wrappers
+  function tmxSeg(x) {
+    var t = x.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, function (m, c) { return c.replace(/&/g, "&amp;").replace(/</g, "&lt;"); });
+    t = t.replace(/<(bpt|ept|ph|it|ut)\b[^>]*\/>/gi, "");
+    for (var i = 0; i < 3; i++) t = t.replace(/<(bpt|ept|ph|it|ut|hi|sub)\b[^>]*>([\s\S]*?)<\/\1>/gi, "$2");
+    t = t.replace(/<[^>]+>/g, "");
+    return xmlUnescape(t);
+  }
+  // language code in a TMX to the code used in Localizer files
+  function tmLang(code) {
+    var c = String(code || "").toLowerCase().replace("_", "-");
+    if (/^pt-br/.test(c)) return "PTB";
+    if (/^pt/.test(c)) return "PT";
+    return c.split("-")[0].toUpperCase();
+  }
+  // Streaming reader: push text chunks, get back translation units {LANG: text}
+  function TmxReader() { this.buf = ""; }
+  TmxReader.prototype.push = function (chunk, last) {
+    this.buf += chunk;
+    var out = [], from = 0, end;
+    while ((end = this.buf.indexOf("</tu>", from)) >= 0) {
+      var start = this.buf.lastIndexOf("<tu", end);
+      while (start >= 0 && !/^<tu[\s>]/.test(this.buf.substr(start, 4))) start = this.buf.lastIndexOf("<tu", start - 1);
+      if (start >= from) {
+        var block = this.buf.slice(start, end), tu = {}, m, re = /<tuv\b([^>]*)>([\s\S]*?)<\/tuv>/gi, n = 0;
+        while ((m = re.exec(block))) {
+          var lang = (m[1].match(/(?:xml:)?lang\s*=\s*["']([^"']+)["']/i) || [])[1], seg = m[2].match(/<seg\b[^>]*>([\s\S]*?)<\/seg>/i);
+          if (lang && seg) { tu[tmLang(lang)] = tmxSeg(seg[1]); n++; }
+        }
+        if (n > 1) out.push(tu);
+      }
+      from = end + 5;
+    }
+    this.buf = last ? "" : this.buf.slice(from);
+    return out;
+  };
+  // looser key, for "similar" matches that a person must check (spacing, & shortcut, letter case)
+  function tmNorm(t) { return String(t).replace(/&(?![&#a-z0-9]+;)/gi, "").replace(/\s+/g, " ").trim().toLowerCase(); }
+
+  // Context Claude gets for ACCA software when the user has not written one
+  var ACCA_CONTEXT = "ACCA software S.p.A. (Italy): desktop and cloud programs for the AECO sector. BIM authoring and IFC/openBIM workflows; structural design and analysis (FEM, reinforced concrete, steel, timber and masonry, seismic checks to the Italian NTC and the Eurocodes); MEP, HVAC and plumbing systems; energy performance; quantity take-off, bills of quantities and cost estimating (computo metrico, price lists); construction site safety and planning (4D/5D); topography, GIS and digital twins; the usBIM common data environment. Users are architects, structural and MEP engineers, surveyors, cost estimators and contractors. Use the established technical terminology of the construction industry in the target country and always the same term for the same concept.";
   // --- Localisation rules: what is never translated ---
   // Acronyms always kept as written. Any other ACRONYM in a string is protected too, but the row goes to manual review.
   var ACRONYMS = ["IFC","BCF","IDS","bSDD","MVD","COBie","BIM","GIS","AECO","AEC","CDE","MEP","HVAC","CAD","DXF","DWG","DWF","PDF","XML","JSON","CSV","XLS","XLSX","URL","API","HTML","ACCA","2D","3D","4D","5D","6D","7D","LOD","LOI","OpenBIM","usBIM","GPS","UTM","WGS84","EPSG","NTC","UNI","EN","ISO","DIN","CEI","CEN","ASTM","ANSI","SVN","GUID","RGB","QR"];
@@ -295,7 +345,8 @@
     return [
       "You translate the user interface strings of a Windows desktop program (Delphi, Korzh Localizer).",
       "Source language: Italian. Target language: " + job.langName + " (" + job.lang + ").",
-      job.context ? "About the program and its users: " + job.context : "",
+      "About the program and its users: " + (job.context || ACCA_CONTEXT),
+      job.glossary && job.glossary.length ? "Approved terminology from the team's translation memory (Italian = " + job.langName + "), use it whenever these terms appear:\n" + job.glossary.map(function (g) { return "- " + g[0] + " = " + g[1]; }).join("\n") : "",
       job.keep ? "Never translate these terms, copy them exactly: " + job.keep : "",
       "Rules:",
       "- Translate the meaning for a software UI: short, natural, the usual wording of " + job.langName + " software (menus, buttons, messages).",
@@ -530,6 +581,6 @@
     var m = Math.floor(s / 60); return m + " min " + Math.round(s - m * 60) + " s";
   }
 
-  var api = { analyze: analyze, fmtMs: fmtMs, verifyStructure: verifyStructure, buildPlan: buildPlan, googleTranslateAll: googleTranslateAll, autofix: autofix, protect: protect, restore: restore, googleTranslate: googleTranslate, buildPrompt: buildPrompt, rule: rule, fixQuotes: fixQuotes, quoteCount: quoteCount, unknownAcronyms: unknownAcronyms, isEnglish: isEnglish, ACRONYMS: ACRONYMS, parseReply: parseReply, decode: decode, encode: encode, parse: parse, serialize: serialize, check: check, baseName: baseName, zip: zip, quote: quote };
+  var api = { analyze: analyze, fmtMs: fmtMs, verifyStructure: verifyStructure, buildPlan: buildPlan, googleTranslateAll: googleTranslateAll, autofix: autofix, protect: protect, restore: restore, googleTranslate: googleTranslate, buildPrompt: buildPrompt, TmxReader: TmxReader, tmLang: tmLang, tmNorm: tmNorm, tmxSeg: tmxSeg, ACCA_CONTEXT: ACCA_CONTEXT, rule: rule, fixQuotes: fixQuotes, quoteCount: quoteCount, unknownAcronyms: unknownAcronyms, isEnglish: isEnglish, ACRONYMS: ACRONYMS, parseReply: parseReply, decode: decode, encode: encode, parse: parse, serialize: serialize, check: check, baseName: baseName, zip: zip, quote: quote };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.LocCore = api;
 })(typeof self !== "undefined" ? self : this);
