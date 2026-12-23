@@ -1352,6 +1352,17 @@ try { DICT = JSON.parse(localStorage.getItem("locx_dict") || "null") || {}; } ca
 try { DICTHIST = JSON.parse(localStorage.getItem("locx_dicthist") || "[]"); } catch (e) { DICTHIST = []; }
 try { DICTCHECK = localStorage.getItem("locx_dictcheck") !== "0"; } catch (e) {}
 if (!DICT.EN) { DICT.EN = {}; LocCore.AEC_STARTER.forEach(([a, b]) => DICT.EN[a] = b); }
+// starter terms added later reach dictionaries already saved in this browser (unless someone removed them on purpose)
+(() => {
+  const ADDED = [[2, [["porta", "door"], ["porta importata", "imported door"]]]];
+  let v = 1; try { v = +(localStorage.getItem("locx_dictseed") || 1); } catch (e) {}
+  let changed = false;
+  ADDED.forEach(([ver, terms]) => { if (v >= ver) return; terms.forEach(([a, b]) => {
+    const removed = DICTHIST.some(h => h.lang === "EN" && h.op === "r" && h.it === a);
+    if (!(a in DICT.EN) && !removed) { DICT.EN[a] = b; DICTHIST.unshift({ t: Date.now(), lang: "EN", op: "a", it: a, old: "", now: b, user: "ACCA starter", team: "" }); changed = true; }
+  }); v = ver; });
+  try { localStorage.setItem("locx_dictseed", String(v)); if (changed) { localStorage.setItem("locx_dict", JSON.stringify(DICT)); localStorage.setItem("locx_dicthist", JSON.stringify(DICTHIST.slice(0, 3000))); } } catch (e) {}
+})();
 const dictOf = c => DICT[c] || (DICT[c] = {});
 const DM = {};
 function dictCheck(c){ if (!DICTCHECK) return null; const d = DM[c]; if (d && d.v === DICTV) return d.f; const f = LocCore.dictMatcher(dictOf(c)); DM[c] = { v: DICTV, f }; return f; }

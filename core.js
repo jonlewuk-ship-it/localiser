@@ -244,7 +244,7 @@
   // --- AEC-BIM dictionary: editable text, one entry per line "italian = target", # for comments ---
   var AEC_STARTER = [
     ["parete", "wall"], ["muro", "wall"], ["solaio", "floor slab"], ["trave", "beam"], ["pilastro", "column"], ["fondazione", "foundation"],
-    ["plinto", "pad footing"], ["platea", "raft foundation"], ["copertura", "roof"], ["rampa", "ramp"], ["finestra", "window"],
+    ["plinto", "pad footing"], ["platea", "raft foundation"], ["copertura", "roof"], ["rampa", "ramp"], ["finestra", "window"], ["porta", "door"], ["porta importata", "imported door"],
     ["armatura", "reinforcement"], ["calcestruzzo", "concrete"], ["cemento armato", "reinforced concrete"],
     ["acciaio", "steel"], ["legno", "timber"], ["muratura", "masonry"], ["carico", "load"], ["carichi", "loads"], ["sollecitazione", "internal force"],
     ["verifica sismica", "seismic check"], ["analisi sismica", "seismic analysis"], ["spettro di risposta", "response spectrum"], ["nodo", "node"],
