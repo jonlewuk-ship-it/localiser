@@ -95,6 +95,7 @@ A 7-second canvas intro: a BIM building drawn line by line, a turning GIS globe,
 - Measured on 15,000 strings: load 0.6 s, review opens in 0.1 s, 5 languages translated in about 2 min 40 s.
 
 ## Safe loading
+- "OK" in any form (OK, &OK, O&K, Ok) is never translated nor checked; strings already in English stay in English in every language without verification.
 - Only Localizer native text exports are loaded. A line is a string only when its ID is one token (a number or Form.Component.Property): anything else is kept byte for byte.
 - XML files are refused with a clear message (e.g. a usBIM i18n export with `<ROW Value_IT="…" Value_EN="…">`), so they can't be damaged on export.
 - Review: the ID column adapts to the file's IDs (full ID on hover) and can be hidden with **IDs**; search by ID still works.
@@ -119,9 +120,14 @@ A 7-second canvas intro: a BIM building drawn line by line, a turning GIS globe,
 - Short terms from the TMX (up to 3 words) found in each batch are sent to Claude as approved terminology.
 - Google Translate (free) cannot use a context: for Google the TMX does the job.
 
+## Vitruvius, the ACCA translation agent
+Named after Marcus Vitruvius Pollio: architect, engineer and technical consultant to Augustus, author of *De architectura*, the oldest surviving treatise on building. Like ACCA's products, the name ends in "-us".
+
 ## AI agent interface (HUD)
 - Jarvis-style HUD: corner-framed modules, grid and scanlines, agent status in the header ("Agent online" / "Agent processing").
 - During a translation the agent console shows the work: parts of the **source UI** (menus, labels, buttons built from the file's own strings) are extracted, sent into the **AEC-BIM core** (dictionary lookup, memory, engine, checks for tags, quotes and units) and **re-inserted** translated into the target UI. A terminal line logs EXTRACT · LOOKUP · TRANSLATE · REINSERT.
+- 3D stage: the source and target windows float tilted in space and follow the mouse, extracted parts lift out towards the viewer, fly in 3D through Vitruvius' gyroscope core (rings on three axes around the Vitruvian circle and square) and flip back into the translated window. Reduced-motion settings turn the motion off.
+- Live term feed: every translated string with time, language, ID, Italian source, translation, method (Google, Claude, Dictionary, Memory), checks and the AEC-BIM terms found; counters per method; the latest rows stay listed after the run (hover for the full text).
 
 ## AEC-BIM dictionary (editor)
 - **Dictionary** in the header opens an editor window: one entry per line, `italiano = traduzione` (also tab or `->`), `#` for notes, a tab per language, line numbers, and a live preview with + new, ~ changed, − removed, lines to fix and how many strings of the file use the terms.

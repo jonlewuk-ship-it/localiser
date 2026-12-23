@@ -90,7 +90,7 @@ code,.mono{font-family:"JetBrains Mono",ui-monospace,Consolas,monospace;font-siz
 @media(max-width:760px){.brand small,.who small{display:none}.seg button{padding:7px 11px}}
 @media(max-width:520px){.brand b{font-size:15px}.who b{display:none}.who{padding:4px}}
 
-.railbar{position:sticky;top:var(--barH,66px);z-index:25;padding-block:10px;pointer-events:none}
+.railbar{position:sticky;top:var(--barH,66px);z-index:25;padding-block:10px 18px;pointer-events:none;background:linear-gradient(180deg,color-mix(in srgb,var(--bg) 94%,transparent) 0,color-mix(in srgb,var(--bg) 86%,transparent) 62%,transparent);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
 .rail{pointer-events:auto;display:flex;gap:4px;list-style:none;margin:0 auto;padding:4px;width:max-content;max-width:100%;border:1px solid var(--edge);border-radius:999px;background:var(--panel2);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);animation:railglow 3.2s ease-in-out infinite}
 @keyframes railglow{0%,100%{box-shadow:0 0 14px -6px var(--glow)}50%{box-shadow:0 0 26px -4px var(--glow)}}
 .rail button{display:flex;align-items:center;gap:8px;padding:6px 14px 6px 6px;min-height:40px;border-radius:999px;border:0;background:transparent;color:var(--mute);font-size:14px;cursor:pointer;white-space:nowrap}
@@ -167,7 +167,42 @@ code,.mono{font-family:"JetBrains Mono",ui-monospace,Consolas,monospace;font-siz
 .mission.live .ui.src .beam{animation:beam 2.2s linear infinite}
 @keyframes beam{to{top:100%}}
 .core{display:grid;justify-items:center;align-content:start;gap:8px;position:relative}
-.core svg{width:150px;height:150px;overflow:visible}
+/* 3D stage */
+.mission{perspective:1600px}
+.agent{transform-style:preserve-3d;transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .5s cubic-bezier(.2,.7,.2,1)}
+.ui{transform-style:preserve-3d;box-shadow:0 30px 60px -30px rgb(0 0 0/.9),0 0 0 1px rgb(62 224 255/.08),0 0 40px -12px rgb(62 224 255/.35)}
+.ui.src{transform-origin:100% 50%;animation:floatL 7s ease-in-out infinite}
+.ui.tgt{transform-origin:0 50%;animation:floatR 7s ease-in-out infinite}
+@keyframes floatL{0%,100%{transform:rotateY(20deg) rotateX(4deg) translateZ(-10px)}50%{transform:rotateY(14deg) rotateX(-3deg) translateZ(14px) translateY(-6px)}}
+@keyframes floatR{0%,100%{transform:rotateY(-20deg) rotateX(4deg) translateZ(-10px)}50%{transform:rotateY(-14deg) rotateX(-3deg) translateZ(14px) translateY(-6px)}}
+.el{transform-style:preserve-3d;transition:transform .35s cubic-bezier(.2,.8,.2,1),border-color .3s,box-shadow .3s,background .3s,color .3s}
+.el.scan{transform:translateZ(46px) scale(1.08) rotateX(-8deg)}
+.el.ins{animation:flipIn .7s cubic-bezier(.2,.8,.2,1) both}
+@keyframes flipIn{0%{transform:translateZ(80px) rotateX(-110deg);opacity:0}60%{transform:translateZ(40px) rotateX(12deg);opacity:1}100%{transform:translateZ(0) rotateX(0)}}
+.gyro{position:relative;width:150px;height:150px;transform-style:preserve-3d;animation:gyro 18s linear infinite}
+.mission.live .gyro{animation-duration:6s}
+.gyro .g{position:absolute;inset:0;border-radius:50%;border:2px solid rgb(62 224 255/.55);box-shadow:0 0 14px rgb(62 224 255/.35),inset 0 0 14px rgb(62 224 255/.2)}
+.gyro .g1{animation:g1 7s linear infinite}
+.gyro .g2{inset:10px;border-style:dashed;border-color:rgb(255 221 0/.7);box-shadow:0 0 12px rgb(255 221 0/.35);animation:g2 5s linear infinite}
+.gyro .g3{inset:20px;border-width:6px;border-color:rgb(62 224 255/.28) transparent;animation:g3 4s linear infinite}
+.gyro .g4{inset:-8px;border-width:1px;border-color:rgb(62 224 255/.25);animation:g4 11s linear infinite}
+.mission.live .gyro .g1{animation-duration:2.4s}.mission.live .gyro .g2{animation-duration:1.8s}.mission.live .gyro .g3{animation-duration:1.4s}
+@keyframes gyro{to{transform:rotateY(360deg)}}
+@keyframes g1{from{transform:rotateX(72deg) rotateZ(0)}to{transform:rotateX(72deg) rotateZ(360deg)}}
+@keyframes g2{from{transform:rotateY(68deg) rotateZ(0)}to{transform:rotateY(68deg) rotateZ(-360deg)}}
+@keyframes g3{from{transform:rotateX(35deg) rotateY(40deg) rotateZ(0)}to{transform:rotateX(35deg) rotateY(40deg) rotateZ(360deg)}}
+@keyframes g4{from{transform:rotateZ(0)}to{transform:rotateZ(360deg)}}
+.vit{position:absolute;inset:0;width:150px;height:150px;animation:gyro 18s linear infinite reverse;overflow:visible}
+.mission.live .vit{animation-duration:6s}
+.vit rect,.vit circle{fill:none;stroke:rgb(62 224 255/.45);stroke-width:1.2}
+.vit .hex{fill:rgb(62 224 255/.1);stroke:#3ee0ff;stroke-width:1.5}
+.vit .tri{fill:#ffdd00;stroke:#081018;stroke-width:3;stroke-linejoin:round;transform-origin:75px 75px;transition:transform .2s}
+.core.eat .vit .tri{transform:scale(1.25)}.core.eat .gyro{filter:drop-shadow(0 0 24px rgb(62 224 255/.95))}
+.mission.live .gyro{filter:drop-shadow(0 0 16px rgb(62 224 255/.55))}
+@media(max-width:900px){.gyro,.vit{width:110px;height:110px}}
+@media(max-width:640px){.gyro,.vit{width:96px;height:96px}.ui.src,.ui.tgt{animation:none}.agent{transform:none}}
+@media(prefers-reduced-motion:reduce){.ui.src,.ui.tgt,.gyro,.gyro .g,.vit{animation:none!important}.el.ins{animation:none}.agent{transform:none}}
+.core>svg{width:150px;height:150px;overflow:visible}
 .core .ring{fill:none;transform-origin:75px 75px}
 .core .r1{stroke:rgb(62 224 255/.55);stroke-width:2;stroke-dasharray:4 7}
 .core .r2{stroke:rgb(62 224 255/.3);stroke-width:8;stroke-dasharray:60 28}
@@ -175,9 +210,9 @@ code,.mono{font-family:"JetBrains Mono",ui-monospace,Consolas,monospace;font-siz
 .core .r4{stroke:rgb(62 224 255/.18);stroke-width:1}
 .core .hex{fill:rgb(62 224 255/.08);stroke:#3ee0ff;stroke-width:1.5}
 .core .tri{fill:#ffdd00;stroke:#081018;stroke-width:3;stroke-linejoin:round;transform-origin:75px 75px;transition:transform .2s}
-.core.eat .tri{transform:scale(1.2)}.core.eat svg{filter:drop-shadow(0 0 22px rgb(62 224 255/.9))}
+
 .mission.live .core .r1{animation:spin 6s linear infinite}.mission.live .core .r2{animation:spin 3.2s linear infinite reverse}.mission.live .core .r3{animation:spin 9s linear infinite}
-.mission.live .core svg{filter:drop-shadow(0 0 14px rgb(62 224 255/.5))}
+
 .core .lbl{font:700 10.5px Orbitron,sans-serif;letter-spacing:.18em;color:#3ee0ff;text-align:center}
 .lk{width:100%;border:1px solid rgb(62 224 255/.25);border-radius:8px;padding:7px 9px;background:rgb(6 14 24/.8);font:11px/1.45 "JetBrains Mono",monospace;color:#9fb3c6;min-height:64px}
 .lk b{display:block;color:#3ee0ff;font-weight:600;font-size:10px;letter-spacing:.14em;margin-bottom:2px}
@@ -188,8 +223,8 @@ code,.mono{font-family:"JetBrains Mono",ui-monospace,Consolas,monospace;font-siz
 .fly{position:fixed;z-index:60;pointer-events:none;font:600 12px Inter,sans-serif;padding:4px 9px;border-radius:6px;white-space:nowrap;max-width:240px;overflow:hidden;text-overflow:ellipsis}
 .fly.a{color:#e6fbff;background:rgb(62 224 255/.18);border:1px solid #3ee0ff;box-shadow:0 0 14px rgb(62 224 255/.6)}
 .fly.b{color:#eafff4;background:rgb(52 213 138/.18);border:1px solid #34d58a;box-shadow:0 0 14px rgb(52 213 138/.6)}
-@media(max-width:900px){.agent{grid-template-columns:minmax(0,1fr) 150px minmax(0,1fr)}.core svg{width:110px;height:110px}}
-@media(max-width:640px){.agent{grid-template-columns:1fr}.core{order:-1;grid-template-columns:110px 1fr;align-items:center;justify-items:stretch}.core svg{width:96px;height:96px}.core .lbl{grid-column:1/-1}.ui.tgt{display:none}}
+@media(max-width:900px){.agent{grid-template-columns:minmax(0,1fr) 150px minmax(0,1fr)}}
+@media(max-width:640px){.agent{grid-template-columns:1fr}.core{order:-1;grid-template-columns:110px 1fr;align-items:center;justify-items:stretch}.core .lbl{grid-column:1/-1}.ui.tgt{display:none}}
 @media(prefers-reduced-motion:reduce){.mission.live .core .ring,.mission.live .ui.src .beam{animation:none}}
 .view.on .card,.view.on .stagger{animation:rise .7s cubic-bezier(.16,.84,.24,1) both;animation-delay:calc(var(--i,0) * 80ms)}
 .view.leave{display:block;animation:leave .22s ease forwards}
@@ -485,22 +520,28 @@ tbody tr:hover{background:color-mix(in srgb,var(--acc) 6%,transparent)}
 @keyframes spin{to{transform:rotate(360deg)}}
 @media(max-width:620px){.xm{grid-template-columns:minmax(0,1fr) 64px minmax(0,1fr);height:104px}.xc svg{width:58px;height:58px}.xw{font-size:12px}.xl em{display:none}}
 @media(prefers-reduced-motion:reduce){.xw{animation-duration:.01s!important}}
-.feed{margin-top:8px;border-top:1px solid rgb(255 255 255/.1);padding-top:10px}
-.feedhead{display:flex;justify-content:space-between;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#8b94a3;margin-bottom:6px}
-.rec{display:inline-flex;align-items:center;gap:7px}
-.rec::before{content:"";width:7px;height:7px;border-radius:50%;background:#5b6270}
-.mission.live .rec::before{background:#ff3b30;box-shadow:0 0 8px #ff3b30;animation:blink 1s steps(2) infinite}
-@keyframes blink{50%{opacity:.2}}
-#feed{display:grid;gap:3px;min-height:132px;align-content:start}
-.fidle{color:#5b6270;font-size:13px;padding:6px 0}
-.frow{display:grid;grid-template-columns:44px minmax(0,1fr) 18px minmax(0,1fr);gap:10px;align-items:baseline;font-size:13px;line-height:1.5;animation:feedin .35s cubic-bezier(.16,.84,.24,1) both}
-.frow:nth-child(n+2){opacity:.72}.frow:nth-child(n+4){opacity:.45}.frow:nth-child(n+6){opacity:.25}
-.frow b{color:#ffdd00;font-weight:600}
-.frow s{text-decoration:none;color:#8b94a3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.frow u{text-decoration:none;color:#5b6270}
-.frow i{font-style:normal;color:#34d58a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-shadow:0 0 10px rgb(52 213 138/.35)}
-@keyframes feedin{from{opacity:0;transform:translateY(-8px);filter:blur(4px)}}
-@media(max-width:620px){.frow{grid-template-columns:34px minmax(0,1fr)}.frow s,.frow u{display:none}}
+.feed{margin-top:14px;border-top:1px solid rgb(62 224 255/.18);padding-top:12px}
+.feedhead{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;justify-content:space-between;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#8fa3b8;margin-bottom:8px}
+.fstat{display:flex;flex-wrap:wrap;gap:6px;letter-spacing:.04em;text-transform:none}
+.fstat span{border:1px solid rgb(62 224 255/.25);border-radius:999px;padding:2px 9px;color:#cfe9f5;font-size:12px}
+.fgrid{border:1px solid rgb(62 224 255/.2);border-radius:10px;overflow:hidden;background:rgb(2 8 14/.75)}
+.fhd,.frow{display:grid;grid-template-columns:62px 46px minmax(56px,.45fr) minmax(0,1.3fr) minmax(0,1.5fr) 84px minmax(96px,.6fr);gap:10px;align-items:baseline;padding:7px 12px}
+.fhd{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:#3ee0ff;background:rgb(62 224 255/.07);border-bottom:1px solid rgb(62 224 255/.15)}
+#feed{max-height:380px;min-height:160px;overflow:auto;overscroll-behavior:contain}
+.fidle{color:#6b7f93;font-size:14px;padding:14px 12px}
+.frow{font:14px/1.45 Inter,system-ui,sans-serif;border-bottom:1px solid rgb(255 255 255/.05);animation:feedin .35s cubic-bezier(.16,.84,.24,1) both;color:#d7e2ec}
+.frow:first-child{background:linear-gradient(90deg,rgb(62 224 255/.12),transparent 70%)}
+.frow .tm{font:12px "JetBrains Mono",monospace;color:#6b7f93}
+.frow b{color:#ffdd00;font:600 13px "JetBrains Mono",monospace}
+.frow .fid{font:12px "JetBrains Mono",monospace;color:#8fa3b8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.frow s{text-decoration:none;color:#b8c6d4;overflow-wrap:anywhere}
+.frow .to{color:#34d58a;text-shadow:0 0 10px rgb(52 213 138/.3);overflow-wrap:anywhere}
+.frow .to small{display:block;color:#ffdd00;font-size:11.5px;text-shadow:none;margin-top:2px}
+.frow .mt{font:600 10.5px "JetBrains Mono",monospace;letter-spacing:.08em;text-transform:uppercase;border-radius:999px;padding:3px 8px;text-align:center;border:1px solid}
+.mt.google{color:#7ab6ff;border-color:rgb(122 182 255/.45)}.mt.claude{color:#e8a87c;border-color:rgb(232 168 124/.5)}.mt.dict{color:#ffdd00;border-color:rgb(255 221 0/.5)}.mt.tm{color:#34d58a;border-color:rgb(52 213 138/.5)}.mt.manual{color:#c9d6e3;border-color:rgb(201 214 227/.4)}
+.frow .ck{font-size:12.5px;color:#34d58a}.frow .ck.w{color:#ffa057}
+@media(max-width:900px){.fhd,.frow{grid-template-columns:44px minmax(0,1fr) minmax(0,1.2fr) 74px}.fhd span:nth-child(1),.fhd span:nth-child(3),.fhd span:nth-child(7),.frow .tm,.frow .fid,.frow .ck{display:none}}
+@media(max-width:560px){.fhd{display:none}.frow{grid-template-columns:40px minmax(0,1fr);row-gap:2px}.frow s{grid-column:2}.frow .to{grid-column:2}.frow .mt{grid-column:2;justify-self:start}}
 @media(max-width:620px){.mstage span{font-size:9.5px;letter-spacing:.06em}.mstage:not(.edge) span{display:none}.mstage.now span{display:block}}
 .manual ol{margin:4px 0 10px;padding-left:22px;display:grid;gap:8px}
 .add{display:grid;grid-template-columns:110px minmax(0,1fr) auto;gap:8px;max-width:520px}
@@ -523,20 +564,25 @@ tbody tr:hover{background:color-mix(in srgb,var(--acc) 6%,transparent)}
       <div><em>Stage</em><b id="tG">Standby</b></div>
     </div>
     <div class="mtrack"><div class="mticks"></div><div class="mline"><i id="mFill"></i></div><div id="mStages"></div><span class="mdot" id="mDot"></span></div>
-    <div class="agent" id="agent" aria-hidden="true" data-tip="Agente AI: estrae i testi dall'interfaccia del software, li traduce con dizionario AEC-BIM, regole e memoria, li verifica e li reinserisce nell'interfaccia tradotta.">
+    <div class="agent" id="agent" aria-hidden="true">
       <div class="ui src"><div class="tb"><s></s><s></s><s></s>Source UI · IT<span id="agSrcN">0 parts</span></div><div class="mb" id="agMbS"></div><div class="bd" id="agBdS"></div><div class="bt" id="agBtS"></div><i class="beam"></i></div>
       <div class="core" id="agCore">
-        <svg viewBox="0 0 150 150"><circle class="ring r4" cx="75" cy="75" r="72"/><circle class="ring r1" cx="75" cy="75" r="66"/><circle class="ring r2" cx="75" cy="75" r="54"/><circle class="ring r3" cx="75" cy="75" r="44"/>
-          <path class="hex" d="M75 41l29 17v34l-29 17-29-17V58z"/><path class="tri" d="M75 55 L95 92 Q75 78 55 92 Z"/></svg>
-        <div class="lbl" id="agLbl">AEC-BIM CORE · IT → EN</div>
-        <div class="lk" id="agLk"><b>DICTIONARY LOOKUP</b>Standing by</div>
+        <div class="gyro" aria-hidden="true">
+          <i class="g g1"></i><i class="g g2"></i><i class="g g3"></i><i class="g g4"></i>
+          <svg class="vit" viewBox="0 0 150 150"><rect x="38" y="38" width="74" height="74"/><circle cx="75" cy="75" r="45"/><path class="hex" d="M75 47l24 14v28l-24 14-24-14V61z"/><path class="tri" d="M75 58 L92 90 Q75 78 58 90 Z"/></svg>
+        </div>
+        <div class="lbl" id="agLbl" data-tip="Vitruvius, l'agente di traduzione ACCA: prende nome da Marco Vitruvio Pollione, architetto, ingegnere e consulente di Augusto, autore del De architectura. Estrae i testi dall'interfaccia del software, li traduce con dizionario AEC-BIM, regole e memoria, li verifica e li reinserisce nell'interfaccia tradotta.">VITRUVIUS · IT → EN</div>
+        <div class="lk" id="agLk"><b>VITRUVIUS · DICTIONARY</b>Standing by</div>
       </div>
       <div class="ui tgt"><div class="tb"><s></s><s></s><s></s><span id="agTgtL" style="margin:0;color:inherit">Target UI · EN</span><span id="agTgtN">0 reinserted</span></div><div class="mb" id="agMbT"></div><div class="bd" id="agBdT"></div><div class="bt" id="agBtT"></div></div>
       <div class="term" id="agTerm"></div>
     </div>
-    <div class="feed" data-tip="Flusso in tempo reale dei termini tradotti: originale italiano e traduzione, che si decodifica lettera per lettera.">
-      <div class="feedhead"><span class="rec">Live term feed</span><span id="feedCount">IT → target</span></div>
-      <div id="feed"><div class="fidle">Waiting for launch</div></div>
+    <div class="feed" data-tip="Live Term Feed: ogni stringa tradotta con ora, lingua, ID, testo italiano, traduzione, metodo (Google, Claude, dizionario, memoria), controlli e termini del dizionario usati. Passa sopra una riga per il testo completo; scorri per la cronologia.">
+      <div class="feedhead"><span class="rec">Live term feed</span><span class="fstat" id="fStat"></span><span id="feedCount">IT → target</span></div>
+      <div class="fgrid">
+        <div class="fhd"><span>Time</span><span>Lang</span><span>ID</span><span>Italian (source)</span><span>Translation</span><span>Method</span><span>Checks</span></div>
+        <div id="feed"><div class="fidle">Waiting for launch · Vitruvius is ready</div></div>
+      </div>
     </div>
   </div>
   <div class="tw" style="margin-top:16px"><table id="runs"><thead><tr>
@@ -1315,20 +1361,21 @@ function dictHits(c, src){
   return out;
 }
 // whole strings that are a dictionary entry ("Trave" -> "Beam"), applied like an exact memory match
+let DICTAPPLIED = [];
 function applyDict(langs){
-  let n = 0;
+  let n = 0; DICTAPPLIED = [];
   langs.forEach(l => {
     const d = dictOf(l.c), low = {}; Object.keys(d).forEach(k => low[k.toLowerCase()] = d[k]);
     items.forEach(it => {
       if (S.locked[it.k] || T(l.c)[it.k]) return;
       const v = low[it.text.trim().toLowerCase()]; if (!v) return;
       const cap = /^\p{Lu}/u.test(it.text.trim()) ? v[0].toUpperCase() + v.slice(1) : v;
-      setMachine(l.c, it.k, it.text.replace(it.text.trim(), cap)); M("tm", l.c)[it.k] = 1; M("conf", l.c)[it.k] = 1; n++;
+      setMachine(l.c, it.k, it.text.replace(it.text.trim(), cap)); M("tm", l.c)[it.k] = 1; M("conf", l.c)[it.k] = 1; n++; DICTAPPLIED.push([l.c, it]);
     });
   });
   return n;
 }
-function hudIdle(){ const h = $("hud"), n = Object.values(DICT).reduce((a, d) => a + Object.keys(d).length, 0); h.classList.remove("busy"); $("hudT").textContent = "Agent online"; $("hudD").textContent = "· " + num(n) + " AEC-BIM terms"; h.dataset.tip = "Agente di traduzione AI pronto. Dizionario AEC-BIM: " + num(n) + " termini in tutte le lingue."; }
+function hudIdle(){ const h = $("hud"), n = Object.values(DICT).reduce((a, d) => a + Object.keys(d).length, 0); h.classList.remove("busy"); $("hudT").textContent = "Vitruvius online"; $("hudD").textContent = "· " + num(n) + " AEC-BIM terms"; h.dataset.tip = "Vitruvius, l'agente di traduzione ACCA (da Marco Vitruvio Pollione, architetto e consulente di Augusto, autore del De architectura), è pronto. Dizionario AEC-BIM: " + num(n) + " termini in tutte le lingue."; }
 
 
 /* ---------- dictionary editor window ---------- */
@@ -1592,6 +1639,8 @@ function glossaryFor(c, texts){
 function applyRules(){
   // Code identifiers, acronyms, units and English strings stay as in the native file, in every language.
   S.rule = S.rule || {}; const out = {};
+  // rules improved since this file was opened: look again at rows that no rule had caught
+  if (S.ruleV !== LocCore.RULEV) { for (const k in S.rule) if (!S.rule[k]) delete S.rule[k]; S.ruleV = LocCore.RULEV; }
   items.forEach(it => {
     if (it.k in S.rule) { if (S.rule[it.k]) out[S.rule[it.k]] = (out[S.rule[it.k]] || 0) + 1; return; }
     const r = LocCore.rule(it.text); S.rule[it.k] = r;
@@ -1599,8 +1648,9 @@ function applyRules(){
   });
   return out;
 }
-const RULE_ORDER = ["code identifier", "English in the source", "acronym", "unit of measurement"];
-const ruleText = o => RULE_ORDER.filter(r => o[r]).map(r => pl(o[r], r === "English in the source" ? "English string" : r)).join(" · ");
+const RULE_ORDER = ["code identifier", "English in the source", "universal (OK)", "acronym", "unit of measurement"];
+const RULE_LABEL = { "English in the source": ["English string"], "universal (OK)": ["OK button label", "OK button labels"] };
+const ruleText = o => RULE_ORDER.filter(r => o[r]).map(r => pl(o[r], ...(RULE_LABEL[r] || [r]))).join(" · ");
 function load(){
   for (const c in ISS) delete ISS[c];
   doc = LocCore.parse(S.text || "");
@@ -1712,7 +1762,7 @@ const AG = { slots: [], n: 0, ins: 0, lang: "EN" };
 const SAMPLE_FIELDS = ["0.30 m", "C25/30", "B450C", "3.50 m", "IFC 4", "25 kN/m2", "1:100", "S275", "120 cm"];
 function agentUI(lang){
   AG.lang = lang || AG.lang; AG.n = 0; AG.ins = 0;
-  const pool = items.map(it => plainText(it.text)).filter(t => t && t.length >= 3 && !/[{}%]/.test(t));
+  const pool = items.filter(it => !S.locked[it.k]).map(it => plainText(it.text).replace(/&(?!&)/g, "")).filter(t => t && t.length >= 3 && !/[{}%]/.test(t));
   const pick = (max, k) => { const c = pool.filter(t => t.length <= max); const out = []; for (let i = 0; i < k; i++) out.push(c.length ? c[(i * 7919 + 13) % c.length] : ["File", "Modifica", "Vista", "Strumenti", "Aiuto"][i % 5]); return out; };
   const menus = pick(12, 5), labels = pick(26, 4), buttons = pick(12, 3);
   const build = (side, ghost) => {
@@ -1725,11 +1775,16 @@ function agentUI(lang){
   };
   const S1 = build("S", false), S2 = build("T", true);
   AG.slots = S1.map((x, i) => ({ kind: x[0], src: x[1], tgt: S2[i][1] }));
-  $("agTgtL").textContent = "Target UI · " + AG.lang; $("agLbl").textContent = "AEC-BIM CORE · IT → " + AG.lang;
+  $("agTgtL").textContent = "Target UI · " + AG.lang; $("agLbl").textContent = "VITRUVIUS · IT → " + AG.lang;
   $("agSrcN").textContent = "0 parts"; $("agTgtN").textContent = "0 reinserted";
-  $("agLk").innerHTML = "<b>DICTIONARY LOOKUP</b>" + num(Object.keys(dictOf(AG.lang)).length) + " AEC-BIM terms loaded";
+  $("agLk").innerHTML = "<b>VITRUVIUS · DICTIONARY</b>" + num(Object.keys(dictOf(AG.lang)).length) + " AEC-BIM terms ready";
   $("agTerm").textContent = "";
 }
+(() => {
+  const st = $("agent"); if (!st || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  st.addEventListener("pointermove", e => { const r = st.getBoundingClientRect(); st.style.setProperty("--ry", ((e.clientX - r.left) / r.width - .5) * 14 + "deg"); st.style.setProperty("--rx", -((e.clientY - r.top) / r.height - .5) * 10 + "deg"); });
+  st.addEventListener("pointerleave", () => { st.style.setProperty("--ry", "0deg"); st.style.setProperty("--rx", "0deg"); });
+})();
 function termLog(op, text, cls){
   const t = $("agTerm"), d = el("div"); const o = el("span", "op" + (cls ? " " + cls : ""), op); d.append(o, text); t.append(d);
   while (t.children.length > 6) t.firstChild.remove();
@@ -1740,7 +1795,12 @@ function fly(from, to, text, cls, ms){
   if (!a.width || !b.width) return Promise.resolve();
   const f = el("span", "fly " + cls, short(text, 30)); document.body.append(f);
   const fx = a.left, fy = a.top, tx = b.left + b.width / 2 - 40, ty = b.top + b.height / 2 - 12;
-  const an = f.animate([{ transform: `translate(${fx}px,${fy}px) scale(1)`, opacity: 0 }, { opacity: 1, offset: .15 }, { transform: `translate(${tx}px,${ty}px) scale(.55)`, opacity: .2 }], { duration: ms, easing: "cubic-bezier(.5,0,.3,1)" });
+  const mx = (fx + tx) / 2, my = Math.min(fy, ty) - 60, dir = tx > fx ? 1 : -1;
+  const an = f.animate([
+    { transform: `perspective(700px) translate3d(${fx}px,${fy}px,0) rotateY(0) rotateX(0) scale(1)`, opacity: 0 },
+    { transform: `perspective(700px) translate3d(${fx + 10 * dir}px,${fy - 18}px,120px) rotateY(${-25 * dir}deg) rotateX(18deg) scale(1.15)`, opacity: 1, offset: .25 },
+    { transform: `perspective(700px) translate3d(${mx}px,${my}px,60px) rotateY(${35 * dir}deg) rotateX(-12deg) scale(.95)`, opacity: 1, offset: .6 },
+    { transform: `perspective(700px) translate3d(${tx}px,${ty}px,-160px) rotateY(${70 * dir}deg) scale(.45)`, opacity: .15 }], { duration: ms + 250, easing: "cubic-bezier(.45,0,.3,1)" });
   f.style.left = "0"; f.style.top = "0";
   return an.finished.then(() => f.remove(), () => f.remove());
 }
@@ -1749,12 +1809,12 @@ function machTick(){
   if (MACH.q.length > 8) MACH.q.splice(0, MACH.q.length - 8);
   const [c, src, tgt, how] = MACH.q.shift();
   if (!src || !tgt || !AG.slots.length) return;
-  if (c !== AG.lang) { AG.lang = c; $("agTgtL").textContent = "Target UI · " + c; $("agLbl").textContent = "AEC-BIM CORE · IT → " + c; }
+  if (c !== AG.lang) { AG.lang = c; $("agTgtL").textContent = "Target UI · " + c; $("agLbl").textContent = "VITRUVIUS · IT → " + c; termLog("VITRUVIUS", "now building the " + langName(c) + " interface", "d"); }
   const want = src.length <= 12 ? ["button", "menu"] : ["label"];
   const cands = AG.slots.filter(x => want.includes(x.kind) && !x.busy), slot = cands.length ? cands[MACH.row++ % cands.length] : null;
   if (!slot) return;
   slot.busy = true; AG.n++;
-  slot.src.textContent = short(src, 30); slot.src.classList.add("scan"); $("agSrcN").textContent = pl(AG.n, "part");
+  slot.src.textContent = short(src.replace(/&(?!&)/g, ""), 30); slot.src.classList.add("scan"); $("agSrcN").textContent = pl(AG.n, "part");
   const tag = slot.kind + "·" + (AG.slots.indexOf(slot) + 1);
   termLog("EXTRACT", tag + "  “" + short(src, 40) + "”");
   const core = $("agCore");
@@ -1762,35 +1822,52 @@ function machTick(){
     slot.src.classList.remove("scan");
     core.classList.add("eat"); setTimeout(() => core.classList.remove("eat"), 200);
     const hits = dictHits(c, src);
-    const lk = $("agLk"); lk.textContent = ""; lk.append(el("b", null, how === "tm" ? "TRANSLATION MEMORY" : "DICTIONARY LOOKUP"));
+    const lk = $("agLk"); lk.textContent = ""; lk.append(el("b", null, how === "tm" || how === "dict" ? "VITRUVIUS · MEMORY" : "VITRUVIUS · DICTIONARY"));
     if (hits.length) hits.slice(0, 2).forEach(([a, b]) => { const r = el("div"); r.append(a + " ", el("span", "t", "→ " + b)); lk.append(r); termLog("LOOKUP", a + " → " + b, "d"); });
     else { lk.append(el("div", null, how === "tm" ? "exact match reused" : "no AEC term · " + (ENGINE[$("engine").value] || "engine"))); termLog(how === "tm" ? "MEMORY" : "TRANSLATE", how === "tm" ? "exact match" : (ENGINE[$("engine").value] || "engine") + " · IT → " + c); }
     const okq = LocCore.quoteCount(src) === LocCore.quoteCount(tgt);
     lk.append(el("div", "x", "✓ tags · " + (okq ? "✓" : "!") + " quotes · ✓ units"));
     return fly(core, slot.tgt, tgt, "b", 650);
   }).then(() => {
-    slot.tgt.classList.remove("ghost"); slot.tgt.classList.add("ins"); decodeInto(slot.tgt, short(tgt, 30));
+    slot.tgt.classList.remove("ghost"); slot.tgt.classList.add("ins"); decodeInto(slot.tgt, short(tgt.replace(/&(?!&)/g, ""), 30));
     AG.ins++; $("agTgtN").textContent = num(AG.ins) + " reinserted";
     termLog("REINSERT", c + "-UI " + tag + "  “" + short(tgt, 40) + "”", "ok");
     setTimeout(() => { slot.tgt.classList.remove("ins"); slot.busy = false; }, 900);
   });
 }
-function feedPush(c, src, tgt, how){
+function feedPush(c, src, tgt, how, it){
+  FEED.n++; const mm = how || "google"; FEEDSTAT[mm] = (FEEDSTAT[mm] || 0) + 1;
+  if (!FEED.timer) drawFeedStat();
   MACH.q.push([c, plainText(src), plainText(tgt), how]);
   if (!MACH.timer) { machTick(); MACH.timer = setInterval(machTick, 420); }
-  FEED.q.push([c, plainText(src), plainText(tgt)]);
+  FEED.q.push([c, plainText(src), plainText(tgt), how, it]);
   if (!FEED.timer) FEED.timer = setInterval(feedTick, 120);
 }
+const FEEDSTAT = {};
+const METHOD = { google: "Google", claude: "Claude", manual: "By hand", dict: "Dictionary", tm: "Memory" };
 function feedTick(){
   if (!FEED.q.length) { clearInterval(FEED.timer); FEED.timer = 0; return; }
-  if (FEED.q.length > 36) FEED.q.splice(0, FEED.q.length - 36);
-  const [c, src, tgt] = FEED.q.shift(), box = $("feed");
+  if (FEED.q.length > 40) FEED.q.splice(0, FEED.q.length - 40);
+  const [c, src, tgt, how, it] = FEED.q.shift(), box = $("feed");
   if (box.firstChild && box.firstChild.className === "fidle") box.textContent = "";
-  const r = el("div", "frow"), out = el("i");
-  r.append(el("b", null, c), el("s", null, src), el("u", null, "\u2192"), out);
-  box.prepend(r); decodeInto(out, tgt);
-  while (box.children.length > 6) box.lastChild.remove();
-  FEED.n++; $("feedCount").textContent = num(FEED.n) + " terms";
+  const raw = it ? it.text : src, full = it ? (T(c)[it.k] || tgt) : tgt;
+  let p = LocCore.check(raw, full, S.keep); const dc = dictCheck(c); if (dc) p = p.concat(dc(raw, full));
+  const hits = dictHits(c, src);
+  const r = el("div", "frow"), out = el("span", "to"), m = how || "google";
+  r.title = "IT: " + raw + "\n" + c + ": " + full + (p.length ? "\nCheck: " + p.join(", ") : "");
+  r.append(el("span", "tm", new Date().toLocaleTimeString("en-GB")), el("b", null, c), el("span", "fid", it ? it.id + (it.n > 1 ? "·" + (it.vi + 1) : "") : "—"),
+    el("s", null, short(src, 140)), out, el("span", "mt " + m, METHOD[m] || m), el("span", "ck" + (p.length ? " w" : ""), p.length ? "! " + short(p[0], 30) + (p.length > 1 ? " +" + (p.length - 1) : "") : "✓ OK"));
+  const keepScroll = box.scrollTop > 4, h0 = box.scrollHeight;
+  box.prepend(r); decodeInto(out, short(tgt, 160));
+  if (hits.length) setTimeout(() => out.append(el("small", null, "AEC-BIM: " + hits.map(h => h[0] + " → " + h[1]).join(" · "))), 400);
+  if (keepScroll) box.scrollTop += box.scrollHeight - h0;
+  while (box.children.length > 200) box.lastChild.remove();
+  drawFeedStat();
+}
+function drawFeedStat(){
+  const shown = $("feed").querySelectorAll(".frow").length;
+  $("feedCount").textContent = num(FEED.n) + " strings" + (shown && FEED.n > shown ? " · " + num(shown) + " most recent listed" : "");
+  const fs = $("fStat"); fs.textContent = ""; Object.keys(FEEDSTAT).forEach(k => fs.append(el("span", null, (METHOD[k] || k) + " " + num(FEEDSTAT[k]))));
 }
 
 /* mission telemetry */
@@ -1879,13 +1956,14 @@ async function run(){
   const total = jobs.reduce((a, j) => a + j.part.length, 0), order = [...new Set(jobs.map(j => j.l.c))];
   abort = new AbortController(); $("run").disabled = true; $("stop").hidden = false; $("s-run").classList.add("focus");
   $("mission").classList.add("live"); buildStages(["Ignition"].concat(order, ["Verify"])); setStage(0, 0);
-  agentUI(order[0]); $("hud").classList.add("busy"); $("hudT").textContent = "Agent processing"; $("hudD").textContent = "· IT → " + order.join(" · ");
-  termLog("SCAN", "source UI · " + num(items.length) + " strings · AEC-BIM dictionary " + num(Object.keys(dictOf(order[0])).length) + " terms");
-  if (fromDict) termLog("MEMORY", num(fromDict) + " whole strings taken from the dictionary", "ok");
+  agentUI(order[0]); $("hud").classList.add("busy"); $("hudT").textContent = "Vitruvius at work"; $("hudD").textContent = "· IT → " + order.join(" · ");
+  termLog("VITRUVIUS", "Firmitas, utilitas, venustas: structure, function and form of " + num(items.length) + " strings.", "d");
+  termLog("SCAN", "source UI · AEC-BIM dictionary " + num(Object.keys(dictOf(order[0])).length) + " terms · rules · memory");
+  if (fromDict) { termLog("MEMORY", num(fromDict) + " whole strings taken from the dictionary", "ok"); DICTAPPLIED.slice(0, 12).forEach(([c, it]) => feedPush(c, it.text, T(c)[it.k], "dict", it)); }
   const t0 = performance.now(); let doneStr = 0;
   ticker = setInterval(() => { const ms = performance.now() - t0; $("tT").textContent = tplus(ms); $("tV").textContent = num(Math.round(doneStr / Math.max(.1, ms / 1000))); }, 100);
   $("tS").textContent = "0 / " + num(total); msg("");
-  FEED.q = []; FEED.n = 0; $("feed").textContent = ""; MACH.q = []; $("feedCount").textContent = "IT \u2192 " + order.join(" · ");
+  FEED.q = []; FEED.n = 0; $("feed").textContent = ""; MACH.q = []; for (const k in FEEDSTAT) delete FEEDSTAT[k]; $("fStat").textContent = ""; $("feedCount").textContent = "IT \u2192 " + order.join(" · ");
   const per = {}, ranKeys = {};
   let fails = 0, doneJobs = 0;
   for (const j of jobs) {
@@ -1895,7 +1973,7 @@ async function run(){
     const s0 = performance.now();
     try {
       const res = await callModel({ lang:c, langName:j.l.n, context:S.ctx || LocCore.ACCA_CONTEXT, keep:S.keep, glossary: eng === "claude" ? glossaryFor(c, j.part.map(it => it.text)) : [], items:j.part.map(it => ({ k:it.k, text:it.text })) }, j.l, rec);
-      j.part.forEach(it => { const v = res && res[it.k]; if (typeof v === "string" && v) { setMachine(c, it.k, v); rec.n++; rec.chars += it.text.length; (ranKeys[c] = ranKeys[c] || []).push(it.k); feedPush(c, it.text, v); } });
+      j.part.forEach(it => { const v = res && res[it.k]; if (typeof v === "string" && v) { setMachine(c, it.k, v); rec.n++; rec.chars += it.text.length; (ranKeys[c] = ranKeys[c] || []).push(it.k); feedPush(c, it.text, v, $("engine").value, it); } });
     } catch (e) {
       if (abort.signal.aborted) break;
       fails++; rec.err = String(e.message || e.code || e);
