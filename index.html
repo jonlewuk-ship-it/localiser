@@ -83,7 +83,7 @@ code,.mono{font-family:"JetBrains Mono",ui-monospace,Consolas,monospace;font-siz
 .bar{position:sticky;top:0;z-index:30;backdrop-filter:blur(18px) saturate(150%);-webkit-backdrop-filter:blur(18px) saturate(150%);background:color-mix(in srgb,var(--bg) 62%,transparent);border-bottom:1px solid var(--line)}
 .bar .wrap{display:flex;align-items:center;gap:12px 20px;min-height:66px;padding-block:8px;flex-wrap:wrap}
 .brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:inherit;margin-right:auto}
-.blogo{position:relative;flex:none;width:56px;height:48px}.blogo canvas{position:absolute;left:50%;top:50%;width:78px;height:66px;transform:translate(-50%,-50%);pointer-events:none;transition:opacity .3s}
+.blogo{position:relative;flex:none;width:80px;height:52px}.blogo canvas{position:absolute;left:50%;top:50%;width:112px;height:76px;transform:translate(-50%,-50%);pointer-events:none;transition:opacity .3s}
 .docking .blogo canvas{opacity:0}
 .brand b{display:block;font:600 18px/1.05 Sora,sans-serif;letter-spacing:-.01em}
 .brand small{display:block;font-size:12px;color:var(--mute)}
@@ -330,21 +330,57 @@ tbody tr:hover{background:color-mix(in srgb,var(--acc) 6%,transparent)}
 .team:has(input:checked){border-color:var(--acc);box-shadow:0 0 0 3px var(--glow)}
 .team:has(input:focus-visible){outline:2px solid var(--acc);outline-offset:2px}
 .recent{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.overlay .sheet.wz{width:min(600px,100%)}
+.wzhead{display:flex;align-items:center;gap:16px}.wzhead canvas{width:128px;height:92px;flex:none;margin:-8px 0 -8px -8px}.wzhead h2{font-size:clamp(21px,4vw,26px);line-height:1.15}.wzhead .hint{margin:6px 0 0}
+.wzsteps{list-style:none;display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:18px 0 6px;padding:0;counter-reset:w}
+.wzsteps li{counter-increment:w;border-top:3px solid var(--line);padding-top:7px;font-size:13px;color:var(--mute);transition:border-color .3s,color .3s}
+.wzsteps li::before{content:counter(w) " "}
+.wzsteps li.on{border-color:var(--hud);color:var(--ink);font-weight:600}.wzsteps li.ok{border-color:#ffdd00}
+.wz section{display:none;min-height:176px}.wz section.on{display:block;animation:wzin .35s cubic-bezier(.2,.8,.2,1) both}
+@keyframes wzin{from{opacity:0;transform:translateX(26px)}}
+.wz.solo .wzsteps{display:none}
+.engs{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
+.eng{align-content:start;gap:5px}.eng em{font:600 12px/1 "JetBrains Mono",monospace;color:var(--hud)}.eng small{font-size:13.5px;line-height:1.4}
+.keyrow{display:flex;gap:8px}.keyrow input{flex:1;min-width:0;font-family:"JetBrains Mono",monospace}
+#wzKey .check{margin-top:10px}#wzKey .hint{margin:8px 0 0}
+.wzsum{display:grid;grid-template-columns:auto 1fr;gap:0 18px;margin:12px 0 0}.wzsum dt,.wzsum dd{margin:0;padding:11px 0;border-bottom:1px solid var(--line)}.wzsum dt{color:var(--mute)}.wzsum dd{font-weight:600;display:flex;justify-content:space-between;gap:10px;align-items:center;overflow-wrap:anywhere}
+.wzsum button{all:unset;cursor:pointer;color:var(--hud);font-weight:500;font-size:14px;padding:4px 6px}.wzsum button:focus-visible{outline:2px solid var(--hud)}
 .recent button{border:1px solid var(--line);background:var(--sunk);border-radius:999px;padding:6px 12px;min-height:36px;cursor:pointer;font-size:14px}
 </style>
 <div class="overlay" id="login" role="dialog" aria-modal="true" aria-labelledby="loginTitle">
-  <form class="sheet" id="loginForm">
-    <h2 id="loginTitle"><img src="acca-logo.png" alt="">Team sign-in</h2>
-    <p class="hint" style="margin-top:8px">No account needed: your name and team label your work in the log and in the summary.</p>
-    <label for="uName">Your name</label>
-    <input type="text" id="uName" autocomplete="name" placeholder="e.g. Maria Rossi" maxlength="60" data-tip="Il tuo nome: comparirà nel registro e nelle statistiche.">
-    <div class="recent" id="recent"></div>
-    <span class="lbl">International team</span>
-    <div class="teams" id="teams"></div>
-    <p class="msg err" id="loginMsg"></p>
-    <div class="row" style="justify-content:flex-end;margin-top:6px">
+  <form class="sheet wz" id="loginForm" novalidate>
+    <div class="wzhead"><canvas id="wzCv" aria-hidden="true"></canvas><div><h2 id="loginTitle">Welcome</h2><p class="hint" id="wzSay"></p></div></div>
+    <ol class="wzsteps" id="wzSteps"><li>Name</li><li>Team</li><li>AI engine</li><li>Confirm</li></ol>
+    <section data-step="0">
+      <label for="uName">Your name</label>
+      <input type="text" id="uName" autocomplete="name" placeholder="e.g. Maria Rossi" maxlength="60" data-tip="Il tuo nome: comparirà nel registro e nelle statistiche. Non serve un account.">
+      <div id="recentBox"><span class="lbl">Already set up on this computer</span><div class="recent" id="recent"></div></div>
+    </section>
+    <section data-step="1">
+      <span class="lbl">International team</span>
+      <div class="teams" id="teams"></div>
+    </section>
+    <section data-step="2">
+      <span class="lbl" id="wzEngLbl">Translate with</span>
+      <div class="engs" id="engs">
+        <label class="team eng" data-tip="Gratuito, nessuna chiave. Non conosce il contesto: lavora insieme al dizionario e alla memoria di traduzione."><input type="radio" name="eng" value="google" checked><b>Google Translate</b><em>Free</em><small>No account, no key. Works with your dictionary and translation memory.</small></label>
+        <label class="team eng" data-tip="Usa l'account Claude del team: conosce il contesto dei software ACCA (AECO, BIM, strutture, computo) e i termini del dizionario. I costi vanno sull'account del team."><input type="radio" name="eng" value="claude"><b>Claude</b><em>Team account</em><small>Knows the ACCA, AECO and BIM context. Billed to your team's own account.</small></label>
+      </div>
+      <div id="wzKey" hidden>
+        <label for="apiKey">Team API token</label>
+        <div class="keyrow"><input type="password" id="apiKey" autocomplete="off" spellcheck="false" placeholder="sk-ant-..."><button type="button" class="btn" id="keyShow" aria-pressed="false">Show</button></div>
+        <label class="check" data-tip="Se disattivi questa opzione, il token viene dimenticato alla chiusura della scheda."><input type="checkbox" id="keyKeep" checked> Remember it on this computer</label>
+        <p class="hint">Create it at <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">platform.claude.com</a>. The token stays in this browser and goes only to Anthropic. Use one token per team, with a spending limit.</p>
+      </div>
+      <p class="hint" id="wzIn" hidden>Inside Claude no token is needed: your own Claude sign-in is used.</p>
+    </section>
+    <section data-step="3"><dl class="wzsum" id="wzSum"></dl></section>
+    <p class="msg err" id="loginMsg" role="status"></p>
+    <div class="row" style="justify-content:space-between;margin-top:6px;gap:8px">
       <button type="button" class="btn" id="loginCancel" hidden>Cancel</button>
-      <button type="submit" class="btn go big" data-tip="Entra con questo nome e questo team.">Enter</button>
+      <span style="flex:1"></span>
+      <button type="button" class="btn" id="wzBack" hidden>Back</button>
+      <button type="submit" class="btn go big" id="wzNext">Next</button>
     </div>
   </form>
 </div>
@@ -584,7 +620,7 @@ tbody tr:hover{background:color-mix(in srgb,var(--acc) 6%,transparent)}
   <div class="go-row">
     <button class="btn go big" id="run" data-tip="Avvia la traduzione per tutte le lingue selezionate.">Launch translation</button>
     <select id="engine" class="engine" aria-label="Translate with" data-tip="Motore di traduzione. Google Translate è gratuito e non richiede chiavi: è l'opzione predefinita. Claude usa il tuo account personale."><option value="google" selected>Google Translate (free, no key)</option><option value="claude">Claude (with your own account)</option></select>
-    <input type="password" id="apiKey" class="engine" autocomplete="off" placeholder="Your Anthropic API key (sk-ant-...)" aria-label="Your Anthropic API key" hidden data-tip="La chiave resta solo in questo browser e i costi sono addebitati sul tuo account Anthropic.">
+    <button class="btn" type="button" id="engSet" data-tip="Impostazioni AI del team: cambia motore (Google Translate gratuito o Claude) o il token API del team. Le scelte vengono ricordate per ogni team.">AI settings</button>
     <button class="btn" id="stop" hidden data-tip="Interrompe la traduzione: quanto già tradotto resta salvato.">Abort</button>
     <span class="msg" id="msg" style="margin:0"></span>
   </div>
@@ -865,11 +901,17 @@ const pl = (n, one, many) => num(n) + " " + (n === 1 ? one : (many || one + "s")
 const initials = n => (n || "?").trim().split(/\s+/).map(w => w[0]).slice(0, 2).join("").toUpperCase();
 
 let S = { name:"", text:"", enc:"ansi", base:"", outEnc:"same", langs:PRESET.map(([c, n, on]) => ({ c, n, on: !!on })), cur:"EN",
-  tr:{}, locked:{}, conf:{}, edit:{}, ctx:"", keep:"", fillIt:true, key:"", file:null, runs:{}, exported:0 };
+  tr:{}, locked:{}, conf:{}, edit:{}, ctx:"", keep:"", fillIt:true, file:null, runs:{}, exported:0 };
 let BIGBOOT = false;
 try { const saved = JSON.parse(localStorage.getItem("locx2") || "null"); if (saved && saved.idb) BIGBOOT = true; else if (saved) S = Object.assign(S, saved); } catch (e) {}
 if (!S.langs.some(l => l.c === "PTB")) S.langs.splice(1, 0, { c:"PTB", n:"Portuguese (Brazil)", on:true });
 let U = null, USERS = [], LOG = [];
+// AI settings, remembered per team on this computer: { "EN TEAM": { engine, key } }. Tokens not to be remembered live in SESSKEY only.
+let CFG = {}; const SESSKEY = {};
+try { CFG = JSON.parse(localStorage.getItem("locx_cfg") || "{}") || {}; } catch (e) {}
+const teamCfg = t => CFG[t] || null;
+const teamKey = t => SESSKEY[t] || (CFG[t] && CFG[t].key) || "";
+function setCfg(t, o){ CFG[t] = Object.assign({ engine: "google" }, CFG[t], o); try { localStorage.setItem("locx_cfg", JSON.stringify(CFG)); } catch (e) {} }
 try { U = JSON.parse(localStorage.getItem("locx_user") || "null"); USERS = JSON.parse(localStorage.getItem("locx_users") || "[]") || []; } catch (e) {}
 try { LOG = JSON.parse(localStorage.getItem("locx_log") || "[]") || []; } catch (e) {}
 let ruled = {}, doc, items = [], info = null, sample = null, downloads = null, abort = null, ticker = null, introDone = false;
@@ -900,7 +942,7 @@ const langName = c => (S.langs.find(l => l.c === c) || { n: c }).n;
 function active(){ return S.langs.filter(l => l.on); }
 function teamLang(){ const t = U && TEAMS.find(x => x[0] === U.team); return t ? t[1] : null; }
 
-function afterIntro(){ setTimeout(() => { if (introDone) return; introDone = true; if (!U) openLogin(false); route(true); }, 0); }
+function afterIntro(){ setTimeout(() => { if (introDone) return; introDone = true; if (!U) openLogin(false); else if (!teamCfg(U.team)) openSetup(); route(true); }, 0); }
 
 /* ---------- the ACCA core: extruded logo floating inside 3D rings (used by the intro and by Vitruvius) ---------- */
 const ACCA_IMG = new Image(); ACCA_IMG.src = "acca-logo.png";
@@ -958,21 +1000,21 @@ function makeCore(opt){
         if (!on) continue;
         g.moveTo(cx + P[i][0], cy + P[i][1]); g.lineTo(cx + P[i + 1][0], cy + P[i + 1][1]);
       }
-      const a = front ? 1 : 0.34, w = r.w * S / 110;
+      const a = front ? 1 : 0.34, w = r.w * S / 110 * (opt.bold || 1);
       g.strokeStyle = "rgba(" + tone(r.c) + "," + a * 0.22 + ")"; g.lineWidth = w * 4.5; g.stroke();
       g.strokeStyle = "rgba(" + tone(r.c) + "," + a * 0.95 + ")"; g.lineWidth = Math.max(0.8, w * (front ? 1.25 : 0.8)); g.stroke();
       // thin full circle, so the ring reads as one solid orbit
       g.beginPath(); let pen = false;
       for (let i = 0; i <= SEG; i++) { if ((P[i][2] >= 0) !== front) { pen = false; continue; } pen ? g.lineTo(cx + P[i][0], cy + P[i][1]) : g.moveTo(cx + P[i][0], cy + P[i][1]); pen = true; }
       g.strokeStyle = "rgba(" + tone(r.c) + "," + a * 0.35 + ")"; g.lineWidth = 0.8; g.stroke();
-      if (r.ticks) {
+      if (r.ticks && !opt.bold) {
         g.beginPath();
         for (let i = 0; i < 60; i++) { const an = off + i / 60 * TAU, p = pt(S * r.r, an, r, turn); if ((p[2] >= 0) !== front) continue; const q = pt(S * (r.r + (i % 5 ? 0.03 : 0.08)), an, r, turn); g.moveTo(cx + p[0], cy + p[1]); g.lineTo(cx + q[0], cy + q[1]); }
         g.strokeStyle = "rgba(" + tone(r.c) + "," + a * 0.8 + ")"; g.lineWidth = 1; g.stroke();
       }
       // a bright satellite on every ring
       const s = pt(S * r.r, off * 2.3 + r.tz * 3, r, turn);
-      if ((s[2] >= 0) === front) { g.fillStyle = "rgba(" + tone(r.c) + "," + a + ")"; g.beginPath(); g.arc(cx + s[0], cy + s[1], S * 0.026 * (front ? 1.2 : 0.8), 0, TAU); g.fill(); g.fillStyle = "rgba(255,255,255," + a * 0.9 + ")"; g.beginPath(); g.arc(cx + s[0], cy + s[1], S * 0.011, 0, TAU); g.fill(); }
+      if ((s[2] >= 0) === front) { g.fillStyle = "rgba(" + tone(r.c) + "," + a + ")"; g.beginPath(); g.arc(cx + s[0], cy + s[1], S * 0.026 * (opt.bold ? 2.6 : 1) * (front ? 1.2 : 0.8), 0, TAU); g.fill(); g.fillStyle = "rgba(255,255,255," + a * 0.9 + ")"; g.beginPath(); g.arc(cx + s[0], cy + s[1], S * 0.011, 0, TAU); g.fill(); }
     });
     half(false);
     // the logo: extruded, turning or swaying
@@ -1132,7 +1174,7 @@ function makeCore(opt){
 /* ---------- header: the ringed ACCA logo and Vitruvius, alive ---------- */
 const VIT = (() => {
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches, light = matchMedia("(prefers-color-scheme: light)");
-  const bc = $("brandCv"), bg = bc.getContext("2d"), logo = makeCore({ rings: [0, 1, 2], logo: 1.5, light: () => light.matches });
+  const bc = $("brandCv"), bg = bc.getContext("2d"), logo = makeCore({ bold: 3.4, logo: 1.45, light: () => light.matches });
   const vc = $("vitCv"), vg = vc.getContext("2d"), hud = $("hud"), box = $("hudD");
   const eye = { x: 0, y: 0, tx: 0, ty: 0, blink: 0, next: 2500 }; let voice = 0, mood = 0, last = 0, id = 0, timer = 0, turn = 0, typing = 0, beat = 0;
   const fit = (cv, g) => { const d = Math.min(2, devicePixelRatio || 1), w = cv.clientWidth, h = cv.clientHeight; if (cv.width !== Math.round(w * d) || cv.height !== Math.round(h * d)) { cv.width = Math.round(w * d); cv.height = Math.round(h * d); } g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, w, h); return [w, h]; };
@@ -1220,40 +1262,108 @@ const VIT = (() => {
 
 
 /* ---------- sign-in (name + team, no account) ---------- */
+/* ---------- setup wizard: name, team, AI engine, confirm ---------- */
+const WZ = { step: 0, solo: false, raf: 0, core: null, busy: false };
+const wzName = () => $("uName").value.trim().replace(/\s+/g, " "), wzTeam = () => (document.querySelector("#teams input:checked") || {}).value, wzEng = () => (document.querySelector("#engs input:checked") || {}).value;
+const maskKey = k => k ? "\u2022\u2022\u2022\u2022 " + k.slice(-4) : "none";
+function wzShow(n){
+  WZ.step = n; const f = $("loginForm"); f.classList.toggle("solo", WZ.solo);
+  f.querySelectorAll("section").forEach(x => x.classList.toggle("on", +x.dataset.step === n));
+  [...$("wzSteps").children].forEach((x, i) => { x.classList.toggle("on", i === n); x.classList.toggle("ok", i < n); });
+  const first = wzName().split(" ")[0], T4 = [["Welcome, I'm Vitruvius", "Your ACCA translation agent. Let's set up in under a minute. What's your name?"], ["Nice to meet you" + (first ? ", " + first : ""), "Which international team are you in? It sets your output language."], [WZ.solo ? "AI settings" : "Choose my AI engine", (WZ.solo ? U.team + ": change it whenever you like." : "Each team uses its own. You can switch later in AI settings.")], ["Ready to start", "I'll remember these settings on this computer."]];
+  $("loginTitle").textContent = T4[n][0]; $("wzSay").textContent = T4[n][1];
+  $("wzBack").hidden = WZ.solo || !n; $("wzNext").textContent = WZ.solo ? "Save settings" : n === 3 ? "Confirm and enter" : "Next"; msg("", true, "loginMsg");
+  if (n === 2) wzEngUI();
+  if (n === 3) {
+    const c = wzEng() === "claude", l = (TEAMS.find(t => t[0] === wzTeam()) || [])[2], d = $("wzSum"); d.textContent = "";
+    [["Name", wzName(), 0], ["Team", wzTeam() + " \u00b7 " + l, 1], ["AI engine", c ? "Claude, team account" : "Google Translate, free", 2]].concat(c && !inClaude ? [["API token", maskKey($("apiKey").value.trim()) + ($("keyKeep").checked ? "" : " \u00b7 this session only"), 2]] : []).forEach(([k, v, st]) => { const dd = el("dd"); dd.append(el("span", null, v)); const b = el("button", null, "Change"); b.type = "button"; b.onclick = () => wzShow(st); dd.append(b); d.append(el("dt", null, k), dd); });
+  }
+  setTimeout(() => { const t = n === 0 ? $("uName") : n === 3 ? $("wzNext") : f.querySelector("section.on input:checked"); if (t) t.focus({ preventScroll: true }); }, 60);
+}
+function wzEngUI(){ const c = wzEng() === "claude"; $("wzKey").hidden = !c || inClaude; $("wzIn").hidden = !c || !inClaude; }
+function wzLoadCfg(team, want){
+  const c = teamCfg(team) || {}, e = want || c.engine || "google";
+  document.querySelectorAll("#engs input").forEach(r => r.checked = r.value === e); $("apiKey").value = teamKey(team); $("keyKeep").checked = !SESSKEY[team]; WZ.cfgTeam = team;
+}
+function wzOpen(){
+  $("apiKey").type = "password"; $("keyShow").textContent = "Show"; $("login").classList.add("on");
+  WZ.core = WZ.core || makeCore({ bold: 2, logo: 1.3, light: () => matchMedia("(prefers-color-scheme: light)").matches });
+  const cv = $("wzCv"), g = cv.getContext("2d"), still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  cancelAnimationFrame(WZ.raf);
+  const draw = now => { if (!$("login").classList.contains("on")) return; const d = Math.min(2, devicePixelRatio || 1), w = cv.clientWidth, h = cv.clientHeight; if (cv.width !== Math.round(w * d)) { cv.width = Math.round(w * d); cv.height = Math.round(h * d); } g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, w, h); WZ.core(g, w / 2, h / 2, h * .33, now, WZ.busy ? 1 : .15, WZ.busy); if (!still) WZ.raf = requestAnimationFrame(draw); };
+  WZ.raf = requestAnimationFrame(draw);
+}
 function openLogin(canCancel){
-  $("uName").value = canCancel && U ? U.name : (U ? U.name : "");
+  WZ.solo = false; $("uName").value = U ? U.name : "";
   const box = $("teams"); box.textContent = "";
   TEAMS.forEach(([t, c, n], i) => {
     const lab = el("label", "team"); lab.dataset.tip = "Team " + n + ": la lingua " + c + " viene selezionata automaticamente.";
     const r = el("input"); r.type = "radio"; r.name = "team"; r.value = t; r.checked = U ? U.team === t : i === 0;
-    lab.append(r, el("b", null, t), el("small", null, n + " · " + c)); box.append(lab);
+    lab.append(r, el("b", null, t), el("small", null, n + " \u00b7 " + c)); box.append(lab);
   });
-  const rec = $("recent"); rec.textContent = "";
-  USERS.slice(0, 6).forEach(u => {
-    const b = el("button", null, u.name + " · " + u.team); b.type = "button";
-    b.onclick = () => { $("uName").value = u.name; [...document.querySelectorAll("#teams input")].forEach(r => r.checked = r.value === u.team); };
-    rec.append(b);
-  });
-  $("loginCancel").hidden = !canCancel; msg("", true, "loginMsg");
-  $("login").classList.add("on"); setTimeout(() => $("uName").focus(), 60);
+  // people already set up here enter with one click
+  const rec = $("recent"), known = USERS.filter(u => teamCfg(u.team)).slice(0, 6); rec.textContent = ""; $("recentBox").hidden = !known.length;
+  known.forEach(u => { const b = el("button", null, u.name + " \u00b7 " + u.team); b.type = "button"; b.onclick = () => signIn(u.name, u.team); rec.append(b); });
+  WZ.cfgTeam = null; $("loginCancel").hidden = !canCancel; wzOpen(); wzShow(0);
 }
-$("loginForm").onsubmit = e => {
-  e.preventDefault();
-  const name = $("uName").value.trim().replace(/\s+/g, " "), team = (document.querySelector("#teams input:checked") || {}).value;
-  if (name.length < 2) { msg("Please type your name (at least 2 letters).", true, "loginMsg"); $("uName").focus(); return; }
-  if (!team) { msg("Please pick your international team.", true, "loginMsg"); return; }
+function openSetup(want){ WZ.solo = true; wzLoadCfg(U.team, want); $("loginCancel").hidden = !teamCfg(U.team); wzOpen(); wzShow(2); if (want === "claude") setTimeout(() => $("apiKey").focus(), 80); }
+$("engs").onchange = () => { wzEngUI(); msg("", true, "loginMsg"); if (!$("wzKey").hidden) $("apiKey").focus(); };
+$("keyShow").onclick = () => { const h = $("apiKey").type === "password"; $("apiKey").type = h ? "text" : "password"; $("keyShow").textContent = h ? "Hide" : "Show"; $("keyShow").setAttribute("aria-pressed", h); };
+$("wzBack").onclick = () => wzShow(Math.max(0, WZ.step - 1));
+// asks Anthropic whether the token works (a list of models: no text is sent, nothing is charged)
+async function checkKey(k){
+  try {
+    const r = await fetch("https://api.anthropic.com/v1/models?limit=1", { headers: { "x-api-key": k, "anthropic-version": "2023-06-01", "anthropic-dangerous-direct-browser-access": "true" } });
+    return r.ok ? "ok" : r.status === 401 || r.status === 403 ? "bad" : "unknown";
+  } catch (e) { return "unknown"; }
+}
+async function wzKeyOk(){
+  if (wzEng() !== "claude" || inClaude) return true;
+  const k = $("apiKey").value.trim();
+  if (!k) { msg("Paste your team's Claude API token, or choose Google Translate.", true, "loginMsg"); $("apiKey").focus(); return false; }
+  if (/\s/.test(k) || !/^[\x21-\x7e]+$/.test(k)) { msg("The token contains spaces or unusual characters. Copy it again.", true, "loginMsg"); $("apiKey").focus(); return false; }
+  if (WZ.okKey === k) return true;
+  WZ.busy = true; $("wzNext").disabled = true; msg("Checking the token with Anthropic\u2026", false, "loginMsg");
+  const r = await checkKey(k); WZ.busy = false; $("wzNext").disabled = false; msg("", true, "loginMsg");
+  if (r === "bad") { msg("Anthropic refused this token. Check that it was copied in full and is still active.", true, "loginMsg"); $("apiKey").focus(); return false; }
+  WZ.okKey = k; WZ.unsure = r === "unknown"; return true;
+}
+function wzSave(team){
+  const e = wzEng(), k = $("apiKey").value.trim(), was = teamCfg(team), keep = $("keyKeep").checked, wasKey = teamKey(team);
+  const o = { engine: e }; if (e === "claude" && !inClaude) { o.key = keep ? k : ""; if (keep) delete SESSKEY[team]; else SESSKEY[team] = k; }
+  setCfg(team, o);
+  if (!was || was.engine !== e || (e === "claude" && wasKey !== teamKey(team))) return "AI engine: " + (e === "claude" ? "Claude, team account" : "Google Translate");
+  return "";
+}
+function signIn(name, team){
   const changed = !U || U.name !== name || U.team !== team;
   U = { name, team, since: Date.now() };
   USERS = [U].concat(USERS.filter(u => !(u.name === name && u.team === team))).slice(0, 20);
   try { localStorage.setItem("locx_user", JSON.stringify(U)); localStorage.setItem("locx_users", JSON.stringify(USERS)); } catch (e2) {}
   const tl = teamLang();
-  if (tl && S.langs.some(x => x.c === tl)) { S.langs.forEach(x => x.on = x.c === tl); S.cur = tl; save(); }
+  if (changed && tl && S.langs.some(x => x.c === tl)) { S.langs.forEach(x => x.on = x.c === tl); S.cur = tl; save(); }
   $("login").classList.remove("on");
   if (changed) {
-    logEvent("Signed in", { file: "", note: team + " · output language " + (tl || "\u2014") });
+    logEvent("Signed in", { file: "", note: team + " \u00b7 output language " + (tl || "\u2014") });
     if (S.text && info) logEvent("Loaded", { n: info.strings, chars: info.chars, note: "resumed from the previous session" });
   }
-  drawWho(); drawLangs(); refresh(); route(true);
+  applyCfg(); drawWho(); drawLangs(); refresh(); route(true); hudIdle();
+}
+$("loginForm").onsubmit = async e => {
+  e.preventDefault(); if (WZ.busy) return;
+  const n = WZ.step;
+  if (n === 0) { if (wzName().length < 2) { msg("Please type your name (at least 2 letters).", true, "loginMsg"); $("uName").focus(); return; } wzShow(1); return; }
+  if (n === 1) {
+    const t = wzTeam(); if (!t) { msg("Please pick your international team.", true, "loginMsg"); return; }
+    if (WZ.cfgTeam !== t) wzLoadCfg(t);
+    wzShow(teamCfg(t) ? 3 : 2); return;   // a team already set up here goes straight to the confirmation
+  }
+  if (n === 2) {
+    if (!await wzKeyOk()) return;
+    if (!WZ.solo) { wzShow(3); if (WZ.unsure && wzEng() === "claude" && !inClaude) msg("The token could not be checked now. It will be used at the first translation.", false, "loginMsg"); return; }
+    const note = wzSave(U.team); $("login").classList.remove("on"); applyCfg(); if (note) logEvent("Settings changed", { file: "", note }); return;
+  }
+  const t = wzTeam(), note = wzSave(t); signIn(wzName(), t); if (note) logEvent("Settings changed", { file: "", note });
 };
 $("loginCancel").onclick = () => $("login").classList.remove("on");
 $("who").onclick = () => openLogin(true);
@@ -1304,7 +1414,7 @@ function logEvent(type, o){
   try { localStorage.setItem("locx_log", JSON.stringify(LOG)); } catch (e) {}
   if (curView === "log") drawLog(); if (curView === "summary") drawSummary();
 }
-const EVCLS = { "Dictionary edited":"dic", "TM applied":"tr", "Skipped":"sk", "Reset":"sk", "Signed in":"in", "Signed out":"sk", "Loaded":"load", "Translated":"tr", "Applied by hand":"tr", "Exported":"out", "Confirmed":"out", "Edited":"ed", "Error":"err" };
+const EVCLS = { "Settings changed":"in", "Dictionary edited":"dic", "TM applied":"tr", "Skipped":"sk", "Reset":"sk", "Signed in":"in", "Signed out":"sk", "Loaded":"load", "Translated":"tr", "Applied by hand":"tr", "Exported":"out", "Confirmed":"out", "Edited":"ed", "Error":"err" };
 function fillSelect(sel, first, values){
   const keep = sel.value; sel.textContent = "";
   const o0 = el("option", null, first); o0.value = ""; sel.append(o0);
@@ -1937,12 +2047,13 @@ function drawLangs(){
   stagesIdle();
 }
 
+// the engine this team chose in the setup
+function applyCfg(){ const c = U && teamCfg(U.team); $("engine").value = c && c.engine === "claude" && (inClaude || teamKey(U.team)) ? "claude" : "google"; engineUI(); }
 function engineUI(){
   const claude = $("engine").value === "claude";
   if (claude && !S.ctx) { S.ctx = LocCore.ACCA_CONTEXT; $("ctx").value = S.ctx; save(); }
-  $("apiKey").hidden = !claude || inClaude;
   $("engNote").textContent = claude
-    ? (inClaude ? "Claude, with your own Claude sign-in (asked the first time)." : "Claude, billed to your own Anthropic account.")
+    ? (inClaude ? "Claude, with your own Claude sign-in (asked the first time)." : "Claude, billed to " + (U ? U.team + "'s" : "your team's") + " own account.")
     : (inClaude ? "Inside Claude, Google can only be used by hand: Options → By hand on translate.google.com." : "Google Translate: free, straight from your browser, no key.");
 }
 
@@ -2124,11 +2235,12 @@ async function callModel(job, l, counter){
     return fixAll(job, LocCore.parseReply(out));
   }
   if (inClaude) throw new Error("Claude is not available in this view yet; wait a moment and try again");
-  if (!S.key) throw new Error("Enter your Anthropic API key in Options to use Claude, or choose Google Translate");
+  const key = U ? teamKey(U.team) : "";
+  if (!key) throw new Error("Your team has no Claude token yet: open AI settings, or choose Google Translate");
   const r = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST", signal: abort && abort.signal,
-    headers: { "content-type": "application/json", "x-api-key": S.key, "anthropic-version": "2023-06-01", "anthropic-dangerous-direct-browser-access": "true" },
-    body: JSON.stringify({ model: "claude-sonnet-5-5", max_tokens: 8000, messages: [{ role: "user", content: LocCore.buildPrompt(job) }] })
+    headers: { "content-type": "application/json", "x-api-key": key, "anthropic-version": "2023-06-01", "anthropic-dangerous-direct-browser-access": "true" },
+    body: JSON.stringify({ model: "claude-sonnet-5-6", max_tokens: 8000, messages: [{ role: "user", content: LocCore.buildPrompt(job) }] })
   });
   const d = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error((d.error && d.error.message) || "Claude API error " + r.status);
@@ -2532,8 +2644,12 @@ $("keep").onchange = refresh;
 $("fillIt").onchange = e => { S.fillIt = e.target.checked; save(); };
 $("filter").onchange = drawGrid;
 $("find").oninput = drawGrid;
-$("engine").onchange = engineUI;
-$("apiKey").oninput = e => { S.key = e.target.value.trim(); save(); };
+$("engine").onchange = () => {
+  const v = $("engine").value; engineUI(); if (!U) return;
+  if (v === "claude" && !inClaude && !teamKey(U.team)) { $("engine").value = (teamCfg(U.team) || {}).engine || "google"; engineUI(); openSetup("claude"); return; }
+  setCfg(U.team, { engine: v });
+};
+$("engSet").onclick = () => U ? openSetup() : openLogin(false);
 $("addLang").onclick = () => {
   const c = $("newCode").value.trim().toUpperCase(), n = $("newName").value.trim();
   if (!/^[A-Z]{2,3}$/.test(c) || !n) { $("newCode").focus(); return; }
@@ -2554,7 +2670,7 @@ $("reset").onclick = () => {
   if (tl && S.langs.some(x => x.c === tl)) { S.langs.forEach(x => x.on = x.c === tl); S.cur = tl; }
   save();
   ["find","mPaste","newCode","newName"].forEach(id => $(id).value = "");
-  $("filter").value = "all"; $("onlyEmpty").checked = true; $("engine").value = "google"; engineUI();
+  $("filter").value = "all"; $("onlyEmpty").checked = true; applyCfg();
   manualKeys = []; manualPlan = null;
   $("sheet").innerHTML = '<div class="empty" style="height:100%;display:grid;place-items:center;border:1px dashed var(--line);border-radius:18px">The file\'s data sheet appears here: strings, words, HTML, encoding, dates.</div>';
   ["msg","msg2","fileMsg","gridNote"].forEach(id => msg("", false, id));
@@ -2612,9 +2728,11 @@ barRO.observe(document.querySelector(".bar"));
 drawWho(); load(); hudIdle();
 if (BIGBOOT) {
   bigSaved = true;
-  idbGet().then(json => { if (json) { S = Object.assign(S, JSON.parse(json)); load(); } }).catch(() => msg("Saved work could not be read from this browser.", true, "fileMsg"));
+  idbGet().then(json => { if (json) { S = Object.assign(S, JSON.parse(json)); delete S.key; load(); } }).catch(() => msg("Saved work could not be read from this browser.", true, "fileMsg"));
 }
-$("engine").value = "google"; $("apiKey").value = S.key || ""; engineUI();
+if (S.key && U && !teamCfg(U.team)) setCfg(U.team, { engine: "google", key: S.key });   // token saved by older versions
+if ("key" in S) { delete S.key; save(); }
+applyCfg();
 if (!$("splash")) afterIntro();
 (async () => {
   if (!inClaude) return;

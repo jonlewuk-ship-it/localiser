@@ -82,6 +82,11 @@ One continuous scene in space, no slides (about 18 s, click or any key to skip):
 - The app logo is the ringed ACCA core, live (`#brandCv`). When the intro ends, the core flies from the centre and docks there.
 - **Vitruvius Agent Online** is a living tag: a breathing membrane with a heartbeat, an eye that follows the pointer and blinks, a pulse line (wide screens), and short lines typed according to the state of the work (strings waiting, rows to check, terms in mind). Click it to make it speak. While translating it turns gold and reads "Vitruvius Agent Working". Narrow screens show the eye only; reduced motion shows it still.
 
+## First access: setup wizard
+Name, international team, AI engine, confirm. Google Translate is free and preselected; Claude asks for the **team's own Anthropic API token**, which is checked with Anthropic before it is accepted.
+- Settings are remembered per team on that computer (`locx_cfg`). The token can be kept for the session only. It is sent only to Anthropic and never goes into the log, the saved work or the exports.
+- The next sign-in of a known person takes one click. **AI settings**, beside the launch button, changes engine or token at any time; the engine list beside it switches directly.
+
 ## Localisation rules (built in)
 - **Code identifiers are never translated** (e.g. `WODDlgAddFavorites`, `WODMEPDlgClcHvacAeraulicoDatiClcSerranda`): copied unchanged to every language.
 - **Strings already in English in the native file stay in English** in every language.
