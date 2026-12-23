@@ -87,6 +87,9 @@ Name, international team, AI engine, confirm. Google Translate is free and prese
 - Settings are remembered per team on that computer (`locx_cfg`). The token can be kept for the session only. It is sent only to Anthropic and never goes into the log, the saved work or the exports.
 - The next sign-in of a known person takes one click. **AI settings**, beside the launch button, changes engine or token at any time; the engine list beside it switches directly.
 
+## English in the native file
+A source string that is already English is confirmed and stays English **in every language**. It is recognised before translation and again with **Keep English sources** in Review: by its words, by an English translation identical to the source, and (Vercel version) by asking Google for the few rows that do not look Italian. **Source is English** marks a single row by hand; unticking Keep undoes it. Rows being edited by hand are not touched.
+
 ## Localisation rules (built in)
 - **Code identifiers are never translated** (e.g. `WODDlgAddFavorites`, `WODMEPDlgClcHvacAeraulicoDatiClcSerranda`): copied unchanged to every language.
 - **Strings already in English in the native file stay in English** in every language.

@@ -112,7 +112,7 @@ code,.mono{font-family:"JetBrains Mono",ui-monospace,Consolas,monospace;font-siz
 </style>
 <header class="bar">
   <div class="wrap">
-    <a class="brand" href="#translator" data-tip="ACCA Translator: traduzione e localizzazione degli strumenti AECO, BIM, GIS e AI di ACCA per i team internazionali.">
+    <a class="brand" href="#translator" data-tip="ACCA Translator: traduzione e localizzazione degli strumenti AECO, BIM, GIS e AI di ACCA per i team internazionali. Versione 23.12.2026-B.">
       <span class="blogo"><canvas id="brandCv"></canvas></span>
       <span><b>ACCA Translator</b><small>International Teams · AECO · BIM · GIS · AI localisation</small></span>
     </a>
@@ -710,6 +710,8 @@ tbody tr:hover{background:color-mix(in srgb,var(--acc) 6%,transparent)}
 .r textarea.ok{border:1.5px solid var(--ok);box-shadow:0 0 0 3px var(--okGlow)}
 .r textarea.warn{border:1.5px solid var(--warn)}
 .r.locked textarea{opacity:.45}
+.r.locked textarea.ok{opacity:.85}
+#s-review .tools{display:flex;flex-wrap:wrap;align-items:center}#s-review .tools select{flex:0 1 220px;width:auto}#s-review .tools input[type=search]{flex:1 1 220px;width:auto}#s-review .tools>*{margin:0}
 .st{font-size:13px;padding-top:9px}
 .st .ok{color:var(--ok)}.st .bad{color:var(--warn)}.st .none{color:var(--mute)}.st .conf{color:var(--ok);font-weight:600}.st .rule{color:#7ab6ff}
 .st .btn{display:block;margin-top:8px;padding:6px 12px;min-height:40px;font-size:14px}
@@ -729,6 +731,7 @@ tbody tr:hover{background:color-mix(in srgb,var(--acc) 6%,transparent)}
   <div class="tools">
     <select id="filter" aria-label="Filter rows" data-tip="Mostra tutte le righe, solo quelle da verificare, quelle confermate o quelle non tradotte."><option value="all">All rows</option><option value="issue">To verify</option><option value="conf">Confirmed</option><option value="empty">Not translated</option><option value="rule">Never translated (rules)</option><option value="tm">From translation memory</option></select>
     <input type="search" id="find" placeholder="Search ID or text" aria-label="Search" data-tip="Cerca per ID o per testo.">
+    <button type="button" class="btn" id="engChk" data-tip="Cerca le righe il cui testo nativo è già in inglese: vengono confermate e restano in inglese in tutte le lingue. Per annullare una riga, togli la spunta Keep.">Keep English sources</button>
     <label class="check idsw" data-tip="Mostra o nasconde la colonna ID di Localizer. Da nascosta, l'ID resta nella ricerca e appare passando sul testo italiano."><input type="checkbox" id="showIds"> IDs</label>
   </div>
   <div class="grid" id="grid"></div>
@@ -1178,8 +1181,13 @@ const VIT = (() => {
   const vc = $("vitCv"), vg = vc.getContext("2d"), hud = $("hud"), box = $("hudD");
   const eye = { x: 0, y: 0, tx: 0, ty: 0, blink: 0, next: 2500 }; let voice = 0, mood = 0, last = 0, id = 0, timer = 0, turn = 0, typing = 0, beat = 0;
   const fit = (cv, g) => { const d = Math.min(2, devicePixelRatio || 1), w = cv.clientWidth, h = cv.clientHeight; if (cv.width !== Math.round(w * d) || cv.height !== Math.round(h * d)) { cv.width = Math.round(w * d); cv.height = Math.round(h * d); } g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, w, h); return [w, h]; };
+  let seenAt = 0;
   const draw = now => {
-    id = 0;
+    id = 0; seenAt = performance.now();
+    try { paint(now); } catch (e) { console.warn("header", e); }   // one bad frame must not stop the next ones
+    if (!still && !document.hidden) id = requestAnimationFrame(draw);
+  };
+  const paint = now => {
     if (now - last > 30 || still) {
       const dt = Math.min(.08, (now - last) / 1000 || .03); last = now;
       const busy = hud.classList.contains("busy");
@@ -1213,9 +1221,13 @@ const VIT = (() => {
         }
       }
     }
-    if (!still && !document.hidden) id = requestAnimationFrame(draw);
   };
   const kick = () => { if (!id) id = requestAnimationFrame(draw); };
+  // watchdog: if the browser dropped the loop or the canvas (page restored, graphics memory reclaimed), start again
+  const wake = () => { if (document.hidden || still) return; cancelAnimationFrame(id); id = 0; kick(); };
+  if (!still) setInterval(() => { if (performance.now() - seenAt > 900) wake(); }, 1000);
+  [bc, vc].forEach(x => x.addEventListener("contextrestored", () => { x.width = 0; wake(); }));
+  addEventListener("pageshow", wake); addEventListener("focus", wake);
   addEventListener("pointermove", e => { if (!vc.clientWidth) return; const r = vc.getBoundingClientRect(), dx = e.clientX - r.left - r.height / 2, dy = e.clientY - r.top - r.height / 2, d = Math.hypot(dx, dy) || 1, k = Math.min(1, d / 120); eye.tx = dx / d * k; eye.ty = dy / d * k; }, { passive: true });
   document.addEventListener("visibilitychange", () => { if (!document.hidden) kick(); });
   ACCA_IMG.addEventListener("load", kick); kick();
@@ -1384,8 +1396,9 @@ function drawWho(){
 /* ---------- pages with animated transitions ---------- */
 const VIEWS = ["translator", "summary", "log"];
 let curView = null;
-function route(force){
-  let v = (location.hash || "").slice(1); if (!VIEWS.includes(v)) v = "translator";
+// Pages change inside the app. The address is only noted (never navigated to): a navigation could reload an older copy of the page.
+function route(force, want){
+  let v = want || (force === true && curView) || (location.hash || "").slice(1); if (!VIEWS.includes(v)) v = "translator";
   if (v === curView && !force) return;
   const prev = curView && $("v-" + curView), next = $("v-" + v);
   document.querySelectorAll(".seg button").forEach(b => b.classList.toggle("on", b.dataset.view === v));
@@ -1397,8 +1410,10 @@ function route(force){
   };
   if (prev && prev !== next && !matchMedia("(prefers-reduced-motion: reduce)").matches) { prev.classList.add("leave"); setTimeout(show, 200); } else show();
 }
-addEventListener("hashchange", () => route());
-document.querySelectorAll(".seg button").forEach(b => b.onclick = () => { if (location.hash !== "#" + b.dataset.view) location.hash = b.dataset.view; else route(true); });
+const goView = v => { if (!inClaude && location.hash !== "#" + v) try { history.pushState(null, "", location.pathname + location.search + "#" + v); } catch (e) {} route(true, v); };
+addEventListener("popstate", () => route(true, (location.hash || "").slice(1) || "translator"));
+document.querySelectorAll(".seg button").forEach(b => b.onclick = () => goView(b.dataset.view));
+document.querySelector(".brand").onclick = e => { e.preventDefault(); goView("translator"); };
 function goStep(id){ const c = $(id); c.scrollIntoView({ behavior: "smooth", block: "start" }); c.classList.remove("flash"); void c.offsetWidth; c.classList.add("flash"); }
 document.querySelectorAll(".rail button").forEach(b => b.onclick = () => goStep(b.dataset.go));
 
@@ -1414,7 +1429,7 @@ function logEvent(type, o){
   try { localStorage.setItem("locx_log", JSON.stringify(LOG)); } catch (e) {}
   if (curView === "log") drawLog(); if (curView === "summary") drawSummary();
 }
-const EVCLS = { "Settings changed":"in", "Dictionary edited":"dic", "TM applied":"tr", "Skipped":"sk", "Reset":"sk", "Signed in":"in", "Signed out":"sk", "Loaded":"load", "Translated":"tr", "Applied by hand":"tr", "Exported":"out", "Confirmed":"out", "Edited":"ed", "Error":"err" };
+const EVCLS = { "English kept":"dic", "Settings changed":"in", "Dictionary edited":"dic", "TM applied":"tr", "Skipped":"sk", "Reset":"sk", "Signed in":"in", "Signed out":"sk", "Loaded":"load", "Translated":"tr", "Applied by hand":"tr", "Exported":"out", "Confirmed":"out", "Edited":"ed", "Error":"err" };
 function fillSelect(sel, first, values){
   const keep = sel.value; sel.textContent = "";
   const o0 = el("option", null, first); o0.value = ""; sel.append(o0);
@@ -1599,7 +1614,7 @@ function needsVerify(c, it){
 }
 function stats(c){
   let done = 0, ver = 0, conf = 0;
-  items.forEach(it => { if (S.locked[it.k] || T(c)[it.k] || !it.text.trim()) done++; if (needsVerify(c, it)) ver++; if (M("conf", c)[it.k]) conf++; });
+  items.forEach(it => { if (S.locked[it.k] || T(c)[it.k] || !it.text.trim()) done++; if (needsVerify(c, it)) ver++; if (M("conf", c)[it.k] || engKept(it)) conf++; });
   return { done, ver, conf, total: items.length };
 }
 function fit(ta){ ta.style.height = "auto"; ta.style.height = (ta.scrollHeight + 2) + "px"; }
@@ -1641,6 +1656,24 @@ function dictHits(c, src){
 function englishEcho(src, out){
   const n = t => plainText(t).replace(/&(?!&)/g, "").replace(/\s+/g, " ").trim().toLowerCase();
   const a = n(src); return a === n(out) && (a.match(/[a-z]{2,}/g) || []).length >= 2 && !LocCore.looksItalian(src);
+}
+/* English in the native file: the string stays English, confirmed, in every language.
+   1. words: LocCore.isEnglish   2. echo: its English translation is the same text   3. ask Google (free) for the few rows that do not look Italian */
+const ENG = "English in the source";
+const engKept = it => !!(S.locked[it.k] && S.rule && S.rule[it.k] === ENG);
+const engFree = it => !S.locked[it.k] && it.text.trim() && !(S.rule && S.rule[it.k]) && !S.langs.some(l => M("edit", l.c)[it.k]);   // not unticked by hand, not being edited
+function keepEnglish(list){ const same = new Set(list.map(it => it.text)); let n = 0; items.forEach(it => { if (same.has(it.text) && !S.locked[it.k]) { S.locked[it.k] = 1; S.rule[it.k] = ENG; n++; } }); if (n) { ruled = {}; items.forEach(it => { const r = S.locked[it.k] && S.rule[it.k]; if (r) ruled[r] = (ruled[r] || 0) + 1; }); } return n; }
+async function checkEnglish(ask){
+  let n = keepEnglish(items.filter(it => engFree(it) && (LocCore.isEnglish(it.text) || (T("EN")[it.k] && englishEcho(it.text, T("EN")[it.k])))));
+  if (!ask || inClaude) return n;
+  const words = t => (plainText(t).replace(/&(?!&)/g, "").match(/[a-z]{2,}/gi) || []).length;
+  const seen = new Map(); S.engAsked = S.engAsked || {};
+  items.forEach(it => { if (engFree(it) && !S.engAsked[it.k] && !T("EN")[it.k] && words(it.text) >= 2 && !LocCore.looksItalian(it.text) && !seen.has(it.text)) seen.set(it.text, it); });
+  const q = [...seen.values()].slice(0, 600); if (!q.length) return n;
+  const out = await LocCore.googleTranslateAll(q.map(it => it.text), "en", S.keep, (u, o) => fetch(u, Object.assign({ signal: abort && abort.signal }, o)));
+  n += keepEnglish(q.filter((it, i) => out[i] && englishEcho(it.text, out[i])));
+  q.forEach(it => { S.engAsked[it.k] = 1; });
+  return n;
 }
 let DICTAPPLIED = [];
 function applyDict(langs){
@@ -2024,7 +2057,7 @@ function readFile(file){
     }
     const p = LocCore.parse(d.text);
     if (!p.count) { msg("No strings found in " + file.name + ". Is it a Localizer text export (lines like 12:\"text\")?", true, "fileMsg"); logEvent("Error", { file: file.name, note: "No strings found: not a Localizer text export" }); return; }
-    S = Object.assign(S, { name:file.name, text:d.text, enc:d.enc, base:LocCore.baseName(file.name), tr:{}, locked:{}, rule:{}, conf:{}, edit:{}, tm:{}, tmInfo:null, runs:{}, exported:0,
+    S = Object.assign(S, { name:file.name, text:d.text, enc:d.enc, base:LocCore.baseName(file.name), tr:{}, locked:{}, rule:{}, engAsked:{}, conf:{}, edit:{}, tm:{}, tmInfo:null, runs:{}, exported:0,
       file:{ size:file.size, modified:file.lastModified || null, loaded:Date.now(), by: U ? U.name + " (" + U.team + ")" : "" } });
     save(); load(); msg("", false, "fileMsg");
     logEvent("Loaded", { n: info.strings, chars: info.chars, note: kb(file.size) + " · " + ENC[d.enc] + " · " + pl(info.words, "word") + (info.html ? " · " + info.html + " HTML" : "") + (info.duplicates ? " · " + info.duplicates + " duplicates" : "") + (ruleText(ruled) ? " · never translated: " + ruleText(ruled) : "") });
@@ -2262,6 +2295,10 @@ async function run(){
     msg("Inside Claude, Google can't be called automatically. Use the steps below (Copy → translate.google.com → Paste → Apply), or open the Vercel version where Launch translates directly.", true);
     return;
   }
+  // strings already in English stay English in every language: found before anything is translated
+  $("run").disabled = true;
+  abort = null; if (eng === "google") msg("Looking for strings already in English\u2026"); let eng1 = 0; try { eng1 = await checkEnglish(eng === "google"); } catch (e) {} finally { $("run").disabled = false; msg(""); }
+  if (eng1) { save(); drawGrid(); logEvent("English kept", { n: eng1, note: pl(eng1, "row") + " already in English · same text in every language" }); }
   // the AEC-BIM dictionary first: strings that are a dictionary entry need no engine
   const fromDict = applyDict(langs);
   if (fromDict) { save(); logEvent("TM applied", { lang: langs.length === 1 ? langs[0].c : "", n: fromDict, note: "AEC-BIM dictionary · " + num(fromDict) + " whole strings" }); }
@@ -2287,6 +2324,7 @@ async function run(){
   agentUI(order[0]); const ms = $("mission"); ms.classList.remove("reveal"); void ms.offsetWidth; ms.classList.add("reveal"); VIT.busy("IT → " + order.join(" · "));
   termLog("VITRUVIUS", "Firmitas, utilitas, venustas: structure, function and form of " + num(items.length) + " strings.", "d");
   termLog("SCAN", "source UI · AEC-BIM dictionary " + num(Object.keys(dictOf(order[0])).length) + " terms · rules · memory");
+  if (eng1) termLog("ENGLISH", pl(eng1, "row") + " already in English: kept in every language", "ok");
   if (fromDict) { termLog("MEMORY", num(fromDict) + " whole strings taken from the dictionary", "ok"); DICTAPPLIED.slice(0, 12).forEach(([c, it]) => feedPush(c, it.text, T(c)[it.k], "dict", it)); }
   const t0 = performance.now(); let doneStr = 0;
   ticker = setInterval(() => { const ms = performance.now() - t0; $("tT").textContent = tplus(ms); $("tV").textContent = num(Math.round(doneStr / Math.max(.1, ms / 1000))); }, 100);
@@ -2298,11 +2336,11 @@ async function run(){
     if (abort.signal.aborted) break;
     const c = j.l.c, si = order.indexOf(c) + 1, rec = per[c] || (per[c] = { ms:0, req:0, n:0, chars:0, engine:eng, err:"" });
     setStage(si, (si - 1 + 0.5) / (STAGES.length - 1));
-    const s0 = performance.now();
+    const s0 = performance.now(), size0 = j.part.length; j.part = j.part.filter(it => !S.locked[it.k]);   // found to be English meanwhile
     try {
-      const res = await callModel({ lang:c, langName:j.l.n, context:S.ctx || LocCore.ACCA_CONTEXT, keep:S.keep, glossary: eng === "claude" ? glossaryFor(c, j.part.map(it => it.text)) : [], items:j.part.map(it => ({ k:it.k, text:it.text })) }, j.l, rec);
+      const res = !j.part.length ? {} : await callModel({ lang:c, langName:j.l.n, context:S.ctx || LocCore.ACCA_CONTEXT, keep:S.keep, glossary: eng === "claude" ? glossaryFor(c, j.part.map(it => it.text)) : [], items:j.part.map(it => ({ k:it.k, text:it.text })) }, j.l, rec);
       j.part.forEach(it => { let v = res && res[it.k]; if (typeof v === "string" && v) {
-        if (c === "EN" && englishEcho(it.text, v)) { S.locked[it.k] = 1; S.rule[it.k] = "English in the source"; rec.n++; return; }
+        if ((c === "EN" || eng === "claude") && !(S.rule && S.rule[it.k]) && englishEcho(it.text, v)) { keepEnglish([it]); rec.n++; return; }
         v = LocCore.applyAcronyms(dictOf(c), v); setMachine(c, it.k, v); rec.n++; rec.chars += it.text.length; (ranKeys[c] = ranKeys[c] || []).push(it.k); feedPush(c, it.text, v, $("engine").value, it); } });
     } catch (e) {
       if (abort.signal.aborted) break;
@@ -2310,7 +2348,7 @@ async function run(){
       msg("A batch for " + j.l.n + " failed: " + rec.err, true);
       if (e.code === "not_granted" || e.code === "rate_limited") { rec.ms += performance.now() - s0; break; }
     }
-    rec.ms += performance.now() - s0; doneStr += j.part.length; doneJobs++;
+    rec.ms += performance.now() - s0; doneStr += size0; doneJobs++;
     S.runs[c] = Object.assign({}, rec, { at: Date.now() });
     $("tS").textContent = num(doneStr) + " / " + num(total);
     const lastOfLang = !jobs.slice(doneJobs).some(x => x.l.c === c);
@@ -2422,7 +2460,8 @@ function status(box, it, ta){
   box.textContent = "";
   const c = S.cur, t = T(c)[it.k], p = issues(c, it), edited = !!M("edit", c)[it.k], conf = !!M("conf", c)[it.k];
   let sp;
-  if (S.locked[it.k]) sp = el("span", S.rule && S.rule[it.k] ? "rule" : "none", S.rule && S.rule[it.k] ? "Never translated · " + S.rule[it.k] : "Kept in native language");
+  if (engKept(it)) sp = el("span", "conf", "✓ Confirmed · English source, kept in every language");
+  else if (S.locked[it.k]) sp = el("span", S.rule && S.rule[it.k] ? "rule" : "none", S.rule && S.rule[it.k] ? "Never translated · " + S.rule[it.k] : "Kept in native language");
   else if (!t) sp = el("span", "none", it.text.trim() ? "Not translated" : "Empty in source");
   else if (conf && M("tm", c)[it.k] === 1) sp = el("span", "tm", "✓ From translation memory");
   else if (conf && t.trim() === it.text.trim()) sp = el("span", "conf", "✓ Same as source · confirmed");
@@ -2433,7 +2472,13 @@ function status(box, it, ta){
   else sp = el("span", "ok", "Translated");
   box.append(sp);
   const verify = needsVerify(c, it);
-  if (ta) ta.className = t && !S.locked[it.k] ? (verify ? "warn" : "ok") : "";
+  if (ta) ta.className = engKept(it) ? "ok" : t && !S.locked[it.k] ? (verify ? "warn" : "ok") : "";
+  // a row the check could not recognise: one click marks it as English, for all languages
+  if (t && !conf && !S.locked[it.k] && !LocCore.looksItalian(it.text) && (plainText(it.text).match(/[a-z]{2,}/gi) || []).length >= (verify ? 1 : 2) && t.trim() !== it.text.trim()) {
+    const b = el("button", "btn", "Source is English"); b.type = "button"; b.dataset.tip = "Il testo nativo è già in inglese: lo mantiene identico e confermato in tutte le lingue.";
+    b.onclick = () => { const n = keepEnglish([it]); save(); logEvent("English kept", { n, note: "ID " + it.id + " · marked by hand · every language" }); refresh(); };
+    box.append(b);
+  }
   if (t && !S.locked[it.k] && !conf && (edited || p.length || M("tm", c)[it.k] === 2)) {
     const b = el("button", "btn", edited ? "Confirm translation" : "Confirm as is"); b.type = "button";
     b.dataset.tip = edited ? "Conferma la traduzione modificata." : "Conferma la traduzione così com'è, nonostante l'avviso.";
@@ -2468,7 +2513,7 @@ function drawGrid(){
     const t = T(S.cur)[it.k] || "";
     if (flt === "empty" && (t || S.locked[it.k] || !it.text.trim())) return false;
     if (flt === "issue" && !needsVerify(S.cur, it)) return false;
-    if (flt === "conf" && !M("conf", S.cur)[it.k]) return false;
+    if (flt === "conf" && !M("conf", S.cur)[it.k] && !engKept(it)) return false;
     if (flt === "rule" && !(S.locked[it.k] && S.rule && S.rule[it.k])) return false;
     if (flt === "tm" && !M("tm", S.cur)[it.k]) return false;
     if (q && !(it.id.toLowerCase() === q || it.text.toLowerCase().includes(q) || t.toLowerCase().includes(q))) return false;
@@ -2499,13 +2544,21 @@ let GRIDOBS = null;
 let SHOWIDS = true; try { SHOWIDS = localStorage.getItem("locx_ids") !== "0"; } catch (e) {}
 $("showIds").checked = SHOWIDS;
 $("showIds").onchange = e => { SHOWIDS = e.target.checked; try { localStorage.setItem("locx_ids", SHOWIDS ? "1" : "0"); } catch (x) {} $("grid").classList.toggle("noid", !SHOWIDS); };
+$("engChk").onclick = async () => {
+  if (!S.text) return; const b = $("engChk"), t0 = b.textContent; b.disabled = true; b.textContent = "Checking\u2026";
+  let n = 0, off = false; try { abort = null; S.engAsked = {}; n = await checkEnglish(true); } catch (e) { off = true; n = -1; }
+  b.disabled = false; b.textContent = t0; save(); refresh();
+  const tot = items.filter(engKept).length;
+  if (n > 0) logEvent("English kept", { n, note: pl(n, "row") + " already in English · same text in every language" });
+  $("gridNote").textContent = (n > 0 ? pl(n, "new row") + " found. " : off ? "Google could not be reached: only the built-in check was done. " : "No new rows found. ") + pl(tot, "row") + " already in English, confirmed and kept in every language.";
+};
 function row(it, g){
     const t = T(S.cur)[it.k] || "";
     const r = el("div", "r" + (S.locked[it.k] ? " locked" : ""));
     const id = el("div", "id", it.id); id.title = "ID " + it.id + (it.n > 1 ? " · item " + (it.vi + 1) + " of " + it.n : "");
     if (it.n > 1) id.append(el("small", null, "item " + (it.vi + 1) + "/" + it.n));
     const src = el("div", "src", it.text); src.lang = "it"; src.title = id.title;
-    const ta = el("textarea"); ta.rows = 1; ta.value = t; ta.disabled = !!S.locked[it.k]; ta.setAttribute("aria-label", "Translation of ID " + it.id);
+    const ta = el("textarea"); ta.rows = 1; ta.value = S.locked[it.k] ? it.text : t; ta.disabled = !!S.locked[it.k]; ta.setAttribute("aria-label", "Translation of ID " + it.id);
     const st = el("div", "st");
     let before = t;
     ta.oninput = () => { const c = S.cur; if (ta.value) T(c)[it.k] = ta.value; else delete T(c)[it.k]; M("edit", c)[it.k] = 1; delete M("tm", c)[it.k]; delete M("conf", c)[it.k];
@@ -2516,7 +2569,7 @@ function row(it, g){
     const lk = el("label", "lock"); lk.dataset.tip = "Mantieni il testo nella lingua nativa per questa riga.";
     const cb = el("input"); cb.type = "checkbox"; cb.checked = !!S.locked[it.k]; cb.setAttribute("aria-label", "Keep native text for ID " + it.id);
     // Keep: update only this row (no full redraw, the scroll position stays)
-    cb.onchange = () => { if (cb.checked) S.locked[it.k] = 1; else delete S.locked[it.k]; r.classList.toggle("locked", cb.checked); ta.disabled = cb.checked; status(st, it, ta); save(); refreshNoGrid(); };
+    cb.onchange = () => { if (cb.checked) S.locked[it.k] = 1; else delete S.locked[it.k]; r.classList.toggle("locked", cb.checked); ta.disabled = cb.checked; ta.value = before = cb.checked ? it.text : T(S.cur)[it.k] || ""; fit(ta); status(st, it, ta); save(); refreshNoGrid(); };
     lk.append(cb, "Keep");
     r.append(id, src, ta, st, lk); g.append(r); status(st, it, ta);
     return ta;
@@ -2665,7 +2718,7 @@ $("reset").onclick = () => {
   const had = S.name;
   if (abort) abort.abort();
   const tl = teamLang();
-  S = Object.assign(S, { name:"", text:"", enc:"ansi", base:"", outEnc:"same", tr:{}, locked:{}, rule:{}, conf:{}, edit:{}, tm:{}, tmInfo:null, ctx:"", keep:"", fillIt:true, file:null, runs:{}, exported:0 });
+  S = Object.assign(S, { name:"", text:"", enc:"ansi", base:"", outEnc:"same", tr:{}, locked:{}, rule:{}, engAsked:{}, conf:{}, edit:{}, tm:{}, tmInfo:null, ctx:"", keep:"", fillIt:true, file:null, runs:{}, exported:0 });
   msg("", false, "tmMsg");
   if (tl && S.langs.some(x => x.c === tl)) { S.langs.forEach(x => x.on = x.c === tl); S.cur = tl; }
   save();
