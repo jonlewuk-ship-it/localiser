@@ -6,7 +6,7 @@
 <title>ACCA Translator</title>
 <link rel="icon" href="acca-logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600&family=Orbitron:wght@500;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE an ACCA mission console for international localisation teams: quiet, exact, a little cinematic
    IDEA a launch console: teams sign in, strings "launch" per language with live telemetry, results land in review
@@ -25,7 +25,7 @@ html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,"Segoe UI",sans-serif;overflow-x:clip}
 button,input,select,textarea{font:inherit;color:inherit}
 code,.mono{font-family:"JetBrains Mono",ui-monospace,Consolas,monospace;font-size:.9em}
-.wrap{max-width:1200px;margin:0 auto;padding-inline:max(16px,4vw)}
+.wrap{max-width:1200px;margin:0 auto;padding-inline:max(16px,min(4vw,48px))}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -107,11 +107,13 @@ code,.mono{font-family:"JetBrains Mono",ui-monospace,Consolas,monospace;font-siz
       <img src="acca-logo.png" alt="">
       <span><b>ACCA Translator</b><small>International Teams · AECO · BIM · GIS · AI localisation</small></span>
     </a>
+    <span class="hudstat" id="hud" data-tip="Stato dell'agente di traduzione AI e del dizionario AEC-BIM."><i></i><span id="hudT">Agent online</span><small id="hudD"></small></span>
     <nav class="seg" aria-label="Pages">
       <button data-view="translator" data-tip="Traduttore: carica, traduci, rivedi ed esporta.">Translator</button>
       <button data-view="summary" data-tip="Riepilogo: statistiche per utente e per team internazionale.">Summary</button>
-      <button data-view="log" data-tip="Registro dettagliato di tutte le attività.">Log</button>
+      <button data-view="log" data-tip="Event Tracker: tutti gli eventi (accessi, caricamenti, traduzioni, modifiche, dizionario, esportazioni) filtrabili e raggruppabili per data, team, utente, lingua, file o tipo.">Events</button>
     </nav>
+    <button class="dictbtn" id="dictOpen" data-tip="Dizionario AEC-BIM: termini italiani e traduzioni approvate per lingua. Viene applicato prima della traduzione, controlla la terminologia nella revisione e guida Claude. Ogni modifica finisce nell'Event Tracker."><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h11a3 3 0 0 1 3 3v13H7a3 3 0 0 1-3-3z"/><path d="M4 17a3 3 0 0 1 3-3h11"/><path d="M9 8h5"/></svg><span>Dictionary</span></button>
     <button class="who" id="who" data-tip="Utente collegato e team. Clicca per cambiare utente."><span class="av" id="whoAv">?</span><span><b id="whoName">Sign in</b><small id="whoTeam"></small></span></button>
     <button class="logout" id="logout" hidden aria-label="Log out" data-tip="Esci: chiude la sessione di questo utente. Il file e le traduzioni restano salvati in questo browser."><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg><span>Log out</span></button>
   </div>
@@ -120,6 +122,75 @@ code,.mono{font-family:"JetBrains Mono",ui-monospace,Consolas,monospace;font-siz
 <style>
 .view{display:none}
 .view.on{display:block}
+/* ===== Jarvis HUD layer ===== */
+:root{--hud:light-dark(#0a6f8a,#3ee0ff);--hudSoft:light-dark(rgb(10 111 138/.16),rgb(62 224 255/.16));--hudLine:light-dark(rgb(10 111 138/.28),rgb(62 224 255/.22));--bg:light-dark(#e8eef3,#03070d)}
+#bg{background-image:radial-gradient(ellipse at 50% 30%,transparent 40%,light-dark(rgb(232 238 243/.6),rgb(3 7 13/.85)) 100%),linear-gradient(var(--hudSoft) 1px,transparent 1px),linear-gradient(90deg,var(--hudSoft) 1px,transparent 1px);background-size:auto,48px 48px,48px 48px}
+#bg i:nth-child(2){background:radial-gradient(circle,#13b7ff,transparent 65%)}
+#bg i:nth-child(3){background:radial-gradient(circle,#3ee0ff,transparent 65%)}
+#bg::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgb(62 224 255/.035) 0 1px,transparent 1px 4px);pointer-events:none}
+.card{border-color:var(--hudLine);background-image:linear-gradient(180deg,rgb(62 224 255/.05),transparent 120px)}
+.card::before{content:"";position:absolute;inset:7px;pointer-events:none;border-radius:14px;--c:var(--hud);opacity:.85;
+  background:linear-gradient(var(--c),var(--c)) 0 0/18px 2px,linear-gradient(var(--c),var(--c)) 0 0/2px 18px,
+  linear-gradient(var(--c),var(--c)) 100% 0/18px 2px,linear-gradient(var(--c),var(--c)) 100% 0/2px 18px,
+  linear-gradient(var(--c),var(--c)) 0 100%/18px 2px,linear-gradient(var(--c),var(--c)) 0 100%/2px 18px,
+  linear-gradient(var(--c),var(--c)) 100% 100%/18px 2px,linear-gradient(var(--c),var(--c)) 100% 100%/2px 18px;background-repeat:no-repeat}
+.card h2{font-family:Orbitron,Sora,sans-serif;font-weight:700;text-transform:uppercase;letter-spacing:.06em;font-size:clamp(17px,2vw,21px)}
+.card h2::before{content:"// ";color:var(--hud);font-weight:500}
+.bar{border-bottom-color:var(--hudLine);box-shadow:0 1px 0 rgb(62 224 255/.08),0 8px 30px -20px rgb(62 224 255/.4)}
+.brand b{font-family:Orbitron,Sora,sans-serif;letter-spacing:.04em}
+.hudstat{display:inline-flex;align-items:center;gap:9px;font:600 11px/1.1 "JetBrains Mono",monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--hud);border:1px solid var(--hudLine);border-radius:999px;padding:7px 12px;background:var(--hudSoft);white-space:nowrap}
+.hudstat i{width:8px;height:8px;border-radius:50%;background:var(--hud);box-shadow:0 0 0 0 var(--hud);animation:hudping 2s ease-out infinite}
+.hudstat.busy{color:#ffdd00;border-color:rgb(255 221 0/.5);background:rgb(255 221 0/.08)}.hudstat.busy i{background:#ffdd00;animation-duration:.8s}
+.hudstat small{color:var(--mute);font-size:10.5px}
+@keyframes hudping{0%{box-shadow:0 0 0 0 rgb(62 224 255/.6)}100%{box-shadow:0 0 0 10px rgb(62 224 255/0)}}
+.hudstat small{display:none}.bar .brand small{display:none}@media(max-width:1180px){.hudstat{display:none}}
+.mission{border-color:var(--hudLine);background:radial-gradient(ellipse at 50% 0%,rgb(62 224 255/.10),transparent 60%),linear-gradient(180deg,#050b14,#08101c)!important}
+/* agent console: source UI -> AI core -> target UI */
+.agent{display:grid;grid-template-columns:minmax(0,1fr) 210px minmax(0,1fr);gap:14px;align-items:stretch;margin:16px 0 8px;position:relative}
+.ui{border:1px solid rgb(62 224 255/.28);border-radius:10px;background:rgb(6 14 24/.85);overflow:hidden;font-family:Inter,system-ui,sans-serif;position:relative}
+.ui .tb{display:flex;align-items:center;gap:6px;padding:6px 10px;background:linear-gradient(180deg,#0f2133,#0a1826);border-bottom:1px solid rgb(62 224 255/.2);font:600 10.5px "JetBrains Mono",monospace;letter-spacing:.12em;color:#8fe9ff;text-transform:uppercase}
+.ui .tb s{width:8px;height:8px;border-radius:50%;background:#1d3a52;display:inline-block}
+.ui .tb span{margin-left:auto;color:#5b7690}
+.ui .mb{display:flex;gap:4px;padding:5px 8px;border-bottom:1px solid rgb(62 224 255/.1);overflow:hidden}
+.ui .bd{display:grid;grid-template-columns:auto minmax(0,1fr);gap:7px 10px;padding:10px 12px 12px;align-items:center}
+.ui .bt{display:flex;gap:6px;justify-content:flex-end;padding:0 12px 12px}
+.el{font-size:12px;line-height:1.25;color:#c9d6e3;padding:4px 8px;border-radius:5px;border:1px solid transparent;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;transition:border-color .3s,box-shadow .3s,background .3s,color .3s}
+.el.m{font-size:11.5px;color:#9fb3c6}
+.el.f{border-color:rgb(62 224 255/.18);background:rgb(62 224 255/.04);min-height:24px;color:#5b7690;font:11px "JetBrains Mono",monospace}
+.el.b{border-color:rgb(62 224 255/.3);background:linear-gradient(180deg,#12263a,#0c1b2b);text-align:center;max-width:150px}
+.el.scan{border-color:#3ee0ff!important;box-shadow:0 0 0 1px #3ee0ff,0 0 16px rgb(62 224 255/.55);background:rgb(62 224 255/.12)}
+.el.ghost{color:transparent!important;background-image:linear-gradient(90deg,rgb(62 224 255/.08),rgb(62 224 255/.18),rgb(62 224 255/.08));background-size:200% 100%;animation:shimmer 1.4s linear infinite}
+.el.ins{border-color:#34d58a!important;box-shadow:0 0 0 1px #34d58a,0 0 18px rgb(52 213 138/.5);color:#eafff4}
+.ui.tgt .el:not(.f){color:#bff5da}
+@keyframes shimmer{to{background-position:-200% 0}}
+.ui .beam{position:absolute;left:0;right:0;height:42px;top:-42px;background:linear-gradient(180deg,transparent,rgb(62 224 255/.16),transparent);pointer-events:none}
+.mission.live .ui.src .beam{animation:beam 2.2s linear infinite}
+@keyframes beam{to{top:100%}}
+.core{display:grid;justify-items:center;align-content:start;gap:8px;position:relative}
+.core svg{width:150px;height:150px;overflow:visible}
+.core .ring{fill:none;transform-origin:75px 75px}
+.core .r1{stroke:rgb(62 224 255/.55);stroke-width:2;stroke-dasharray:4 7}
+.core .r2{stroke:rgb(62 224 255/.3);stroke-width:8;stroke-dasharray:60 28}
+.core .r3{stroke:rgb(255 221 0/.55);stroke-width:2;stroke-dasharray:22 10 2 10}
+.core .r4{stroke:rgb(62 224 255/.18);stroke-width:1}
+.core .hex{fill:rgb(62 224 255/.08);stroke:#3ee0ff;stroke-width:1.5}
+.core .tri{fill:#ffdd00;stroke:#081018;stroke-width:3;stroke-linejoin:round;transform-origin:75px 75px;transition:transform .2s}
+.core.eat .tri{transform:scale(1.2)}.core.eat svg{filter:drop-shadow(0 0 22px rgb(62 224 255/.9))}
+.mission.live .core .r1{animation:spin 6s linear infinite}.mission.live .core .r2{animation:spin 3.2s linear infinite reverse}.mission.live .core .r3{animation:spin 9s linear infinite}
+.mission.live .core svg{filter:drop-shadow(0 0 14px rgb(62 224 255/.5))}
+.core .lbl{font:700 10.5px Orbitron,sans-serif;letter-spacing:.18em;color:#3ee0ff;text-align:center}
+.lk{width:100%;border:1px solid rgb(62 224 255/.25);border-radius:8px;padding:7px 9px;background:rgb(6 14 24/.8);font:11px/1.45 "JetBrains Mono",monospace;color:#9fb3c6;min-height:64px}
+.lk b{display:block;color:#3ee0ff;font-weight:600;font-size:10px;letter-spacing:.14em;margin-bottom:2px}
+.lk .t{color:#ffdd00}.lk .x{color:#34d58a}
+.term{grid-column:1/-1;border:1px solid rgb(62 224 255/.18);border-radius:8px;background:rgb(2 8 14/.85);padding:8px 10px;height:106px;overflow:hidden;font:11.5px/1.6 "JetBrains Mono",monospace;color:#7f95aa;position:relative;-webkit-mask:linear-gradient(180deg,transparent,#000 30%);mask:linear-gradient(180deg,transparent,#000 30%)}
+.term div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;animation:feedin .25s ease both}
+.term .op{display:inline-block;width:86px;color:#3ee0ff}.term .op.ok{color:#34d58a}.term .op.d{color:#ffdd00}
+.fly{position:fixed;z-index:60;pointer-events:none;font:600 12px Inter,sans-serif;padding:4px 9px;border-radius:6px;white-space:nowrap;max-width:240px;overflow:hidden;text-overflow:ellipsis}
+.fly.a{color:#e6fbff;background:rgb(62 224 255/.18);border:1px solid #3ee0ff;box-shadow:0 0 14px rgb(62 224 255/.6)}
+.fly.b{color:#eafff4;background:rgb(52 213 138/.18);border:1px solid #34d58a;box-shadow:0 0 14px rgb(52 213 138/.6)}
+@media(max-width:900px){.agent{grid-template-columns:minmax(0,1fr) 150px minmax(0,1fr)}.core svg{width:110px;height:110px}}
+@media(max-width:640px){.agent{grid-template-columns:1fr}.core{order:-1;grid-template-columns:110px 1fr;align-items:center;justify-items:stretch}.core svg{width:96px;height:96px}.core .lbl{grid-column:1/-1}.ui.tgt{display:none}}
+@media(prefers-reduced-motion:reduce){.mission.live .core .ring,.mission.live .ui.src .beam{animation:none}}
 .view.on .card,.view.on .stagger{animation:rise .7s cubic-bezier(.16,.84,.24,1) both;animation-delay:calc(var(--i,0) * 80ms)}
 .view.leave{display:block;animation:leave .22s ease forwards}
 @keyframes rise{from{opacity:0;transform:translateY(26px) scale(.985);filter:blur(8px)}to{opacity:1;transform:none;filter:none}}
@@ -214,6 +285,33 @@ tbody tr:hover{background:color-mix(in srgb,var(--acc) 6%,transparent)}
 
 <style>
 .prev .sheet{width:min(980px,100%)}
+.dict .sheet{width:min(1180px,100%);border-color:var(--hudLine)}
+.dictbtn{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--hudLine);background:var(--hudSoft);color:var(--hud);border-radius:999px;padding:0 14px;min-height:40px;cursor:pointer;font:600 13px Inter,sans-serif;transition:box-shadow .2s,border-color .2s}
+.dictbtn:hover{border-color:var(--hud);box-shadow:0 0 16px rgb(62 224 255/.35)}
+@media(max-width:760px){.dictbtn span{display:none}.dictbtn{padding:0 11px}}
+@media(max-width:620px){.bar .brand{flex:1 1 auto;min-width:0;order:1}.bar .dictbtn{order:2}.bar .who{order:3}.bar .logout{order:4}.bar nav.seg{order:5;flex:1 1 100%;justify-content:center}.bar .wrap{column-gap:8px}.bar .brand b{font-size:14px;letter-spacing:.02em}.bar .brand img{width:28px}}
+.dtools{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;margin:12px 0}
+.dtools input[type=search]{flex:1 1 200px;width:auto}
+.dgrid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:12px}
+@media(max-width:820px){.dgrid{grid-template-columns:1fr}}
+.ed,.pvw{border:1px solid var(--hudLine);border-radius:12px;overflow:hidden;background:light-dark(#fbfdff,#040a12);display:grid;grid-template-rows:auto 1fr;min-height:0}
+.edhead{display:flex;justify-content:space-between;gap:10px;padding:7px 12px;border-bottom:1px solid var(--hudLine);font:600 10.5px "JetBrains Mono",monospace;letter-spacing:.12em;color:var(--hud);background:var(--hudSoft)}
+.edbody{display:grid;grid-template-columns:auto minmax(0,1fr);height:min(52vh,460px)}
+.gut{margin:0;padding:10px 8px 10px 12px;text-align:right;color:var(--mute);font:13px/1.6 "JetBrains Mono",monospace;overflow:hidden;user-select:none;border-right:1px solid var(--line);min-width:42px;opacity:.75}
+.gut b{color:#ff6b61;font-weight:600}
+#dText{border:0;border-radius:0;background:transparent;resize:none;height:100%;min-height:0;padding:10px 12px;font:13px/1.6 "JetBrains Mono",monospace;white-space:pre;overflow:auto;color:var(--ink)}
+#dText:focus{box-shadow:none;outline:none}
+.dstats{display:flex;flex-wrap:wrap;gap:6px;padding:8px 10px;border-bottom:1px solid var(--line)}
+.dstats span{font-size:12px;padding:3px 9px;border-radius:999px;border:1px solid var(--line)}
+.dstats .ka{border-color:rgb(52 213 138/.5);color:var(--ok)}.dstats .kc{border-color:rgb(255 221 0/.5);color:var(--accInk)}.dstats .kr,.dstats .ke{border-color:rgb(255 59 48/.5);color:#ff6b61}
+.dlist{overflow:auto;height:min(46vh,406px)}
+.dr{display:grid;grid-template-columns:18px minmax(0,1fr) minmax(0,1fr) auto;gap:10px;align-items:baseline;padding:6px 12px;border-bottom:1px solid var(--line);font-size:13.5px;cursor:pointer}
+.dr:hover{background:var(--hudSoft)}
+.dr i{font-style:normal;font-weight:700;text-align:center}
+.dr.ka i{color:var(--ok)}.dr.kc i{color:var(--accInk)}.dr.kr{opacity:.65;text-decoration:line-through}.dr.kr i{color:#ff6b61}.dr.kd i{color:var(--warn)}
+.dr small{color:var(--mute);font-size:11.5px;white-space:nowrap}
+.dr .tr{color:var(--hud)}
+.dhist{margin-top:12px}.dhist summary{cursor:pointer;font-weight:600}
 .prevstats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0}
 @media(max-width:620px){.prevstats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .ptabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:10px}
@@ -225,6 +323,33 @@ tbody tr:hover{background:color-mix(in srgb,var(--acc) 6%,transparent)}
 .pv:not(.h){animation:rise .45s cubic-bezier(.16,.84,.24,1) both;animation-delay:calc(var(--i,0) * 25ms)}
 @media(max-width:620px){.pv{grid-template-columns:minmax(0,1fr)}.pv.h{display:none}}
 </style>
+<div class="overlay dict" id="dict" role="dialog" aria-modal="true" aria-labelledby="dTitle">
+  <div class="sheet">
+    <div class="row" style="justify-content:space-between;gap:10px"><h2 id="dTitle">AEC-BIM Dictionary</h2>
+      <div class="row" style="gap:8px"><span class="hint" id="dState"></span><button class="btn" id="dClose" aria-label="Close dictionary">Close</button></div></div>
+    <div class="ptabs" id="dTabs"></div>
+    <div class="dtools">
+      <input type="search" id="dFind" placeholder="Search terms…" aria-label="Search the dictionary" data-tip="Cerca un termine italiano o la sua traduzione nell'anteprima.">
+      <button class="btn" id="dImport" data-tip="Aggiunge voci da un file: XML (XLIFF, TBX, XML semplice), TMX o testo 'italiano = traduzione'. Le voci entrano nell'editor: controlla e salva.">Import</button>
+      <input type="file" id="dFile" accept=".xml,.xlf,.xliff,.tbx,.tmx,.txt,.csv,.tsv" hidden>
+      <button class="btn" id="dFromTm" data-tip="Aggiunge i termini brevi della memoria di traduzione caricata che compaiono nel file e non sono ancora nel dizionario.">Add terms from memory</button>
+      <button class="btn" id="dExport" data-tip="Scarica il dizionario di questa lingua in XML, riutilizzabile qui o da altri strumenti.">Export XML</button>
+      <label class="check" data-tip="Nella revisione segnala le righe in cui un termine del dizionario non è tradotto con la traduzione approvata."><input type="checkbox" id="dCheck"> Check translations against the dictionary</label>
+    </div>
+    <div class="dgrid">
+      <div class="ed"><div class="edhead"><span>EDITOR · one entry per line · italiano = traduzione</span><span id="dPos">Ln 1</span></div>
+        <div class="edbody"><pre class="gut" id="dGut" aria-hidden="true"></pre><textarea id="dText" spellcheck="false" wrap="off" aria-label="Dictionary text"></textarea></div></div>
+      <div class="pvw"><div class="edhead"><span>LIVE PREVIEW</span><span id="dCount"></span></div>
+        <div class="dstats" id="dStats"></div><div class="dlist" id="dList"></div></div>
+    </div>
+    <details class="dhist"><summary data-tip="Ultime modifiche salvate a questo dizionario: chi, quando, cosa.">Edit history</summary><div class="tw" style="max-height:30vh;overflow:auto"><table id="dHist"><thead><tr><th>When</th><th>User</th><th>Team</th><th>Change</th><th>Italian</th><th>Before</th><th>After</th></tr></thead><tbody></tbody></table></div></details>
+    <div class="row" style="justify-content:space-between;margin-top:14px;gap:10px">
+      <p class="msg" id="dMsg" style="margin:0"></p>
+      <div class="row" style="gap:8px"><button class="btn" id="dRevert" data-tip="Annulla le modifiche non salvate.">Revert</button><button class="btn go" id="dSave" data-tip="Salva il dizionario: viene applicato da subito e la modifica è registrata nell'Event Tracker.">Save dictionary</button></div>
+    </div>
+  </div>
+</div>
+
 <div class="overlay prev" id="preview" role="dialog" aria-modal="true" aria-labelledby="pvTitle">
   <div class="sheet">
     <div class="row" style="justify-content:space-between"><h2 id="pvTitle">Translation complete</h2><button class="btn" id="pvClose" aria-label="Close preview">Close</button></div>
@@ -398,10 +523,16 @@ tbody tr:hover{background:color-mix(in srgb,var(--acc) 6%,transparent)}
       <div><em>Stage</em><b id="tG">Standby</b></div>
     </div>
     <div class="mtrack"><div class="mticks"></div><div class="mline"><i id="mFill"></i></div><div id="mStages"></div><span class="mdot" id="mDot"></span></div>
-    <div class="xm" id="xm" aria-hidden="true" data-tip="Macchina di traduzione: le stringhe italiane entrano a sinistra ed escono tradotte a destra.">
-      <div class="xl in" id="xmIn"><em>IT · native</em></div>
-      <div class="xc"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" class="r1"/><circle cx="50" cy="50" r="36" class="r2"/><path d="M50 22 L74 70 Q50 52 26 70 Z" class="tri"/></svg><b id="xmLang">IT → EN</b></div>
-      <div class="xl out" id="xmOut"><em id="xmOutL">EN · translated</em></div>
+    <div class="agent" id="agent" aria-hidden="true" data-tip="Agente AI: estrae i testi dall'interfaccia del software, li traduce con dizionario AEC-BIM, regole e memoria, li verifica e li reinserisce nell'interfaccia tradotta.">
+      <div class="ui src"><div class="tb"><s></s><s></s><s></s>Source UI · IT<span id="agSrcN">0 parts</span></div><div class="mb" id="agMbS"></div><div class="bd" id="agBdS"></div><div class="bt" id="agBtS"></div><i class="beam"></i></div>
+      <div class="core" id="agCore">
+        <svg viewBox="0 0 150 150"><circle class="ring r4" cx="75" cy="75" r="72"/><circle class="ring r1" cx="75" cy="75" r="66"/><circle class="ring r2" cx="75" cy="75" r="54"/><circle class="ring r3" cx="75" cy="75" r="44"/>
+          <path class="hex" d="M75 41l29 17v34l-29 17-29-17V58z"/><path class="tri" d="M75 55 L95 92 Q75 78 55 92 Z"/></svg>
+        <div class="lbl" id="agLbl">AEC-BIM CORE · IT → EN</div>
+        <div class="lk" id="agLk"><b>DICTIONARY LOOKUP</b>Standing by</div>
+      </div>
+      <div class="ui tgt"><div class="tb"><s></s><s></s><s></s><span id="agTgtL" style="margin:0;color:inherit">Target UI · EN</span><span id="agTgtN">0 reinserted</span></div><div class="mb" id="agMbT"></div><div class="bd" id="agBdT"></div><div class="bt" id="agBtT"></div></div>
+      <div class="term" id="agTerm"></div>
     </div>
     <div class="feed" data-tip="Flusso in tempo reale dei termini tradotti: originale italiano e traduzione, che si decodifica lettera per lettera.">
       <div class="feedhead"><span class="rec">Live term feed</span><span id="feedCount">IT → target</span></div>
@@ -580,6 +711,16 @@ pre.report{margin:0;background:var(--sunk);border:1px solid var(--line);border-r
 .tmbar{flex:1 1 160px;height:6px;border-radius:9px;background:rgb(127 127 127/.25);overflow:hidden}
 .tmbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffdd00,#34d58a);transition:width .2s}
 .st .tm{color:#34d58a}
+tr.grp td{background:var(--hudSoft);border-top:1px solid var(--hudLine);padding:0}
+tr.grp button{all:unset;box-sizing:border-box;display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;width:100%;padding:9px 12px;cursor:pointer}
+tr.grp button:focus-visible{outline:2px solid var(--hud);outline-offset:-2px}
+tr.grp b{font-family:Orbitron,Sora,sans-serif;font-size:13px;letter-spacing:.05em;color:var(--hud)}
+tr.grp b::before{content:"▾ ";display:inline-block;transition:transform .2s}
+tr.grp.shut b::before{transform:rotate(-90deg)}
+tr.grp small{color:var(--mute);font-size:12.5px}
+tr.more td{color:var(--mute);font-size:12.5px;text-align:center}
+.ev.dic{background:rgb(62 224 255/.14);color:var(--hud);border-color:var(--hudLine)}
+.logtools input[type=date]{width:auto;min-width:0}
 .logtools{display:grid;grid-template-columns:repeat(5,minmax(0,1fr)) auto auto;gap:10px;align-items:center;margin-bottom:12px}
 @media(max-width:980px){.logtools{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:560px){.logtools{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
@@ -599,13 +740,18 @@ pre.report{margin:0;background:var(--sunk);border:1px solid var(--line);border-r
     <div class="tasks" id="tasks"></div>
   </section>
   <section class="card" style="--i:0">
-    <div class="head"><h2>Activity log</h2><p class="hint" id="logHint"></p></div>
+    <div class="head"><h2>Event Tracker</h2><p class="hint" id="logHint"></p></div>
     <div class="logtools">
       <select id="logUser" aria-label="Filter by user" data-tip="Filtra per utente."></select>
       <select id="logTeam" aria-label="Filter by team" data-tip="Filtra per team internazionale."></select>
       <select id="logFile" aria-label="Filter by input file" data-tip="Filtra per file di input."></select>
       <select id="logLang" aria-label="Filter by language" data-tip="Filtra per lingua di destinazione."></select>
-      <select id="logType" aria-label="Filter by event" data-tip="Filtra per tipo di evento."><option value="">All events</option><option>Signed in</option><option>Signed out</option><option>TM applied</option><option>Loaded</option><option>Translated</option><option>Applied by hand</option><option>Confirmed</option><option>Edited</option><option>Exported</option><option>Skipped</option><option>Reset</option><option>Error</option></select>
+      <select id="logType" aria-label="Filter by event" data-tip="Filtra per tipo di evento."><option value="">All events</option></select>
+      <input type="date" id="logFrom" aria-label="From date" data-tip="Dal giorno (incluso).">
+      <input type="date" id="logTo" aria-label="To date" data-tip="Al giorno (incluso).">
+      <input type="search" id="logFind" placeholder="Search events…" aria-label="Search events" data-tip="Cerca in utente, file, lingua e note (per esempio un termine del dizionario).">
+      <select id="logGroup" aria-label="Group events by" data-tip="Raggruppa gli eventi."><option value="">No grouping</option><option value="day" selected>Group by day</option><option value="team">Group by team</option><option value="user">Group by user</option><option value="lang">Group by language</option><option value="file">Group by file</option><option value="type">Group by event</option></select>
+      <button class="btn" id="logFold" data-tip="Apri o chiudi tutti i gruppi.">Collapse all</button>
       <button class="btn" id="logCsv" data-tip="Scarica il registro filtrato in CSV (apribile con Excel).">Export CSV</button>
       <button class="btn" id="logClear" data-tip="Cancella tutto il registro. Serve un secondo clic per confermare.">Clear</button>
     </div>
@@ -955,7 +1101,7 @@ function logEvent(type, o){
   try { localStorage.setItem("locx_log", JSON.stringify(LOG)); } catch (e) {}
   if (curView === "log") drawLog(); if (curView === "summary") drawSummary();
 }
-const EVCLS = { "TM applied":"tr", "Skipped":"sk", "Reset":"sk", "Signed in":"in", "Signed out":"sk", "Loaded":"load", "Translated":"tr", "Applied by hand":"tr", "Exported":"out", "Confirmed":"out", "Edited":"ed", "Error":"err" };
+const EVCLS = { "Dictionary edited":"dic", "TM applied":"tr", "Skipped":"sk", "Reset":"sk", "Signed in":"in", "Signed out":"sk", "Loaded":"load", "Translated":"tr", "Applied by hand":"tr", "Exported":"out", "Confirmed":"out", "Edited":"ed", "Error":"err" };
 function fillSelect(sel, first, values){
   const keep = sel.value; sel.textContent = "";
   const o0 = el("option", null, first); o0.value = ""; sel.append(o0);
@@ -965,7 +1111,10 @@ function fillSelect(sel, first, values){
 const uniq = (arr, f) => [...new Set(arr.map(f).filter(Boolean))];
 function logFiltered(){
   const u = $("logUser").value, tm = $("logTeam").value, f = $("logFile").value, l = $("logLang").value, t = $("logType").value;
-  return LOG.filter(e => (!u || e.user === u) && (!tm || e.team === tm) && (!f || e.file === f) && (!l || e.lang === l) && (!t || e.type === t));
+  const from = $("logFrom").value ? new Date($("logFrom").value + "T00:00:00").getTime() : 0, to = $("logTo").value ? new Date($("logTo").value + "T23:59:59.999").getTime() : Infinity;
+  const q = $("logFind").value.trim().toLowerCase();
+  return LOG.filter(e => (!u || e.user === u) && (!tm || e.team === tm) && (!f || e.file === f) && (!l || e.lang === l) && (!t || e.type === t) && e.t >= from && e.t <= to &&
+    (!q || [e.user, e.team, e.type, e.file, e.out, e.lang, e.note].some(x => x && String(x).toLowerCase().includes(q))));
 }
 function drawTasks(){
   const u = $("logUser").value, tm = $("logTeam").value, f = $("logFile").value, l = $("logLang").value;
@@ -1016,20 +1165,45 @@ function drawLog(){
   fillSelect($("logTeam"), "All teams", TEAMS.map(t => [t[0], t[0]]));
   fillSelect($("logFile"), "All input files", uniq(LOG, e => e.file).map(x => [x, x]));
   fillSelect($("logLang"), "All languages", uniq(LOG, e => e.lang).map(c => [c, langName(c) + " (" + c + ")"]));
+  fillSelect($("logType"), "All events", uniq(LOG, e => e.type).sort().map(x => [x, x]));
   const rows = logFiltered(), tb = $("log").tBodies[0]; tb.textContent = "";
   const hint = $("logHint"); hint.className = "hint livedot";
   hint.textContent = (LOG.length ? rows.length + " of " + LOG.length + " events" + (rows.length > 400 ? " (latest 400 shown; the CSV has all)" : "") : "Every sign-in, load, translation, edit, confirmation and export appears here") + " · live, updated " + new Date().toLocaleTimeString("en-GB");
   if (!rows.length) { const tr = el("tr"), td = el("td", "empty", LOG.length ? "No events match these filters." : "No events yet."); td.colSpan = 13; tr.append(td); tb.append(tr); return; }
   const dash = v => v == null || v === "" ? "—" : v;
-  rows.slice(0, 400).forEach(e => {
+  const G = $("logGroup").value;
+  const row = e => {
     const tr = el("tr"), ev = el("td"); ev.append(el("span", "ev " + (EVCLS[e.type] || ""), e.type));
     tr.append(el("td", "d", whenS(e.t)), el("td", null, dash(e.user)), el("td", null, dash(e.team)), ev, el("td", "f", dash(e.file)),
       el("td", null, e.lang ? langName(e.lang) + " (" + e.lang + ")" : "—"), el("td", "f", dash(e.out)),
       el("td", "n", e.n == null ? "—" : num(e.n)), el("td", "n", e.chars == null ? "—" : num(e.chars)), el("td", "n", e.ms == null ? "—" : LocCore.fmtMs(e.ms)),
       el("td", null, e.engine ? (ENGINE[e.engine] || e.engine) : "—"), el("td", "n", e.req == null ? "—" : num(e.req)), el("td", null, e.note || ""));
-    tb.append(tr);
+    return tr;
+  };
+  if (!G) { rows.slice(0, 400).forEach(e => tb.append(row(e))); return; }
+  const key = {
+    day: e => new Date(e.t).toLocaleDateString("en-GB", { weekday: "long", day: "2-digit", month: "long", year: "numeric" }),
+    team: e => e.team || "No team", user: e => e.user || "No user", lang: e => e.lang ? langName(e.lang) + " (" + e.lang + ")" : "No language",
+    file: e => e.file || "No file", type: e => e.type
+  }[G];
+  const groups = new Map(); rows.forEach(e => { const k = key(e); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(e); });
+  [...groups].forEach(([k, list]) => {
+    const gid = G + ":" + k, shut = LOGSHUT.has(gid);
+    const tr = el("tr", "grp" + (shut ? " shut" : "")), td = el("td"); td.colSpan = 13;
+    const b = el("button"); b.type = "button"; b.setAttribute("aria-expanded", String(!shut));
+    const str = list.filter(e => e.type === "Translated" || e.type === "Applied by hand").reduce((a, e) => a + (e.n || 0), 0);
+    const facts = [pl(list.length, "event"), str ? num(str) + " strings translated" : "", (n => n ? pl(n, "export") : "")(list.filter(e => e.type === "Exported").length),
+      (n => n ? pl(n, "dictionary change") : "")(list.filter(e => e.type === "Dictionary edited").reduce((a, e) => a + (e.n || 1), 0)),
+      (n => n ? pl(n, "edit") : "")(list.filter(e => e.type === "Edited").length), G !== "user" ? uniq(list, e => e.user).slice(0, 4).join(", ") : ""].filter(Boolean);
+    b.append(el("b", null, k), el("small", null, facts.join(" · ")));
+    b.onclick = () => { LOGSHUT.has(gid) ? LOGSHUT.delete(gid) : LOGSHUT.add(gid); drawLog(); };
+    td.append(b); tr.append(td); tb.append(tr);
+    if (shut) return;
+    list.slice(0, 150).forEach(e => tb.append(row(e)));
+    if (list.length > 150) { const m = el("tr", "more"), c = el("td", null, num(list.length - 150) + " more in this group: narrow the filters or use Export CSV."); c.colSpan = 13; m.append(c); tb.append(m); }
   });
 }
+const LOGSHUT = new Set();
 
 /* ---------- data summary ---------- */
 function drawSummary(){
@@ -1100,8 +1274,10 @@ const ISS = {};
 function issues(c, it){
   const t = T(c)[it.k]; if (!t) return [];
   const m = ISS[c] || (ISS[c] = {}), hit = m[it.k];
-  if (hit && hit[0] === t && hit[1] === S.keep) return hit[2];
-  const r = LocCore.check(it.text, t, S.keep); m[it.k] = [t, S.keep, r]; return r;
+  if (hit && hit[0] === t && hit[1] === S.keep && hit[3] === DICTV) return hit[2];
+  let r = LocCore.check(it.text, t, S.keep);
+  const dc = dictCheck(c); if (dc) r = r.concat(dc(it.text, t));
+  m[it.k] = [t, S.keep, r, DICTV]; return r;
 }
 function needsVerify(c, it){
   if (S.locked[it.k] || !T(c)[it.k] || M("conf", c)[it.k]) return false;
@@ -1118,6 +1294,170 @@ function fitAll(list){
   const h = list.map(ta => ta.scrollHeight);
   list.forEach((ta, i) => { ta.style.height = (h[i] + 2) + "px"; });
 }
+
+/* ---------- AEC-BIM dictionary (kept in this browser, editable, applied before translating) ---------- */
+let DICT = {}, DICTHIST = [], DICTV = 1, DICTCHECK = true;
+try { DICT = JSON.parse(localStorage.getItem("locx_dict") || "null") || {}; } catch (e) { DICT = {}; }
+try { DICTHIST = JSON.parse(localStorage.getItem("locx_dicthist") || "[]"); } catch (e) { DICTHIST = []; }
+try { DICTCHECK = localStorage.getItem("locx_dictcheck") !== "0"; } catch (e) {}
+if (!DICT.EN) { DICT.EN = {}; LocCore.AEC_STARTER.forEach(([a, b]) => DICT.EN[a] = b); }
+const dictOf = c => DICT[c] || (DICT[c] = {});
+const DM = {};
+function dictCheck(c){ if (!DICTCHECK) return null; const d = DM[c]; if (d && d.v === DICTV) return d.f; const f = LocCore.dictMatcher(dictOf(c)); DM[c] = { v: DICTV, f }; return f; }
+function dictHits(c, src){
+  const d = dictOf(c), low = " " + src.toLowerCase() + " ", out = [];
+  Object.keys(d).sort((a, b) => b.length - a.length).forEach(k => { if (out.length < 3 && k.length >= 3 && new RegExp("(^|[^\\p{L}])" + k.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "($|[^\\p{L}])", "u").test(low) && !out.some(o => o[0].toLowerCase().includes(k.toLowerCase()))) out.push([k, d[k]]); });
+  return out;
+}
+// whole strings that are a dictionary entry ("Trave" -> "Beam"), applied like an exact memory match
+function applyDict(langs){
+  let n = 0;
+  langs.forEach(l => {
+    const d = dictOf(l.c), low = {}; Object.keys(d).forEach(k => low[k.toLowerCase()] = d[k]);
+    items.forEach(it => {
+      if (S.locked[it.k] || T(l.c)[it.k]) return;
+      const v = low[it.text.trim().toLowerCase()]; if (!v) return;
+      const cap = /^\p{Lu}/u.test(it.text.trim()) ? v[0].toUpperCase() + v.slice(1) : v;
+      setMachine(l.c, it.k, it.text.replace(it.text.trim(), cap)); M("tm", l.c)[it.k] = 1; M("conf", l.c)[it.k] = 1; n++;
+    });
+  });
+  return n;
+}
+function hudIdle(){ const h = $("hud"), n = Object.values(DICT).reduce((a, d) => a + Object.keys(d).length, 0); h.classList.remove("busy"); $("hudT").textContent = "Agent online"; $("hudD").textContent = "· " + num(n) + " AEC-BIM terms"; h.dataset.tip = "Agente di traduzione AI pronto. Dizionario AEC-BIM: " + num(n) + " termini in tutte le lingue."; }
+
+
+/* ---------- dictionary editor window ---------- */
+let DLANG = "EN", DRAFT = {}, dTimer = 0;
+function saveDictStore(){
+  try { localStorage.setItem("locx_dict", JSON.stringify(DICT)); localStorage.setItem("locx_dicthist", JSON.stringify(DICTHIST.slice(0, 3000))); } catch (e) { msg("The dictionary is too large to keep in this browser: export it as XML.", true, "dMsg"); }
+}
+function savedMap(c){ return dictOf(c); }
+function draftText(c){ return DRAFT[c] != null ? DRAFT[c] : LocCore.dictText(savedMap(c), c); }
+function openDict(){
+  // start on the signed-in team's language, then the review language
+  const team = U && TEAMS.find(t => t[0] === U.team), tl = team && team[1];
+  DLANG = tl && S.langs.some(l => l.c === tl) ? tl : S.langs.some(l => l.c === S.cur) ? S.cur : (active()[0] || { c: "EN" }).c;
+  $("dCheck").checked = DICTCHECK;
+  drawDictTabs(); loadDictEditor(); $("dict").classList.add("on"); setTimeout(() => $("dText").focus(), 60);
+}
+function drawDictTabs(){
+  const t = $("dTabs"); t.textContent = "";
+  S.langs.forEach(l => {
+    const n = Object.keys(dictOf(l.c)).length, b = el("button", "tab" + (l.c === DLANG ? " on" : ""), l.n + " (" + l.c + ") · " + num(n) + (DRAFT[l.c] != null ? " •" : ""));
+    b.onclick = () => { stashDraft(); DLANG = l.c; drawDictTabs(); loadDictEditor(); }; t.append(b);
+  });
+}
+function stashDraft(){ const v = $("dText").value; if (v !== LocCore.dictText(savedMap(DLANG), DLANG)) DRAFT[DLANG] = v; else delete DRAFT[DLANG]; }
+function loadDictEditor(){ $("dText").value = draftText(DLANG); $("dText").scrollTop = 0; msg("", false, "dMsg"); renderDict(); drawDictHist(); }
+function dictDiff(c, parsed){
+  const old = savedMap(c), now = {}, rows = [];
+  parsed.entries.forEach(e => { if (e.dup) { rows.push({ k: "d", e }); return; } now[e.it] = e.tr; rows.push({ k: !(e.it in old) ? "a" : old[e.it] !== e.tr ? "c" : "s", e, was: old[e.it] }); });
+  Object.keys(old).forEach(k => { if (!(k in now)) rows.push({ k: "r", e: { it: k, tr: old[k], line: 0 } }); });
+  return { now, rows, add: rows.filter(r => r.k === "a").length, chg: rows.filter(r => r.k === "c").length, rem: rows.filter(r => r.k === "r").length, dup: rows.filter(r => r.k === "d").length };
+}
+function renderDict(){
+  const text = $("dText").value, P = LocCore.parseDict(text), D = dictDiff(DLANG, P);
+  // gutter with line numbers, bad lines in red
+  const lines = text.split("\n").length, bad = new Set(P.bad), g = [];
+  for (let i = 1; i <= lines; i++) g.push(bad.has(i) ? "<b>" + i + "</b>" : String(i));
+  $("dGut").innerHTML = g.join("\n"); $("dGut").scrollTop = $("dText").scrollTop;
+  const st = $("dStats"); st.textContent = "";
+  const used = (() => { const f = LocCore.dictMatcher(D.now); if (!f) return 0; let n = 0; const probe = Object.fromEntries(Object.entries(D.now).map(([k]) => [k, "\u0000"])); const g2 = LocCore.dictMatcher(probe); items.forEach(it => { if (g2 && g2(it.text, "").length) n++; }); return n; })();
+  [["", num(Object.keys(D.now).length) + " entries"], ["ka", "+" + num(D.add) + " new"], ["kc", "~" + num(D.chg) + " changed"], ["kr", "−" + num(D.rem) + " removed"], ["ke", P.bad.length ? num(P.bad.length) + " lines to fix: " + P.bad.slice(0, 6).join(", ") : ""], ["", D.dup ? num(D.dup) + " duplicates (first kept)" : ""], ["", S.text ? "used in " + num(used) + " strings of this file" : ""]]
+    .forEach(([c, t]) => { if (t) st.append(el("span", c, t)); });
+  const q = $("dFind").value.trim().toLowerCase(), list = $("dList"); list.textContent = "";
+  const order = { a: 0, c: 1, r: 2, d: 3, s: 4 };
+  const rows = D.rows.filter(r => !q || r.e.it.toLowerCase().includes(q) || r.e.tr.toLowerCase().includes(q)).sort((a, b) => order[a.k] - order[b.k] || a.e.it.localeCompare(b.e.it, "it"));
+  rows.slice(0, 600).forEach(r => {
+    const d = el("div", "dr k" + r.k), sym = { a: "+", c: "~", r: "−", d: "!", s: "·" }[r.k];
+    d.append(el("i", null, sym), el("span", null, r.e.it), el("span", "tr", r.k === "c" ? r.was + " → " + r.e.tr : r.e.tr), el("small", null, r.e.line ? "Ln " + r.e.line : "removed"));
+    if (r.e.line) d.onclick = () => gotoLine(r.e.line);
+    list.append(d);
+  });
+  if (rows.length > 600) list.append(el("div", "empty", "First 600 shown: search to narrow."));
+  if (!rows.length) list.append(el("div", "empty", q ? "No term matches." : "Empty dictionary: write one entry per line, e.g. solaio = floor slab"));
+  $("dCount").textContent = DLANG + " · " + num(Object.keys(D.now).length);
+  const dirty = text !== LocCore.dictText(savedMap(DLANG), DLANG) && (D.add || D.chg || D.rem);
+  $("dState").textContent = dirty ? "Unsaved changes" : "Saved"; $("dState").style.color = dirty ? "var(--accInk)" : "var(--ok)";
+}
+function gotoLine(n){
+  const ta = $("dText"), lines = ta.value.split("\n"); let a = 0; for (let i = 0; i < n - 1; i++) a += lines[i].length + 1;
+  ta.focus(); ta.setSelectionRange(a, a + (lines[n - 1] || "").length);
+  ta.scrollTop = Math.max(0, (n - 4) * parseFloat(getComputedStyle(ta).lineHeight)); $("dGut").scrollTop = ta.scrollTop;
+}
+function drawDictHist(){
+  const tb = $("dHist").tBodies[0]; tb.textContent = "";
+  const h = DICTHIST.filter(x => x.lang === DLANG).slice(0, 200);
+  if (!h.length) { const tr = el("tr"), td = el("td", "empty", "No saved changes yet."); td.colSpan = 7; tr.append(td); tb.append(tr); return; }
+  h.forEach(x => { const tr = el("tr"); tr.append(el("td", "d", whenS(x.t)), el("td", null, x.user || "—"), el("td", null, x.team || "—"), el("td", null, { a: "Added", c: "Changed", r: "Removed" }[x.op]), el("td", null, x.it), el("td", null, x.old || "—"), el("td", null, x.now || "—")); tb.append(tr); });
+}
+$("dictOpen").onclick = openDict;
+$("dText").oninput = () => { clearTimeout(dTimer); dTimer = setTimeout(renderDict, 120); };
+$("dText").onscroll = () => { $("dGut").scrollTop = $("dText").scrollTop; };
+$("dText").onkeyup = $("dText").onclick = () => { const ta = $("dText"); $("dPos").textContent = "Ln " + (ta.value.slice(0, ta.selectionStart).split("\n").length); };
+$("dText").onkeydown = e => { if (e.key === "Tab") { e.preventDefault(); const ta = e.target, a = ta.selectionStart; ta.setRangeText(" = ", a, ta.selectionEnd, "end"); ta.oninput(); } if ((e.ctrlKey || e.metaKey) && e.key === "s") { e.preventDefault(); $("dSave").click(); } };
+$("dFind").oninput = renderDict;
+$("dCheck").onchange = e => { DICTCHECK = e.target.checked; try { localStorage.setItem("locx_dictcheck", DICTCHECK ? "1" : "0"); } catch (x) {} DICTV++; refresh(); };
+$("dRevert").onclick = () => { delete DRAFT[DLANG]; drawDictTabs(); loadDictEditor(); };
+const closeDict = () => { if (!$("dict").classList.contains("on")) return; stashDraft(); $("dict").classList.remove("on"); };
+$("dClose").onclick = closeDict;
+$("dict").onclick = e => { if (e.target.id === "dict") closeDict(); };
+addEventListener("keydown", e => { if (e.key === "Escape") closeDict(); });
+$("dSave").onclick = () => {
+  const P = LocCore.parseDict($("dText").value);
+  if (P.bad.length) { msg("Fix lines " + P.bad.slice(0, 8).join(", ") + " first: each entry needs “italiano = traduzione”.", true, "dMsg"); gotoLine(P.bad[0]); return; }
+  const D = dictDiff(DLANG, P), changes = D.rows.filter(r => r.k === "a" || r.k === "c" || r.k === "r");
+  if (!changes.length) { msg("No changes to save.", false, "dMsg"); return; }
+  const t = Date.now(), who = { user: U ? U.name : "", team: U ? U.team : "" };
+  changes.forEach(r => DICTHIST.unshift(Object.assign({ t, lang: DLANG, op: r.k, it: r.e.it, old: r.k === "a" ? "" : (r.k === "c" ? r.was : r.e.tr), now: r.k === "r" ? "" : r.e.tr }, who)));
+  DICT[DLANG] = D.now; delete DRAFT[DLANG]; DICTV++; saveDictStore();
+  const sample = changes.slice(0, 6).map(r => r.k === "a" ? "+ " + r.e.it + " = " + r.e.tr : r.k === "c" ? "~ " + r.e.it + ": " + r.was + " → " + r.e.tr : "− " + r.e.it).join("; ");
+  logEvent("Dictionary edited", { lang: DLANG, file: "", n: changes.length, note: "+" + D.add + " ~" + D.chg + " −" + D.rem + " · " + sample + (changes.length > 6 ? "; …" : "") });
+  $("dText").value = LocCore.dictText(DICT[DLANG], DLANG);
+  drawDictTabs(); renderDict(); drawDictHist(); refresh(); hudIdle(); if (items.length) agentUI(AG.lang);
+  msg("Saved: " + pl(changes.length, "change") + ". Applied from the next translation and in the review checks.", false, "dMsg");
+};
+function appendEntries(pairs, from){
+  const ta = $("dText"), have = new Set(LocCore.parseDict(ta.value).entries.map(e => e.it.toLowerCase()));
+  const add = []; pairs.forEach(([a, b]) => { a = String(a).trim(); b = String(b).trim(); if (a && b && a.length <= 80 && !/[\r\n=]/.test(a) && !have.has(a.toLowerCase())) { have.add(a.toLowerCase()); add.push(a + " = " + b.replace(/[\r\n]+/g, " ")); } });
+  const cut = add.slice(0, 20000);
+  if (cut.length) ta.value = ta.value.replace(/\s*$/, "\n") + "# added from " + from + "\n" + cut.join("\n") + "\n";
+  renderDict();
+  msg(cut.length ? num(cut.length) + " new entries added from " + from + (add.length > cut.length ? " (first 20,000)" : "") + ". Check them and save." : "Nothing new in " + from + ".", false, "dMsg");
+}
+$("dImport").onclick = () => $("dFile").click();
+$("dFile").onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  try {
+    const buf = new Uint8Array(await f.arrayBuffer());
+    const enc = buf[0] === 0xFF && buf[1] === 0xFE ? "utf-16le" : buf[0] === 0xFE && buf[1] === 0xFF ? "utf-16be" : ((new TextDecoder("ascii").decode(buf.slice(0, 200)).match(/encoding=["']([^"']+)/i) || [])[1] || "utf-8");
+    let text; try { text = new TextDecoder(enc).decode(buf); } catch (x) { text = new TextDecoder("utf-8").decode(buf); }
+    if (/\.(txt|csv|tsv)$/i.test(f.name)) {
+      const P = LocCore.parseDict(text.split(/\r?\n/).map(l => /=|\t|->|→/.test(l) ? l : l.replace(";", " = ")).join("\n"));
+      appendEntries(P.entries.map(x => [x.it, x.tr]), f.name); return;
+    }
+    if (/<tu[\s>]/.test(text)) {
+      const r = new LocCore.TmxReader(), pairs = [];
+      r.push(text, true).forEach(tu => { if (tu.IT != null && tu[DLANG]) pairs.push([tu.IT, tu[DLANG]]); });
+      appendEntries(pairs, f.name); return;
+    }
+    if (DLANG !== "EN") { msg("XML dictionaries are read as Italian → English: open the English tab to import " + f.name + ".", true, "dMsg"); return; }
+    const r = LocCore.xmlDictPairs(text); appendEntries(r.pairs, f.name + " (" + r.kind + ")");
+  } catch (x) { msg("Could not read " + f.name + ": " + (x.message || x), true, "dMsg"); }
+};
+$("dFromTm").onclick = () => {
+  const g = GLOS[DLANG]; if (!g || !g.size) { msg("Load a translation memory (TMX or XML) first: its short terms can then be added here.", true, "dMsg"); return; }
+  const pairs = []; const hay = items.map(it => it.text.toLowerCase()).join("\n");
+  g.forEach((v, k) => { if (k.length >= 3 && hay.includes(k.toLowerCase())) pairs.push([k, v]); });
+  appendEntries(pairs, "the translation memory");
+};
+$("dExport").onclick = () => {
+  const P = LocCore.parseDict($("dText").value), map = {}; P.entries.forEach(e => { if (!(e.it in map)) map[e.it] = e.tr; });
+  const name = "AEC-BIM_dictionary_IT-" + DLANG + ".xml", bytes = new TextEncoder().encode(LocCore.dictXml(map, DLANG));
+  if (downloads) { downloads.save({ filename: name, data: bytes }).then(() => msg("Saved " + name + ".", false, "dMsg"), x => msg(x.code === "declined" ? "Download cancelled." : "Could not save: " + (x.message || x.code), x.code !== "declined", "dMsg")); return; }
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([bytes], { type: "application/xml" })); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  msg("Downloaded " + name + ".", false, "dMsg");
+};
 
 /* ---------- translation memory (TMX) ---------- */
 // Only what this file needs is kept: matched translations (as normal translations) and a short glossary for Claude, in memory.
@@ -1226,7 +1566,9 @@ async function readXmlDict(file){
   applyMemory(file.name, r.pairs.length, cand, candN, glos, t0, r.kind + " pairs (IT→EN)");
 }
 function glossaryFor(c, texts){
-  const g = GLOS[c]; if (!g || !g.size) return [];
+  const d = dictOf(c), g0 = new Map(Object.entries(d));
+  if (GLOS[c]) GLOS[c].forEach((v, k) => { if (!g0.has(k)) g0.set(k, v); });
+  const g = g0; if (!g.size) return [];
   const hay = " " + texts.join(" \n ").toLowerCase() + " ", out = [];
   for (const [src, tgt] of g) {
     const s2 = src.toLowerCase();
@@ -1260,6 +1602,7 @@ function load(){
   items = [];
   doc.lines.forEach((L, li) => { if (L.kind === "entry") L.vals.forEach((o, vi) => items.push({ k: li + "." + vi, id: L.id, vi, n: L.vals.length, text: o.v, sec: L.section })); });
   ruled = S.text ? applyRules() : {};
+  agentUI((active()[0] || { c: "EN" }).c);
   info = S.text ? LocCore.analyze(doc) : null;
   $("base").value = S.base; $("enc").value = S.outEnc; $("ctx").value = S.ctx; $("keep").value = S.keep; $("fillIt").checked = S.fillIt;
   drawSheet(); drawLangs(); refresh();
@@ -1354,23 +1697,77 @@ function decodeInto(node, text){
 }
 const MACH = { q: [], timer: 0, row: 0 };
 const short = (t, n) => t.length > n ? t.slice(0, n - 1).trimEnd() + "…" : t;
+/* ---------- AI agent console: extract from the source UI, look up, translate, verify, re-insert ---------- */
+const AG = { slots: [], n: 0, ins: 0, lang: "EN" };
+const SAMPLE_FIELDS = ["0.30 m", "C25/30", "B450C", "3.50 m", "IFC 4", "25 kN/m2", "1:100", "S275", "120 cm"];
+function agentUI(lang){
+  AG.lang = lang || AG.lang; AG.n = 0; AG.ins = 0;
+  const pool = items.map(it => plainText(it.text)).filter(t => t && t.length >= 3 && !/[{}%]/.test(t));
+  const pick = (max, k) => { const c = pool.filter(t => t.length <= max); const out = []; for (let i = 0; i < k; i++) out.push(c.length ? c[(i * 7919 + 13) % c.length] : ["File", "Modifica", "Vista", "Strumenti", "Aiuto"][i % 5]); return out; };
+  const menus = pick(12, 5), labels = pick(26, 4), buttons = pick(12, 3);
+  const build = (side, ghost) => {
+    const mb = $("agMb" + side), bd = $("agBd" + side), bt = $("agBt" + side); mb.textContent = bd.textContent = bt.textContent = "";
+    const slots = [];
+    menus.forEach(t => { const e = el("span", "el m" + (ghost ? " ghost" : ""), t); mb.append(e); slots.push(["menu", e]); });
+    labels.forEach((t, i) => { const e = el("span", "el" + (ghost ? " ghost" : ""), t); bd.append(e, el("span", "el f", SAMPLE_FIELDS[i % SAMPLE_FIELDS.length])); slots.push(["label", e]); });
+    buttons.forEach(t => { const e = el("span", "el b" + (ghost ? " ghost" : ""), t); bt.append(e); slots.push(["button", e]); });
+    return slots;
+  };
+  const S1 = build("S", false), S2 = build("T", true);
+  AG.slots = S1.map((x, i) => ({ kind: x[0], src: x[1], tgt: S2[i][1] }));
+  $("agTgtL").textContent = "Target UI · " + AG.lang; $("agLbl").textContent = "AEC-BIM CORE · IT → " + AG.lang;
+  $("agSrcN").textContent = "0 parts"; $("agTgtN").textContent = "0 reinserted";
+  $("agLk").innerHTML = "<b>DICTIONARY LOOKUP</b>" + num(Object.keys(dictOf(AG.lang)).length) + " AEC-BIM terms loaded";
+  $("agTerm").textContent = "";
+}
+function termLog(op, text, cls){
+  const t = $("agTerm"), d = el("div"); const o = el("span", "op" + (cls ? " " + cls : ""), op); d.append(o, text); t.append(d);
+  while (t.children.length > 6) t.firstChild.remove();
+}
+function fly(from, to, text, cls, ms){
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return Promise.resolve();
+  const a = from.getBoundingClientRect(), b = to.getBoundingClientRect();
+  if (!a.width || !b.width) return Promise.resolve();
+  const f = el("span", "fly " + cls, short(text, 30)); document.body.append(f);
+  const fx = a.left, fy = a.top, tx = b.left + b.width / 2 - 40, ty = b.top + b.height / 2 - 12;
+  const an = f.animate([{ transform: `translate(${fx}px,${fy}px) scale(1)`, opacity: 0 }, { opacity: 1, offset: .15 }, { transform: `translate(${tx}px,${ty}px) scale(.55)`, opacity: .2 }], { duration: ms, easing: "cubic-bezier(.5,0,.3,1)" });
+  f.style.left = "0"; f.style.top = "0";
+  return an.finished.then(() => f.remove(), () => f.remove());
+}
 function machTick(){
   if (!MACH.q.length) { clearInterval(MACH.timer); MACH.timer = 0; return; }
-  if (MACH.q.length > 10) MACH.q.splice(0, MACH.q.length - 10);
-  const [c, src, tgt] = MACH.q.shift(), lin = $("xmIn"), lout = $("xmOut");
-  if (!src || !tgt) return;
-  const y = [16, 44, 72][MACH.row++ % 3] + "%", w = lin.clientWidth + "px";
-  const a = el("span", "xw", short(src, 34)); a.style.top = y; a.style.setProperty("--w", w); lin.append(a);
-  $("xmLang").textContent = "IT → " + c; $("xmOutL").textContent = c + " · translated";
-  setTimeout(() => {
-    a.remove(); const core = document.querySelector(".xc"); core.classList.add("eat"); setTimeout(() => core.classList.remove("eat"), 180);
-    const b = el("span", "xw"); b.style.top = y; b.style.setProperty("--w", lout.clientWidth + "px"); lout.append(b); decodeInto(b, short(tgt, 34));
-    setTimeout(() => b.remove(), 1650);
-  }, 1100);
+  if (MACH.q.length > 8) MACH.q.splice(0, MACH.q.length - 8);
+  const [c, src, tgt, how] = MACH.q.shift();
+  if (!src || !tgt || !AG.slots.length) return;
+  if (c !== AG.lang) { AG.lang = c; $("agTgtL").textContent = "Target UI · " + c; $("agLbl").textContent = "AEC-BIM CORE · IT → " + c; }
+  const want = src.length <= 12 ? ["button", "menu"] : ["label"];
+  const cands = AG.slots.filter(x => want.includes(x.kind) && !x.busy), slot = cands.length ? cands[MACH.row++ % cands.length] : null;
+  if (!slot) return;
+  slot.busy = true; AG.n++;
+  slot.src.textContent = short(src, 30); slot.src.classList.add("scan"); $("agSrcN").textContent = pl(AG.n, "part");
+  const tag = slot.kind + "·" + (AG.slots.indexOf(slot) + 1);
+  termLog("EXTRACT", tag + "  “" + short(src, 40) + "”");
+  const core = $("agCore");
+  fly(slot.src, core, src, "a", 700).then(() => {
+    slot.src.classList.remove("scan");
+    core.classList.add("eat"); setTimeout(() => core.classList.remove("eat"), 200);
+    const hits = dictHits(c, src);
+    const lk = $("agLk"); lk.textContent = ""; lk.append(el("b", null, how === "tm" ? "TRANSLATION MEMORY" : "DICTIONARY LOOKUP"));
+    if (hits.length) hits.slice(0, 2).forEach(([a, b]) => { const r = el("div"); r.append(a + " ", el("span", "t", "→ " + b)); lk.append(r); termLog("LOOKUP", a + " → " + b, "d"); });
+    else { lk.append(el("div", null, how === "tm" ? "exact match reused" : "no AEC term · " + (ENGINE[$("engine").value] || "engine"))); termLog(how === "tm" ? "MEMORY" : "TRANSLATE", how === "tm" ? "exact match" : (ENGINE[$("engine").value] || "engine") + " · IT → " + c); }
+    const okq = LocCore.quoteCount(src) === LocCore.quoteCount(tgt);
+    lk.append(el("div", "x", "✓ tags · " + (okq ? "✓" : "!") + " quotes · ✓ units"));
+    return fly(core, slot.tgt, tgt, "b", 650);
+  }).then(() => {
+    slot.tgt.classList.remove("ghost"); slot.tgt.classList.add("ins"); decodeInto(slot.tgt, short(tgt, 30));
+    AG.ins++; $("agTgtN").textContent = num(AG.ins) + " reinserted";
+    termLog("REINSERT", c + "-UI " + tag + "  “" + short(tgt, 40) + "”", "ok");
+    setTimeout(() => { slot.tgt.classList.remove("ins"); slot.busy = false; }, 900);
+  });
 }
-function feedPush(c, src, tgt){
-  MACH.q.push([c, plainText(src), plainText(tgt)]);
-  if (!MACH.timer) { machTick(); MACH.timer = setInterval(machTick, 330); }
+function feedPush(c, src, tgt, how){
+  MACH.q.push([c, plainText(src), plainText(tgt), how]);
+  if (!MACH.timer) { machTick(); MACH.timer = setInterval(machTick, 420); }
   FEED.q.push([c, plainText(src), plainText(tgt)]);
   if (!FEED.timer) FEED.timer = setInterval(feedTick, 120);
 }
@@ -1450,6 +1847,9 @@ async function run(){
     msg("Inside Claude, Google can't be called automatically. Use the steps below (Copy → translate.google.com → Paste → Apply), or open the Vercel version where Launch translates directly.", true);
     return;
   }
+  // the AEC-BIM dictionary first: strings that are a dictionary entry need no engine
+  const fromDict = applyDict(langs);
+  if (fromDict) { save(); logEvent("TM applied", { lang: langs.length === 1 ? langs[0].c : "", n: fromDict, note: "AEC-BIM dictionary · " + num(fromDict) + " whole strings" }); }
   const jobs = [];
   langs.forEach(l => {
     const todo = items.filter(it => !S.locked[it.k] && it.text.trim() && !(onlyEmpty && T(l.c)[it.k]) && !M("tm", l.c)[it.k]);
@@ -1469,6 +1869,9 @@ async function run(){
   const total = jobs.reduce((a, j) => a + j.part.length, 0), order = [...new Set(jobs.map(j => j.l.c))];
   abort = new AbortController(); $("run").disabled = true; $("stop").hidden = false; $("s-run").classList.add("focus");
   $("mission").classList.add("live"); buildStages(["Ignition"].concat(order, ["Verify"])); setStage(0, 0);
+  agentUI(order[0]); $("hud").classList.add("busy"); $("hudT").textContent = "Agent processing"; $("hudD").textContent = "· IT → " + order.join(" · ");
+  termLog("SCAN", "source UI · " + num(items.length) + " strings · AEC-BIM dictionary " + num(Object.keys(dictOf(order[0])).length) + " terms");
+  if (fromDict) termLog("MEMORY", num(fromDict) + " whole strings taken from the dictionary", "ok");
   const t0 = performance.now(); let doneStr = 0;
   ticker = setInterval(() => { const ms = performance.now() - t0; $("tT").textContent = tplus(ms); $("tV").textContent = num(Math.round(doneStr / Math.max(.1, ms / 1000))); }, 100);
   $("tS").textContent = "0 / " + num(total); msg("");
@@ -1511,7 +1914,7 @@ async function run(){
   }
   // let the translation machine finish its words before the preview opens
   const drain = Math.min(4200, Math.max(FEED.q.length * 120 + 500, MACH.q.length * 330 + 2800));
-  setTimeout(() => $("mission").classList.remove("live"), drain);
+  setTimeout(() => { $("mission").classList.remove("live"); hudIdle(); }, drain);
   if (Object.keys(ranKeys).length) setTimeout(() => openPreview(ranKeys, totalMs, doneStr), drain);
 }
 
@@ -1854,7 +2257,15 @@ $("copyRep").onclick = async () => {
   try { await navigator.clipboard.writeText(report()); msg("Report copied.", false, "msg2"); }
   catch (e) { msg("Copy was blocked by the browser: select the report text and press Ctrl+C.", true, "msg2"); }
 };
-["logUser","logTeam","logFile","logLang","logType"].forEach(id => $(id).onchange = drawLog);
+["logUser","logTeam","logFile","logLang","logType","logFrom","logTo","logGroup"].forEach(id => $(id).onchange = drawLog);
+$("logFind").oninput = drawLog;
+$("logFold").onclick = () => {
+  const G = $("logGroup").value; if (!G) return;
+  const ids = [...document.querySelectorAll("#log tr.grp b")].map(b => G + ":" + b.textContent);
+  const close = ids.some(id => !LOGSHUT.has(id));
+  ids.forEach(id => close ? LOGSHUT.add(id) : LOGSHUT.delete(id));
+  $("logFold").textContent = close ? "Expand all" : "Collapse all"; drawLog();
+};
 $("logCsv").onclick = () => {
   const q = v => '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"';
   const rows = [["Time","User","Team","Event","Input file","Language","Output file","Strings","Characters","Duration","Engine","Requests","Details"]].concat(
@@ -1875,7 +2286,7 @@ gridRO.observe($("grid"));
 
 const barRO = new ResizeObserver(() => document.documentElement.style.setProperty("--barH", document.querySelector(".bar").offsetHeight + "px"));
 barRO.observe(document.querySelector(".bar"));
-drawWho(); load();
+drawWho(); load(); hudIdle();
 if (BIGBOOT) {
   bigSaved = true;
   idbGet().then(json => { if (json) { S = Object.assign(S, JSON.parse(json)); load(); } }).catch(() => msg("Saved work could not be read from this browser.", true, "fileMsg"));

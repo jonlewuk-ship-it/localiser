@@ -235,6 +235,61 @@
     }
     return { kind: "XML", pairs: pairs };
   }
+
+  // --- AEC-BIM dictionary: editable text, one entry per line "italian = target", # for comments ---
+  var AEC_STARTER = [
+    ["parete", "wall"], ["muro", "wall"], ["solaio", "floor slab"], ["trave", "beam"], ["pilastro", "column"], ["fondazione", "foundation"],
+    ["plinto", "pad footing"], ["platea", "raft foundation"], ["copertura", "roof"], ["rampa", "ramp"], ["finestra", "window"],
+    ["armatura", "reinforcement"], ["calcestruzzo", "concrete"], ["cemento armato", "reinforced concrete"],
+    ["acciaio", "steel"], ["legno", "timber"], ["muratura", "masonry"], ["carico", "load"], ["carichi", "loads"], ["sollecitazione", "internal force"],
+    ["verifica sismica", "seismic check"], ["analisi sismica", "seismic analysis"], ["spettro di risposta", "response spectrum"], ["nodo", "node"],
+    ["vincolo", "restraint"], ["livello", "level"], ["pianta", "plan"],
+    ["prospetto", "elevation view"], ["sezione", "section"], ["computo metrico", "bill of quantities"], ["computo", "quantity take-off"],
+    ["elenco prezzi", "price list"], ["voce di elenco", "price list item"], ["capitolato", "specifications"], ["preventivo", "estimate"],
+    ["impianto", "system"], ["impianto elettrico", "electrical system"], ["impianto idrico", "plumbing system"], ["tubazione", "pipe"],
+    ["condotta", "duct"], ["rilievo", "survey"], ["curve di livello", "contour lines"],
+    ["modello", "model"], ["progetto", "project"],
+    ["cantiere", "construction site"], ["sicurezza", "safety"], ["cronoprogramma", "schedule"], ["stato di avanzamento lavori", "progress report"]
+  ];
+  function parseDict(text) {
+    var out = [], bad = [], seen = {};
+    String(text || "").split(/\r?\n/).forEach(function (line, i) {
+      var l = line.trim();
+      if (!l || l[0] === "#") return;
+      var m = l.match(/^(.+?)\s*(?:=|\t|→|->)\s*(.+)$/);
+      if (!m || !m[1].trim() || !m[2].trim()) { bad.push(i + 1); return; }
+      var k = m[1].trim(), v = m[2].trim();
+      out.push({ line: i + 1, it: k, tr: v, dup: !!seen[k.toLowerCase()] });
+      seen[k.toLowerCase()] = 1;
+    });
+    return { entries: out, bad: bad };
+  }
+  function dictText(map, lang) {
+    var keys = Object.keys(map || {}).sort(function (a, b) { return a.localeCompare(b, "it"); });
+    return "# AEC-BIM dictionary · Italian = " + lang + "\n# One entry per line. Lines starting with # are notes.\n" + keys.map(function (k) { return k + " = " + map[k]; }).join("\n") + "\n";
+  }
+  function dictXml(map, lang) {
+    var e = function (t) { return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); };
+    var l = String(lang).toLowerCase();
+    return '<?xml version="1.0" encoding="UTF-8"?>\n<dictionary source="it" target="' + e(l) + '">\n' + Object.keys(map || {}).sort().map(function (k) { return "  <entry><it>" + e(k) + "</it><" + l + ">" + e(map[k]) + "</" + l + "></entry>"; }).join("\n") + "\n</dictionary>\n";
+  }
+  // terminology check: one regex per dictionary, then "this Italian term needs that translation"
+  function dictMatcher(map) {
+    var keys = Object.keys(map || {}).filter(function (k) { return k.length >= 3; }).sort(function (a, b) { return b.length - a.length; });
+    if (!keys.length) return null;
+    var re = new RegExp("(?<![\\p{L}\\p{N}])(" + keys.map(ESC).join("|") + ")(?![\\p{L}\\p{N}])", "giu"), low = {};
+    keys.forEach(function (k) { low[k.toLowerCase()] = map[k]; });
+    return function (src, tgt) {
+      var p = [], vs = vis(src), vt = vis(tgt).toLowerCase(), m, done = {};
+      re.lastIndex = 0;
+      while ((m = re.exec(vs))) {
+        var k = m[1].toLowerCase(), want = low[k];
+        if (done[k] || !want) continue; done[k] = 1;
+        if (vt.indexOf(want.toLowerCase()) < 0) p.push("term " + m[1] + " → " + want);
+      }
+      return p;
+    };
+  }
   // Context Claude gets for ACCA software when the user has not written one
   var ACCA_CONTEXT = "ACCA software S.p.A. (Italy): desktop and cloud programs for the AECO sector. BIM authoring and IFC/openBIM workflows; structural design and analysis (FEM, reinforced concrete, steel, timber and masonry, seismic checks to the Italian NTC and the Eurocodes); MEP, HVAC and plumbing systems; energy performance; quantity take-off, bills of quantities and cost estimating (computo metrico, price lists); construction site safety and planning (4D/5D); topography, GIS and digital twins; the usBIM common data environment. Users are architects, structural and MEP engineers, surveyors, cost estimators and contractors. Use the established technical terminology of the construction industry in the target country and always the same term for the same concept.";
   // --- Localisation rules: what is never translated ---
@@ -640,6 +695,6 @@
     var m = Math.floor(s / 60); return m + " min " + Math.round(s - m * 60) + " s";
   }
 
-  var api = { analyze: analyze, fmtMs: fmtMs, verifyStructure: verifyStructure, buildPlan: buildPlan, googleTranslateAll: googleTranslateAll, autofix: autofix, protect: protect, restore: restore, googleTranslate: googleTranslate, buildPrompt: buildPrompt, TmxReader: TmxReader, xmlDictPairs: xmlDictPairs, tmLang: tmLang, tmNorm: tmNorm, tmxSeg: tmxSeg, ACCA_CONTEXT: ACCA_CONTEXT, rule: rule, fixQuotes: fixQuotes, quoteCount: quoteCount, unknownAcronyms: unknownAcronyms, isEnglish: isEnglish, ACRONYMS: ACRONYMS, parseReply: parseReply, decode: decode, encode: encode, parse: parse, serialize: serialize, check: check, baseName: baseName, zip: zip, quote: quote };
+  var api = { analyze: analyze, fmtMs: fmtMs, verifyStructure: verifyStructure, buildPlan: buildPlan, googleTranslateAll: googleTranslateAll, autofix: autofix, protect: protect, restore: restore, googleTranslate: googleTranslate, buildPrompt: buildPrompt, TmxReader: TmxReader, xmlDictPairs: xmlDictPairs, AEC_STARTER: AEC_STARTER, parseDict: parseDict, dictText: dictText, dictXml: dictXml, dictMatcher: dictMatcher, tmLang: tmLang, tmNorm: tmNorm, tmxSeg: tmxSeg, ACCA_CONTEXT: ACCA_CONTEXT, rule: rule, fixQuotes: fixQuotes, quoteCount: quoteCount, unknownAcronyms: unknownAcronyms, isEnglish: isEnglish, ACRONYMS: ACRONYMS, parseReply: parseReply, decode: decode, encode: encode, parse: parse, serialize: serialize, check: check, baseName: baseName, zip: zip, quote: quote };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.LocCore = api;
 })(typeof self !== "undefined" ? self : this);

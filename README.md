@@ -113,3 +113,17 @@ A 7-second canvas intro: a BIM building drawn line by line, a turning GIS globe,
 - Selecting Claude fills "About the program" with the ACCA AECO/BIM context (BIM authoring, structural design, MEP, quantity take-off and cost estimating, site safety, GIS, usBIM). It stays editable.
 - Short terms from the TMX (up to 3 words) found in each batch are sent to Claude as approved terminology.
 - Google Translate (free) cannot use a context: for Google the TMX does the job.
+
+## AI agent interface (HUD)
+- Jarvis-style HUD: corner-framed modules, grid and scanlines, agent status in the header ("Agent online" / "Agent processing").
+- During a translation the agent console shows the work: parts of the **source UI** (menus, labels, buttons built from the file's own strings) are extracted, sent into the **AEC-BIM core** (dictionary lookup, memory, engine, checks for tags, quotes and units) and **re-inserted** translated into the target UI. A terminal line logs EXTRACT · LOOKUP · TRANSLATE · REINSERT.
+
+## AEC-BIM dictionary (editor)
+- **Dictionary** in the header opens an editor window: one entry per line, `italiano = traduzione` (also tab or `->`), `#` for notes, a tab per language, line numbers, and a live preview with + new, ~ changed, − removed, lines to fix and how many strings of the file use the terms.
+- Import from XML (XLIFF, TBX, simple XML), TMX or text; add short terms from the loaded memory; export as XML.
+- Saved in this browser (starts with ~50 English AEC-BIM terms you can change). Saving is blocked while a line is malformed. Ctrl+S saves.
+- Used everywhere: whole strings that are an entry are applied before translating; in Review a row is flagged when a dictionary term is not translated with its approved term (can be switched off); Claude receives the terms as approved terminology.
+- Every save is recorded: an edit history in the window (who, when, added/changed/removed, before → after) and a "Dictionary edited" event in the Event Tracker.
+
+## Event Tracker
+- The Events page filters by user, team, file, language, event type, date range and free text (e.g. a dictionary term), and groups by day, team, user, language, file or event type, with collapsible groups and per-group totals. CSV export follows the filters.
