@@ -102,6 +102,13 @@ A 7-second canvas intro: a BIM building drawn line by line, a turning GIS globe,
 - Language codes: it → native, en → EN, pt-BR → PTB, pt/pt-PT → PT, es → ES, de → DE, fr → FR (others by their first two letters).
 - Measured: 210,000 units (45 MB) read and applied in about 2 seconds.
 
+## XML dictionary (Italian → English)
+- **XML dictionary (IT → EN)** next to the TMX button: same behaviour (exact matches confirmed, similar ones to review, read only in the browser, nothing stored).
+- Recognised shapes: XLIFF 1.x/2.x (`source`/`target`), TBX (`langSet` it/en), and simple XML with `<it>`/`<en>`, `<source>`/`<target>`, `lang="it"`/`lang="en"` children, or `it="…" en="…"` attributes. A TMX saved as .xml is read as TMX.
+- Encodings: UTF-8, UTF-16 (BOM) and the encoding declared in the XML header (e.g. windows-1252).
+- Several memories and dictionaries can be loaded one after the other: the counts add up.
+- Localizer's `.lr` repository is a binary format without public documentation: not supported.
+
 ## Claude engine: ACCA context
 - Selecting Claude fills "About the program" with the ACCA AECO/BIM context (BIM authoring, structural design, MEP, quantity take-off and cost estimating, site safety, GIS, usBIM). It stays editable.
 - Short terms from the TMX (up to 3 words) found in each batch are sent to Claude as approved terminology.

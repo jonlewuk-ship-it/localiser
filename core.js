@@ -176,6 +176,65 @@
   // looser key, for "similar" matches that a person must check (spacing, & shortcut, letter case)
   function tmNorm(t) { return String(t).replace(/&(?![&#a-z0-9]+;)/gi, "").replace(/\s+/g, " ").trim().toLowerCase(); }
 
+
+  // --- XML dictionary (Italian -> English to start): recognises XLIFF, TBX and simple XML shapes ---
+  // Needs a DOMParser (browser). Returns { kind, pairs: [[it, en], ...] }.
+  var IT_NAMES = ["it", "ita", "it-it", "italian", "italiano", "source", "src", "original", "native", "nativo", "sorgente", "from"];
+  var EN_NAMES = ["en", "eng", "en-gb", "en-us", "english", "inglese", "target", "tgt", "translation", "translated", "traduzione", "to"];
+  function xmlDictPairs(xmlText, DOMParserCtor) {
+    var doc = new (DOMParserCtor || DOMParser)().parseFromString(xmlText, "application/xml");
+    if (doc.getElementsByTagName("parsererror").length) throw new Error("the file is not valid XML");
+    var pairs = [], txt = function (e) { return e ? e.textContent : ""; };
+    var langOf = function (e) { return (e.getAttribute("xml:lang") || e.getAttribute("lang") || e.getAttribute("language") || "").toLowerCase(); };
+    var isIt = function (l) { return /^it\b|^it-|^ita/.test(l) || IT_NAMES.indexOf(l) >= 0 && /^(it|ita|italian|italiano)/.test(l); };
+    var isEn = function (l) { return /^en\b|^en-|^eng/.test(l) || /^(english|inglese)$/.test(l); };
+    var byTag = function (root, n) { return Array.prototype.slice.call(root.getElementsByTagName(n)); };
+    var kids = function (e) { return Array.prototype.slice.call(e.children || []); };
+    var low = function (e) { return (e.localName || e.nodeName).toLowerCase(); };
+    // TMX saved as .xml
+    if (byTag(doc, "tu").length && byTag(doc, "tuv").length) return { kind: "tmx", pairs: [] };
+    // XLIFF 1.x / 2.x
+    var units = byTag(doc, "trans-unit").concat(byTag(doc, "unit"));
+    if (units.length && byTag(doc, "source").length) {
+      var root = doc.documentElement, f = byTag(doc, "file")[0] || root;
+      var sl = (f.getAttribute("source-language") || root.getAttribute("srcLang") || "it").toLowerCase();
+      var tl = (f.getAttribute("target-language") || root.getAttribute("trgLang") || "en").toLowerCase();
+      var flip = isEn(sl) && isIt(tl);
+      if ((isIt(sl) && (isEn(tl) || !tl)) || flip) units.forEach(function (u) {
+        var s = byTag(u, "source")[0], t = byTag(u, "target")[0];
+        if (s && t && txt(t).trim()) pairs.push(flip ? [txt(t), txt(s)] : [txt(s), txt(t)]);
+      });
+      return { kind: "XLIFF", pairs: pairs };
+    }
+    // TBX
+    var entries = byTag(doc, "termEntry").concat(byTag(doc, "conceptEntry"));
+    if (entries.length) {
+      entries.forEach(function (te) {
+        var it = [], en = [];
+        byTag(te, "langSet").concat(byTag(te, "langSec")).forEach(function (ls) { var l = langOf(ls), terms = byTag(ls, "term").map(txt); if (isIt(l)) it = it.concat(terms); else if (isEn(l)) en = en.concat(terms); });
+        if (it.length && en.length) it.forEach(function (a) { pairs.push([a, en[0]]); });
+      });
+      return { kind: "TBX", pairs: pairs };
+    }
+    // Simple XML: an element holding an Italian and an English value (child elements, lang attributes or attributes)
+    var all = byTag(doc, "*");
+    for (var i = 0; i < all.length; i++) {
+      var e = all[i], it = null, en = null;
+      for (var a = 0; a < e.attributes.length; a++) {
+        var an = e.attributes[a].name.toLowerCase();
+        if (it === null && IT_NAMES.indexOf(an) >= 0) it = e.attributes[a].value;
+        else if (en === null && EN_NAMES.indexOf(an) >= 0) en = e.attributes[a].value;
+      }
+      kids(e).forEach(function (k) {
+        if (kids(k).length) return;
+        var n = low(k), l = langOf(k);
+        if (it === null && (IT_NAMES.indexOf(n) >= 0 || isIt(l))) it = txt(k);
+        else if (en === null && (EN_NAMES.indexOf(n) >= 0 || isEn(l))) en = txt(k);
+      });
+      if (it !== null && en !== null && it.trim() && en.trim()) pairs.push([it, en]);
+    }
+    return { kind: "XML", pairs: pairs };
+  }
   // Context Claude gets for ACCA software when the user has not written one
   var ACCA_CONTEXT = "ACCA software S.p.A. (Italy): desktop and cloud programs for the AECO sector. BIM authoring and IFC/openBIM workflows; structural design and analysis (FEM, reinforced concrete, steel, timber and masonry, seismic checks to the Italian NTC and the Eurocodes); MEP, HVAC and plumbing systems; energy performance; quantity take-off, bills of quantities and cost estimating (computo metrico, price lists); construction site safety and planning (4D/5D); topography, GIS and digital twins; the usBIM common data environment. Users are architects, structural and MEP engineers, surveyors, cost estimators and contractors. Use the established technical terminology of the construction industry in the target country and always the same term for the same concept.";
   // --- Localisation rules: what is never translated ---
@@ -581,6 +640,6 @@
     var m = Math.floor(s / 60); return m + " min " + Math.round(s - m * 60) + " s";
   }
 
-  var api = { analyze: analyze, fmtMs: fmtMs, verifyStructure: verifyStructure, buildPlan: buildPlan, googleTranslateAll: googleTranslateAll, autofix: autofix, protect: protect, restore: restore, googleTranslate: googleTranslate, buildPrompt: buildPrompt, TmxReader: TmxReader, tmLang: tmLang, tmNorm: tmNorm, tmxSeg: tmxSeg, ACCA_CONTEXT: ACCA_CONTEXT, rule: rule, fixQuotes: fixQuotes, quoteCount: quoteCount, unknownAcronyms: unknownAcronyms, isEnglish: isEnglish, ACRONYMS: ACRONYMS, parseReply: parseReply, decode: decode, encode: encode, parse: parse, serialize: serialize, check: check, baseName: baseName, zip: zip, quote: quote };
+  var api = { analyze: analyze, fmtMs: fmtMs, verifyStructure: verifyStructure, buildPlan: buildPlan, googleTranslateAll: googleTranslateAll, autofix: autofix, protect: protect, restore: restore, googleTranslate: googleTranslate, buildPrompt: buildPrompt, TmxReader: TmxReader, xmlDictPairs: xmlDictPairs, tmLang: tmLang, tmNorm: tmNorm, tmxSeg: tmxSeg, ACCA_CONTEXT: ACCA_CONTEXT, rule: rule, fixQuotes: fixQuotes, quoteCount: quoteCount, unknownAcronyms: unknownAcronyms, isEnglish: isEnglish, ACRONYMS: ACRONYMS, parseReply: parseReply, decode: decode, encode: encode, parse: parse, serialize: serialize, check: check, baseName: baseName, zip: zip, quote: quote };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.LocCore = api;
 })(typeof self !== "undefined" ? self : this);

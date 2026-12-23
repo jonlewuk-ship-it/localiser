@@ -278,7 +278,10 @@ tbody tr:hover{background:color-mix(in srgb,var(--acc) 6%,transparent)}
       <div class="tmbox" id="tmbox">
         <button class="btn" id="tmBtn" type="button" data-tip="Memoria di traduzione: carica il TMX del team. Le stringhe già tradotte vengono applicate subito e a Google o Claude vanno solo quelle nuove. Il TMX viene letto solo in questo browser: non viene caricato da nessuna parte né salvato, si tengono solo le traduzioni utili a questo file.">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 5h16M4 12h16M4 19h10"/><path d="M18 16l3 3-3 3"/></svg>Translation memory (.tmx)</button>
-        <input type="file" id="tmFile" accept=".tmx,.xml" hidden>
+        <input type="file" id="tmFile" accept=".tmx" hidden>
+        <button class="btn" id="xdBtn" type="button" data-tip="Dizionario XML italiano → inglese: XLIFF, TBX o XML semplice con voci italiano/inglese. Come il TMX: le stringhe trovate vengono applicate subito, viene letto solo in questo browser e non viene salvato.">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/></svg>XML dictionary (IT → EN)</button>
+        <input type="file" id="xdFile" accept=".xml,.xlf,.xliff,.tbx" hidden>
         <div class="tmbar" id="tmBar" hidden><i id="tmFill"></i></div>
         <p class="msg" id="tmMsg"></p>
       </div>
@@ -1159,7 +1162,11 @@ async function readTMX(file){
     $("tmBtn").disabled = false; $("tmBar").hidden = true;
     msg("Could not read the TMX: " + (e.message || e), true, "tmMsg"); return;
   }
-  GLOS = glos;
+  applyMemory(file.name, units, cand, candN, glos, t0, "units");
+}
+function applyMemory(name, units, cand, candN, glos, t0, what){
+  const codes = S.langs.map(l => l.c);
+  for (const c in glos) { const g = GLOS[c] || (GLOS[c] = new Map()); glos[c].forEach((v, k) => { if (g.size < 40000) g.set(k, v); }); }
   // apply: only empty rows, exact matches confirmed, similar matches to check
   const best = m => [...m.entries()].sort((a, b) => b[1] - a[1])[0][0];
   const per = {};
@@ -1179,11 +1186,44 @@ async function readTMX(file){
   const open = c => items.filter(it => !S.locked[it.k] && tmText(it) && !T(c)[it.k]).length;
   const act = active().map(l => l.c);
   const parts = Object.entries(per).map(([c, r]) => c + " " + num(r.exact) + (r.near ? " + " + num(r.near) + " similar" : ""));
-  S.tmInfo = { file: file.name, units, at: Date.now(), per };
+  // several memories/dictionaries can be loaded one after the other: counts add up
+  const prev = S.tmInfo || { file: "", units: 0, per: {} }, sum = Object.assign({}, prev.per);
+  for (const c in per) sum[c] = { exact: (sum[c] ? sum[c].exact : 0) + per[c].exact, near: (sum[c] ? sum[c].near : 0) + per[c].near };
+  const names = prev.file ? prev.file.split(" + ") : [];
+  if (!names.includes(name)) names.push(name);
+  S.tmInfo = { file: names.join(" + "), units: prev.units + units, at: Date.now(), per: sum };
   saveNow(); refresh(); drawSheet();
-  $("tmBtn").disabled = false; $("tmBar").hidden = true;
-  msg(num(units) + " units read in " + LocCore.fmtMs(performance.now() - t0) + ". " + (parts.length ? "Applied: " + parts.join(" · ") + ". Still to translate: " + act.map(c => c + " " + num(open(c))).join(" · ") + "." : "No string of this file is in the memory."), false, "tmMsg");
-  logEvent("TM applied", { note: file.name + " · " + num(units) + " units · " + (parts.join(" · ") || "no matches") });
+  $("tmBtn").disabled = false; $("xdBtn").disabled = false; $("tmBar").hidden = true;
+  msg(num(units) + " " + what + " read in " + LocCore.fmtMs(performance.now() - t0) + ". " + (parts.length ? "Applied: " + parts.join(" · ") + ". Still to translate: " + act.map(c => c + " " + num(open(c))).join(" · ") + "." : "No string of this file is in the memory."), false, "tmMsg");
+  logEvent("TM applied", { note: name + " · " + num(units) + " " + what + " · " + (parts.join(" · ") || "no matches") });
+}
+$("xdBtn").onclick = () => S.text ? $("xdFile").click() : msg("Load the native .txt first: the dictionary is matched against its strings.", true, "tmMsg");
+$("xdFile").onchange = e => { const f = e.target.files[0]; e.target.value = ""; if (f) readXmlDict(f); };
+async function readXmlDict(file){
+  const t0 = performance.now();
+  $("xdBtn").disabled = true; msg("Reading " + file.name + "…", false, "tmMsg");
+  let r;
+  try {
+    const buf = new Uint8Array(await file.arrayBuffer());
+    const enc = buf[0] === 0xFF && buf[1] === 0xFE ? "utf-16le" : buf[0] === 0xFE && buf[1] === 0xFF ? "utf-16be" : ((new TextDecoder("ascii").decode(buf.slice(0, 200)).match(/encoding=["']([^"']+)/i) || [])[1] || "utf-8");
+    let text; try { text = new TextDecoder(enc).decode(buf); } catch (e) { text = new TextDecoder("utf-8").decode(buf); }
+    r = LocCore.xmlDictPairs(text);
+  } catch (e) { $("xdBtn").disabled = false; msg("Could not read the XML dictionary: " + (e.message || e), true, "tmMsg"); return; }
+  if (r.kind === "tmx") { $("xdBtn").disabled = false; return readTMX(file); }
+  if (!r.pairs.length) {
+    $("xdBtn").disabled = false;
+    msg("No Italian–English pairs found in " + file.name + " (" + r.kind + "). Supported: XLIFF (source/target), TBX (langSet it/en), or entries with <it>/<en>, <source>/<target> or it=\"…\" en=\"…\". Send a few lines of the file and the format can be added.", true, "tmMsg");
+    return;
+  }
+  const need = new Map(), needN = new Map(), cand = {}, candN = {}, glos = {};
+  items.forEach(it => { if (S.locked[it.k] || !tmText(it)) return; need.set(it.text, 1); needN.set(LocCore.tmNorm(it.text), 1); });
+  const add = (box, src, tgt) => { const a = (box.EN = box.EN || new Map()), m = a.get(src) || new Map(); m.set(tgt, (m.get(tgt) || 0) + 1); a.set(src, m); };
+  r.pairs.forEach(([it, en]) => {
+    if (need.has(it)) add(cand, it, en); else { const n = LocCore.tmNorm(it); if (needN.has(n)) add(candN, n, en); }
+    if (it.length <= 40 && it.trim().split(/\s+/).length <= 3 && /[A-Za-zÀ-ÿ]/.test(it)) { const g = (glos.EN = glos.EN || new Map()); if (!g.has(it.trim())) g.set(it.trim(), en.trim()); }
+  });
+  if (!S.langs.some(l => l.c === "EN")) { $("xdBtn").disabled = false; msg("English (EN) is not among the languages of this file.", true, "tmMsg"); return; }
+  applyMemory(file.name, r.pairs.length, cand, candN, glos, t0, r.kind + " pairs (IT→EN)");
 }
 function glossaryFor(c, texts){
   const g = GLOS[c]; if (!g || !g.size) return [];
