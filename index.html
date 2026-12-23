@@ -516,6 +516,7 @@ tbody tr:hover{background:color-mix(in srgb,var(--acc) 6%,transparent)}
         <button class="btn" id="xdBtn" type="button" data-tip="Dizionario XML italiano → inglese: XLIFF, TBX o XML semplice con voci italiano/inglese. Come il TMX: le stringhe trovate vengono applicate subito, viene letto solo in questo browser e non viene salvato.">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/></svg>XML dictionary (IT → EN)</button>
         <input type="file" id="xdFile" accept=".xml,.xlf,.xliff,.tbx" hidden>
+        <button class="btn" id="xdUpd" type="button"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg><span>Save translations as XML dictionary</span></button>
         <div class="tmbar" id="tmBar" hidden><i id="tmFill"></i></div>
         <p class="msg" id="tmMsg"></p>
       </div>
@@ -926,6 +927,8 @@ let saveT = 0, bigSaved = false;
 function save(){ clearTimeout(saveT); saveT = setTimeout(saveNow, 400); }
 function idb(){ return new Promise((ok, ko) => { const r = indexedDB.open("acca-translator", 1); r.onupgradeneeded = () => r.result.createObjectStore("kv"); r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); }); }
 function idbPut(v){ return idb().then(db => new Promise((ok, ko) => { const tx = db.transaction("kv", "readwrite"); tx.objectStore("kv").put(v, "S"); tx.oncomplete = ok; tx.onerror = () => ko(tx.error); })); }
+function idbPutK(k, v){ return idb().then(db => new Promise((ok, ko) => { const tx = db.transaction("kv", "readwrite"); tx.objectStore("kv").put(v, k); tx.oncomplete = ok; tx.onerror = () => ko(tx.error); })); }
+function idbGetK(k){ return idb().then(db => new Promise((ok, ko) => { const r = db.transaction("kv").objectStore("kv").get(k); r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); })); }
 function idbGet(){ return idb().then(db => new Promise((ok, ko) => { const r = db.transaction("kv").objectStore("kv").get("S"); r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); })); }
 function saveNow(){
   clearTimeout(saveT);
@@ -1744,6 +1747,7 @@ async function readXmlDict(file){
     const enc = buf[0] === 0xFF && buf[1] === 0xFE ? "utf-16le" : buf[0] === 0xFE && buf[1] === 0xFF ? "utf-16be" : ((new TextDecoder("ascii").decode(buf.slice(0, 200)).match(/encoding=["']([^"']+)/i) || [])[1] || "utf-8");
     let text; try { text = new TextDecoder(enc).decode(buf); } catch (e) { text = new TextDecoder("utf-8").decode(buf); }
     r = LocCore.xmlDictPairs(text);
+    if (r.kind !== "tmx" && r.pairs.length) { XD = { name: file.name, text, enc: /utf-16/i.test(enc) ? "utf16" : /1252|8859|latin|ansi|ascii/i.test(enc) ? "ansi" : (buf[0] === 0xEF && buf[1] === 0xBB ? "utf8bom" : "utf8"), kind: r.kind }; idbPutK("xd", XD).catch(() => {}); xdUI(); }
   } catch (e) { $("xdBtn").disabled = false; msg("Could not read the XML dictionary: " + (e.message || e), true, "tmMsg"); return; }
   if (r.kind === "tmx") { $("xdBtn").disabled = false; return readTMX(file); }
   if (!r.pairs.length) {
@@ -1761,6 +1765,41 @@ async function readXmlDict(file){
   if (!S.langs.some(l => l.c === "EN")) { $("xdBtn").disabled = false; msg("English (EN) is not among the languages of this file.", true, "tmMsg"); return; }
   applyMemory(file.name, r.pairs.length, cand, candN, glos, t0, r.kind + " pairs (IT→EN)");
 }
+let XD = null;
+idbGetK("xd").then(v => { if (v && v.text) { XD = v; xdUI(); } }).catch(() => {});
+function xdUI(){
+  const b = $("xdUpd"); b.disabled = false;
+  b.querySelector("span").textContent = XD ? "Update " + short(XD.name, 28) : "Save translations as XML dictionary";
+  b.dataset.tip = XD ? "Aggiunge a " + XD.name + " tutte le coppie italiano → inglese tradotte e confermate in questo file che non ci sono ancora, copiando la struttura delle voci esistenti. Il resto del file resta identico; scarichi il file aggiornato con lo stesso nome e la stessa codifica." : "Crea un dizionario XML italiano → inglese con le traduzioni confermate di questo file. Carica prima il vostro XML con 'XML dictionary' per aggiornarlo invece.";
+}
+$("xdUpd").onclick = () => {
+  if (!items.length) { msg("Load the native .txt and translate it into English first.", true, "tmMsg"); return; }
+  const have = new Set(), had = {};
+  if (XD) LocCore.xmlDictPairs(XD.text).pairs.forEach(([a, b]) => { have.add(a); had[a] = b; });
+  const pairs = [], seen = new Set(); let toCheck = 0, differ = 0;
+  items.forEach(it => {
+    const t = T("EN")[it.k]; if (!t || S.locked[it.k] || t.trim() === it.text.trim() || seen.has(it.text)) return;
+    if (needsVerify("EN", it)) { toCheck++; return; }
+    if (have.has(it.text)) { if (had[it.text] !== t) differ++; return; }
+    seen.add(it.text); pairs.push([it.text, t]);
+  });
+  if (!pairs.length) { msg("Nothing new to add" + (toCheck ? ": " + pl(toCheck, "English row") + " still to check in Review" : "") + ".", !!toCheck, "tmMsg"); return; }
+  let text, name, enc = "utf8";
+  try {
+    if (XD) { const r = LocCore.xmlDictAppend(XD.text, pairs); text = r.text; name = XD.name; enc = XD.enc; }
+    else { const map = {}; pairs.forEach(([a, b]) => map[a] = b); text = LocCore.dictXml(map, "EN"); name = "ACCA_dictionary_IT-EN.xml"; }
+  } catch (e) { msg("Could not update the XML dictionary: " + (e.message || e), true, "tmMsg"); return; }
+  if (enc === "ansi" && !/encoding=["'](windows-1252|iso-8859-1|latin1)/i.test(text.slice(0, 120))) enc = "utf8";
+  const out = LocCore.encode(text, enc);
+  const done = () => {
+    if (XD) { XD.text = text; idbPutK("xd", XD).catch(() => {}); } else { XD = { name, text, enc: "utf8", kind: "XML" }; idbPutK("xd", XD).catch(() => {}); xdUI(); }
+    logEvent("Dictionary edited", { lang: "EN", file: name, n: pairs.length, note: "XML dictionary " + name + ": +" + pairs.length + " entries from " + (S.name || "this file") + (toCheck ? " · " + toCheck + " still to check, not added" : "") });
+    msg("Added " + pl(pairs.length, "entry", "entries") + " to " + name + " (same structure, " + (enc === "ansi" ? "Windows-1252" : enc === "utf16" ? "UTF-16" : "UTF-8") + ")." + (toCheck ? " " + pl(toCheck, "row") + " still to check in Review were not added." : "") + (differ ? " " + pl(differ, "string") + " already in the dictionary with another translation were left as they are." : "") + (out.bad.length ? " Characters not in Windows-1252 became ?: " + out.bad.join(" ") : ""), false, "tmMsg");
+  };
+  if (downloads) { downloads.save({ filename: name, data: out.bytes }).then(done, x => msg(x.code === "declined" ? "Download cancelled." : "Could not save: " + (x.message || x.code), x.code !== "declined", "tmMsg")); return; }
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([out.bytes], { type: "application/xml" })); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  done();
+};
 function glossaryFor(c, texts){
   const d = dictOf(c), g0 = new Map(Object.entries(d).map(([k, v]) => [k, LocCore.dictAlts(v).join(" (also accepted: ") + (LocCore.dictAlts(v).length > 1 ? ")" : "")]));
   if (GLOS[c]) GLOS[c].forEach((v, k) => { if (!g0.has(k)) g0.set(k, v); });
@@ -2249,6 +2288,7 @@ function status(box, it, ta){
   if (S.locked[it.k]) sp = el("span", S.rule && S.rule[it.k] ? "rule" : "none", S.rule && S.rule[it.k] ? "Never translated · " + S.rule[it.k] : "Kept in native language");
   else if (!t) sp = el("span", "none", it.text.trim() ? "Not translated" : "Empty in source");
   else if (conf && M("tm", c)[it.k] === 1) sp = el("span", "tm", "✓ From translation memory");
+  else if (conf && t.trim() === it.text.trim()) sp = el("span", "conf", "✓ Same as source · confirmed");
   else if (M("tm", c)[it.k] === 2 && !edited) sp = el("span", "bad", "Similar match in memory · check" + (p.length ? ": " + p.join(", ") : ""));
   else if (conf) sp = el("span", "conf", "✓ Confirmed");
   else if (edited) sp = el("span", p.length ? "bad" : "ok", "Edited" + (p.length ? " · check: " + p.join(", ") : ""));
@@ -2331,7 +2371,9 @@ function row(it, g){
     const ta = el("textarea"); ta.rows = 1; ta.value = t; ta.disabled = !!S.locked[it.k]; ta.setAttribute("aria-label", "Translation of ID " + it.id);
     const st = el("div", "st");
     let before = t;
-    ta.oninput = () => { const c = S.cur; if (ta.value) T(c)[it.k] = ta.value; else delete T(c)[it.k]; M("edit", c)[it.k] = 1; delete M("tm", c)[it.k]; delete M("conf", c)[it.k]; fit(ta); status(st, it, ta); save(); };
+    ta.oninput = () => { const c = S.cur; if (ta.value) T(c)[it.k] = ta.value; else delete T(c)[it.k]; M("edit", c)[it.k] = 1; delete M("tm", c)[it.k]; delete M("conf", c)[it.k];
+      if (ta.value && ta.value.trim() === it.text.trim()) M("conf", c)[it.k] = 1;
+      fit(ta); status(st, it, ta); save(); };
     ta.onchange = () => { if (ta.value !== before) { logEvent("Edited", { lang: S.cur, out: outName(S.cur), n: 1, note: "ID " + it.id + (it.n > 1 ? " item " + (it.vi + 1) : "") }); before = ta.value; } refreshNoGrid(); };
     ta.onkeydown = e => { if (e.key === "Enter" && !/[\r\n]/.test(it.text)) e.preventDefault(); };
     const lk = el("label", "lock"); lk.dataset.tip = "Mantieni il testo nella lingua nativa per questa riga.";
@@ -2422,7 +2464,13 @@ function drawScale(){
   const now = st.indexOf(false);
   [...$("scale").children].forEach((li, i) => { li.className = st[i] ? "done" : (i === now ? "now" : ""); });
 }
-function refreshNoGrid(){ drawTabs(); drawRuns(); drawScale(); $("report").textContent = report(); }
+// a translation identical to the Italian (names, codes, English text) is translated and confirmed: nothing to verify
+function confirmSame(){
+  if (!items.length) return;
+  S.langs.forEach(l => { const tr = S.tr[l.c]; if (!tr) return; const cf = M("conf", l.c);
+    items.forEach(it => { const t = tr[it.k]; if (t && !S.locked[it.k] && !cf[it.k] && t.trim() === it.text.trim()) cf[it.k] = 1; }); });
+}
+function refreshNoGrid(){ confirmSame(); drawTabs(); drawRuns(); drawScale(); $("report").textContent = report(); }
 function refresh(){ refreshNoGrid(); drawGrid(); }
 
 /* ---------- Italian tooltips ---------- */

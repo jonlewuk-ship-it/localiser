@@ -306,6 +306,66 @@
       return p;
     };
   }
+
+  // --- Add Italian -> English pairs to an XML dictionary, keeping its structure ---
+  // The last entry is the model: each new pair is a copy of it with the two texts replaced, inserted right after it
+  // with the same indentation. Everything else in the file stays exactly as it was.
+  function xmlDictAppend(xmlText, newPairs, DP, XS) {
+    var doc = new (DP || DOMParser)().parseFromString(xmlText, "application/xml");
+    if (doc.getElementsByTagName("parsererror").length) throw new Error("the file is not valid XML");
+    var all = function (r, n) { return Array.prototype.slice.call(r.getElementsByTagName(n)); };
+    var langOf = function (e) { return (e.getAttribute("xml:lang") || e.getAttribute("lang") || e.getAttribute("language") || "").toLowerCase(); };
+    var isIt = function (l) { return /^it(\b|-)|^ita/.test(l); }, isEn = function (l) { return /^en(\b|-)|^eng/.test(l); };
+    var kids = function (e) { return Array.prototype.slice.call(e.children || []); };
+    var low = function (e) { return (e.localName || e.nodeName).toLowerCase(); };
+    var model = null, set = null, kind = "";
+    var units = all(doc, "trans-unit").concat(all(doc, "unit"));
+    if (units.length && all(doc, "source").length) {
+      kind = "XLIFF";
+      for (var i = units.length - 1; i >= 0 && !model; i--) if (all(units[i], "source")[0] && all(units[i], "target")[0]) model = units[i];
+      set = function (e, it, en) { all(e, "source")[0].textContent = it; all(e, "target")[0].textContent = en; };
+    } else if (all(doc, "termEntry").length || all(doc, "conceptEntry").length) {
+      kind = "TBX"; var te = all(doc, "termEntry").concat(all(doc, "conceptEntry")); model = te[te.length - 1];
+      set = function (e, it, en) { all(e, "langSet").concat(all(e, "langSec")).forEach(function (ls) { var t = all(ls, "term")[0]; if (!t) return; if (isIt(langOf(ls))) t.textContent = it; else if (isEn(langOf(ls))) t.textContent = en; }); };
+    } else {
+      kind = "XML";
+      var cand = all(doc, "*");
+      for (var j = cand.length - 1; j >= 0 && !model; j--) {
+        var e = cand[j], how = {};
+        for (var a = 0; a < e.attributes.length; a++) { var an = e.attributes[a].name.toLowerCase(); if (!how.ia && IT_NAMES.indexOf(an) >= 0) how.ia = e.attributes[a].name; else if (!how.ea && EN_NAMES.indexOf(an) >= 0) how.ea = e.attributes[a].name; }
+        kids(e).forEach(function (k, n) { if (kids(k).length) return; var nm = low(k), l = langOf(k); if (how.ic == null && how.ia == null && (IT_NAMES.indexOf(nm) >= 0 || isIt(l))) how.ic = n; else if (how.ec == null && how.ea == null && (EN_NAMES.indexOf(nm) >= 0 || isEn(l))) how.ec = n; });
+        if ((how.ia || how.ic != null) && (how.ea || how.ec != null)) { model = e; set = (function (h) { return function (x, it, en) { if (h.ia) x.setAttribute(h.ia, it); else kids(x)[h.ic].textContent = it; if (h.ea) x.setAttribute(h.ea, en); else kids(x)[h.ec].textContent = en; }; })(how); }
+      }
+    }
+    if (!model) throw new Error("no Italian-English entry to copy the structure from");
+    // unique ids, like the existing ones
+    var ids = {}, maxN = 0; all(doc, "*").forEach(function (e) { var v = e.getAttribute("id") || e.getAttribute("tuid"); if (v) { ids[v] = 1; var m = /(\d+)\s*$/.exec(v); if (m) maxN = Math.max(maxN, +m[1]); } });
+    var nextId = function (old) { var pre = old ? old.replace(/\d+\s*$/, "") : ""; var v; do { v = pre + (++maxN); } while (ids[v]); ids[v] = 1; return v; };
+    var ser = new (XS || XMLSerializer)(), rootNs = doc.documentElement.namespaceURI;
+    var chunks = newPairs.map(function (p) {
+      var c = model.cloneNode(true); set(c, p[0], p[1]);
+      if (c.getAttribute("id")) c.setAttribute("id", nextId(c.getAttribute("id")));
+      var out = ser.serializeToString(c);
+      if (rootNs) out = out.replace(new RegExp(' xmlns="' + rootNs.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + '"'), "");
+      return out;
+    });
+    // where the model ends in the original text: the n-th tag with its name
+    var tag = model.nodeName, same = all(doc, tag), nth = same.indexOf(model);
+    var tre = new RegExp("<" + tag.replace(/[.:-]/g, "\\$&") + "(?=[\\s/>])", "g"), m2, count = -1, start = -1;
+    while ((m2 = tre.exec(xmlText))) { if (++count === nth) { start = m2.index; break; } }
+    if (start < 0) throw new Error("could not locate the entries in the file");
+    var gt = xmlText.indexOf(">", start), end;
+    if (xmlText[gt - 1] === "/") end = gt + 1;
+    else {
+      var depth = 1, re2 = new RegExp("<(/?)" + tag.replace(/[.:-]/g, "\\$&") + "(?=[\\s/>])[^>]*?(/?)>", "g"); re2.lastIndex = gt + 1; var m3;
+      while ((m3 = re2.exec(xmlText))) { if (m3[1]) depth--; else if (!m3[2]) depth++; if (!depth) { end = m3.index + m3[0].length; break; } }
+      if (end == null) throw new Error("the last entry is not closed");
+    }
+    var lineStart = xmlText.lastIndexOf("\n", start) + 1, indent = xmlText.slice(lineStart, start).match(/^[ \t]*/)[0];
+    var nl = /\r\n/.test(xmlText) ? "\r\n" : "\n";
+    var ins = chunks.map(function (c) { return nl + indent + c.replace(/\r?\n/g, nl); }).join("");
+    return { kind: kind, text: xmlText.slice(0, end) + ins + xmlText.slice(end), added: chunks.length };
+  }
   // Context Claude gets for ACCA software when the user has not written one
   var ACCA_CONTEXT = "ACCA software S.p.A. (Italy): desktop and cloud programs for the AECO sector. BIM authoring and IFC/openBIM workflows; structural design and analysis (FEM, reinforced concrete, steel, timber and masonry, seismic checks to the Italian NTC and the Eurocodes); MEP, HVAC and plumbing systems; energy performance; quantity take-off, bills of quantities and cost estimating (computo metrico, price lists); construction site safety and planning (4D/5D); topography, GIS and digital twins; the usBIM common data environment. Users are architects, structural and MEP engineers, surveyors, cost estimators and contractors. Use the established technical terminology of the construction industry in the target country and always the same term for the same concept.";
   // --- Localisation rules: what is never translated ---
@@ -744,6 +804,6 @@
     var m = Math.floor(s / 60); return m + " min " + Math.round(s - m * 60) + " s";
   }
 
-  var api = { analyze: analyze, fmtMs: fmtMs, verifyStructure: verifyStructure, buildPlan: buildPlan, googleTranslateAll: googleTranslateAll, autofix: autofix, protect: protect, restore: restore, googleTranslate: googleTranslate, buildPrompt: buildPrompt, looksLikeXml: looksLikeXml, TmxReader: TmxReader, xmlDictPairs: xmlDictPairs, AEC_STARTER: AEC_STARTER, parseDict: parseDict, dictText: dictText, dictXml: dictXml, dictMatcher: dictMatcher, dictAlts: dictAlts, isAcroKey: isAcroKey, applyAcronyms: applyAcronyms, tmLang: tmLang, tmNorm: tmNorm, tmxSeg: tmxSeg, ACCA_CONTEXT: ACCA_CONTEXT, rule: rule, RULEV: 2, fixQuotes: fixQuotes, quoteCount: quoteCount, unknownAcronyms: unknownAcronyms, isEnglish: isEnglish, looksItalian: looksItalian, ACRONYMS: ACRONYMS, parseReply: parseReply, decode: decode, encode: encode, parse: parse, serialize: serialize, check: check, baseName: baseName, zip: zip, quote: quote };
+  var api = { analyze: analyze, fmtMs: fmtMs, verifyStructure: verifyStructure, buildPlan: buildPlan, googleTranslateAll: googleTranslateAll, autofix: autofix, protect: protect, restore: restore, googleTranslate: googleTranslate, buildPrompt: buildPrompt, looksLikeXml: looksLikeXml, TmxReader: TmxReader, xmlDictPairs: xmlDictPairs, xmlDictAppend: xmlDictAppend, AEC_STARTER: AEC_STARTER, parseDict: parseDict, dictText: dictText, dictXml: dictXml, dictMatcher: dictMatcher, dictAlts: dictAlts, isAcroKey: isAcroKey, applyAcronyms: applyAcronyms, tmLang: tmLang, tmNorm: tmNorm, tmxSeg: tmxSeg, ACCA_CONTEXT: ACCA_CONTEXT, rule: rule, RULEV: 2, fixQuotes: fixQuotes, quoteCount: quoteCount, unknownAcronyms: unknownAcronyms, isEnglish: isEnglish, looksItalian: looksItalian, ACRONYMS: ACRONYMS, parseReply: parseReply, decode: decode, encode: encode, parse: parse, serialize: serialize, check: check, baseName: baseName, zip: zip, quote: quote };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.LocCore = api;
 })(typeof self !== "undefined" ? self : this);

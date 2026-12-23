@@ -102,6 +102,7 @@ A 7-second canvas intro: a BIM building drawn line by line, a turning GIS globe,
 ## Safe loading
 - Storage sizes (KB, MB, GB, TB, PB, EB, KiB…, Mbps…) are never translated nor reviewed.
 - English safety net: when Google returns an English phrase unchanged and nothing in it looks Italian, the phrase was English: it stays English in every language without verification.
+- Review: a translation identical to the Italian source (names, codes, English text) is set to translated and confirmed automatically.
 - "OK" in any form (OK, &OK, O&K, Ok) is never translated nor checked; strings already in English stay in English in every language without verification.
 - Only Localizer native text exports are loaded. A line is a string only when its ID is one token (a number or Form.Component.Property): anything else is kept byte for byte.
 - XML files are refused with a clear message (e.g. a usBIM i18n export with `<ROW Value_IT="…" Value_EN="…">`), so they can't be damaged on export.
@@ -120,6 +121,7 @@ A 7-second canvas intro: a BIM building drawn line by line, a turning GIS globe,
 - Recognised shapes: XLIFF 1.x/2.x (`source`/`target`), TBX (`langSet` it/en), and simple XML with `<it>`/`<en>`, `<source>`/`<target>`, `lang="it"`/`lang="en"` children, or `it="…" en="…"` attributes. A TMX saved as .xml is read as TMX.
 - Encodings: UTF-8, UTF-16 (BOM) and the encoding declared in the XML header (e.g. windows-1252).
 - Several memories and dictionaries can be loaded one after the other: the counts add up.
+- **Update XML dictionary**: after translating into English, adds every Italian → English pair that is translated and confirmed (not still "to check") and not yet in the loaded XML. Each new entry is a copy of the last existing entry (same elements, attributes and indentation; XLIFF ids continue), inserted right after it: the rest of the file stays byte for byte, in its encoding (UTF-8, UTF-16 or Windows-1252). The file downloads with the same name. Without a loaded XML it creates `ACCA_dictionary_IT-EN.xml`. The loaded XML is remembered in this browser.
 - Localizer's `.lr` repository is a binary format without public documentation: not supported.
 
 ## Claude engine: ACCA context
