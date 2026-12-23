@@ -96,6 +96,9 @@ A 7-second canvas intro: a BIM building drawn line by line, a turning GIS globe,
 - Work is saved in the browser with a short delay; files larger than the ~5 MB localStorage limit are saved in IndexedDB, so nothing is lost on reload.
 - Measured on 15,000 strings: load 0.6 s, review opens in 0.1 s, 5 languages translated in about 2 min 40 s.
 
+## Long texts
+- Google refuses very long requests (a 9,000-character string used to fail with "Google Translate answered 400"). Text over ~900 characters is now cut after a sentence (or a space, never inside a tag or an entity), translated in pieces and joined back exactly; every request stays under ~2,000 characters.
+
 ## Safe loading
 - Storage sizes (KB, MB, GB, TB, PB, EB, KiB…, Mbps…) are never translated nor reviewed.
 - English safety net: when Google returns an English phrase unchanged and nothing in it looks Italian, the phrase was English: it stays English in every language without verification.
@@ -130,7 +133,7 @@ Named after Marcus Vitruvius Pollio: architect, engineer and technical consultan
 ## AI agent interface (HUD)
 - Jarvis-style HUD: corner-framed modules, grid and scanlines, agent status in the header ("Agent online" / "Agent processing").
 - During a translation the agent console shows the work: parts of the **source UI** (menus, labels, buttons built from the file's own strings) are extracted, sent into the **AEC-BIM core** (dictionary lookup, memory, engine, checks for tags, quotes and units) and **re-inserted** translated into the target UI. A terminal line logs EXTRACT · LOOKUP · TRANSLATE · REINSERT.
-- 3D stage: the source and target screens stand tilted in relief (thick bezel, deep shadow) and follow the mouse slightly; extracted parts lift out towards the viewer and fly in 3D to the core. At the centre the ACCA logo does not rotate: it pulses with a glow inside flat Jarvis-style rings that spin in their own plane. Each native string is caught by the rings, runs once around the logo and is thrown out to the target screen, where it flips into place. Reduced-motion settings turn the motion off.
+- 3D stage: the source and target screens stand still, tilted in relief (thick bezel, deep shadow) with a light glowing behind them, and are revealed in 3D when a run starts; extracted parts lift out towards the viewer and fly in 3D to the core. At the centre the ACCA logo pulses with a glow when idle and rotates and glows stronger while processing, inside flat Jarvis-style rings that spin in their own plane. Status colours follow each term: cyan acquired, yellow processing, green translated and reinserted, orange to check (with a legend). Each native string is caught by the rings, runs once around the logo and is thrown out to the target screen, where it flips into place. Reduced-motion settings turn the motion off.
 - Live term feed: every translated string with time, language, ID, Italian source, translation, method (Google, Claude, Dictionary, Memory), checks and the AEC-BIM terms found; counters per method; the latest rows stay listed after the run (hover for the full text).
 
 ## AEC-BIM dictionary (editor)

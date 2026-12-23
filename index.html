@@ -210,10 +210,31 @@ code,.mono{font-family:"JetBrains Mono",ui-monospace,Consolas,monospace;font-siz
 .core{display:grid;justify-items:center;align-content:start;gap:8px;position:relative}
 /* 3D stage */
 .mission{perspective:1600px}
-.agent{transform-style:preserve-3d;transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .5s cubic-bezier(.2,.7,.2,1)}
+.agent{transform-style:preserve-3d}
 .ui{transform-style:preserve-3d;box-shadow:0 30px 60px -30px rgb(0 0 0/.9),0 0 0 1px rgb(62 224 255/.08),0 0 40px -12px rgb(62 224 255/.35)}
 .ui.src{transform-origin:100% 50%;transform:rotateY(18deg) rotateX(3deg)}
 .ui.tgt{transform-origin:0 50%;transform:rotateY(-18deg) rotateX(3deg)}
+.scr{position:relative;transform-style:preserve-3d}
+.scr::before{content:"";position:absolute;inset:-14% -10%;z-index:-1;border-radius:40%;background:radial-gradient(closest-side,rgb(62 224 255/.28),rgb(62 224 255/.08) 60%,transparent);filter:blur(18px);opacity:.55;transition:opacity .8s}
+.scr.t::before{background:radial-gradient(closest-side,rgb(52 213 138/.26),rgb(62 224 255/.08) 60%,transparent)}
+.mission.live .scr::before{opacity:1;animation:backGlow 2.4s ease-in-out infinite}
+@keyframes backGlow{50%{transform:scale(1.06);filter:blur(22px)}}
+.mission.reveal .ui.src{animation:revealL 1s cubic-bezier(.2,.8,.2,1) both}
+.mission.reveal .ui.tgt{animation:revealR 1s cubic-bezier(.2,.8,.2,1) .1s both}
+@keyframes revealL{from{transform:rotateY(80deg) translateZ(-120px);opacity:0}to{transform:rotateY(18deg) rotateX(3deg);opacity:1}}
+@keyframes revealR{from{transform:rotateY(-80deg) translateZ(-120px);opacity:0}to{transform:rotateY(-18deg) rotateX(3deg);opacity:1}}
+/* status colours: acquired (cyan) -> processing (yellow) -> translated (green) / to check (orange) */
+.el.acq{border-color:#3ee0ff!important;box-shadow:0 0 0 1px #3ee0ff,0 0 16px rgb(62 224 255/.6)!important;background:rgb(62 224 255/.12)!important;color:#e6fbff!important}
+.el.proc{border-color:#ffdd00!important;box-shadow:0 0 0 1px #ffdd00,0 0 16px rgb(255 221 0/.5)!important;background:rgb(255 221 0/.08)!important;color:#fff6c2!important}
+.el.sent{border-color:rgb(52 213 138/.7)!important;color:#bff5da!important}
+.el.chk{border-color:#ffa057!important;box-shadow:0 0 0 1px #ffa057,0 0 16px rgb(255 160 87/.5)!important;color:#ffe3cc!important}
+.ui.tgt .el.chk{animation:flipIn .7s cubic-bezier(.2,.8,.2,1) both}
+.legend{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:center;gap:6px 18px;font:600 10.5px "JetBrains Mono",monospace;letter-spacing:.12em;text-transform:uppercase;color:#8fa3b8}
+.legend span{display:inline-flex;align-items:center;gap:7px}
+.legend i{width:12px;height:12px;border-radius:3px;border:2px solid}
+.legend .a{border-color:#3ee0ff;box-shadow:0 0 8px #3ee0ff}.legend .p{border-color:#ffdd00;box-shadow:0 0 8px #ffdd00}.legend .s{border-color:#34d58a;box-shadow:0 0 8px #34d58a}.legend .c{border-color:#ffa057;box-shadow:0 0 8px #ffa057}
+.orb span.p{color:#fff6c2;background:rgb(255 221 0/.16);border-color:#ffdd00;box-shadow:0 0 10px rgb(255 221 0/.6)}
+.fly.c{color:#ffe3cc;background:rgb(255 160 87/.18);border:1px solid #ffa057;box-shadow:0 0 14px rgb(255 160 87/.6)}
 /* relief: a thick bezel and a deep shadow, like two monitors standing in front of the core */
 .ui{border-width:1px;box-shadow:0 1px 0 rgb(255 255 255/.06) inset,0 -2px 0 rgb(0 0 0/.6) inset,0 0 0 1px rgb(62 224 255/.12),
   6px 8px 0 -1px rgb(8 22 36/.95),6px 8px 0 0 rgb(62 224 255/.22),14px 26px 40px -10px rgb(0 0 0/.85),0 0 40px -14px rgb(62 224 255/.45)}
@@ -239,6 +260,11 @@ code,.mono{font-family:"JetBrains Mono",ui-monospace,Consolas,monospace;font-siz
   background:radial-gradient(circle,rgb(62 224 255/.22),rgb(4 12 22/.9) 62%);box-shadow:0 0 0 1px rgb(62 224 255/.5),0 0 22px rgb(62 224 255/.45),inset 0 0 18px rgb(62 224 255/.35);animation:pulseGlow 2.6s ease-in-out infinite}
 .arc .logo img{width:44px;height:auto;filter:drop-shadow(0 0 6px rgb(255 221 0/.7)) drop-shadow(0 0 1px rgb(255 255 255/.8))}
 .mission.live .arc .logo{animation-duration:1.1s}
+.mission.live .arc .logo img{animation:logoSpin 2.2s linear infinite}
+.mission.live .arc{filter:drop-shadow(0 0 18px rgb(62 224 255/.7)) drop-shadow(0 0 40px rgb(62 224 255/.35))}
+.arc::after{content:"";position:absolute;inset:-12%;border-radius:50%;background:radial-gradient(closest-side,rgb(62 224 255/.35),transparent 70%);opacity:0;transition:opacity .6s;pointer-events:none;z-index:-1}
+.mission.live .arc::after{opacity:1;animation:backGlow 1.6s ease-in-out infinite}
+@keyframes logoSpin{from{transform:perspective(300px) rotateY(0)}to{transform:perspective(300px) rotateY(360deg)}}
 .core.eat .arc .logo{box-shadow:0 0 0 2px #3ee0ff,0 0 44px rgb(62 224 255/.95),inset 0 0 24px rgb(62 224 255/.6)}
 @keyframes pulseGlow{0%,100%{transform:scale(1);box-shadow:0 0 0 1px rgb(62 224 255/.5),0 0 18px rgb(62 224 255/.4),inset 0 0 14px rgb(62 224 255/.3)}50%{transform:scale(1.06);box-shadow:0 0 0 1px rgb(62 224 255/.8),0 0 38px rgb(62 224 255/.75),inset 0 0 22px rgb(62 224 255/.5)}}
 /* strings caught by the rings: they run along a ring, then are thrown out towards the target screen */
@@ -248,8 +274,8 @@ code,.mono{font-family:"JetBrains Mono",ui-monospace,Consolas,monospace;font-siz
 @keyframes orbit{from{transform:rotate(var(--a0))}to{transform:rotate(calc(var(--a0) + 300deg))}}
 @media(max-width:900px){.arc{width:130px;height:130px}.arc .logo{width:58px;height:58px;margin:-29px 0 0 -29px}.arc .logo img{width:34px}}
 @media(max-width:640px){.arc{width:104px;height:104px}.arc .logo{width:48px;height:48px;margin:-24px 0 0 -24px}.arc .logo img{width:28px}.orb span{display:none}}
-@media(max-width:640px){.ui.src,.ui.tgt{transform:none}.agent{transform:none}}
-@media(prefers-reduced-motion:reduce){.arc .rg,.arc .logo,.orb{animation:none!important}.el.ins{animation:none}.agent{transform:none}}
+@media(max-width:640px){.ui.src,.ui.tgt{transform:none}.agent{transform:none}.scr.t{display:none}}
+@media(prefers-reduced-motion:reduce){.arc .rg,.arc .logo,.arc .logo img,.orb,.scr::before,.ui.src,.ui.tgt{animation:none!important}.el.ins{animation:none}.agent{transform:none}}
 .core>svg{width:150px;height:150px;overflow:visible}
 .core .ring{fill:none;transform-origin:75px 75px}
 .core .r1{stroke:rgb(62 224 255/.55);stroke-width:2;stroke-dasharray:4 7}
@@ -613,7 +639,7 @@ tbody tr:hover{background:color-mix(in srgb,var(--acc) 6%,transparent)}
     </div>
     <div class="mtrack"><div class="mticks"></div><div class="mline"><i id="mFill"></i></div><div id="mStages"></div><span class="mdot" id="mDot"></span></div>
     <div class="agent" id="agent" aria-hidden="true">
-      <div class="ui src"><div class="tb"><s></s><s></s><s></s>Source UI · IT<span id="agSrcN">0 parts</span></div><div class="mb" id="agMbS"></div><div class="bd" id="agBdS"></div><div class="bt" id="agBtS"></div><i class="beam"></i></div>
+      <div class="scr"><div class="ui src"><div class="tb"><s></s><s></s><s></s>Source UI · IT<span id="agSrcN">0 parts</span></div><div class="mb" id="agMbS"></div><div class="bd" id="agBdS"></div><div class="bt" id="agBtS"></div><i class="beam"></i></div></div>
       <div class="core" id="agCore">
         <div class="arc" id="agArc" aria-hidden="true">
           <svg class="rg rg1" viewBox="0 0 200 200"><circle cx="100" cy="100" r="96" pathLength="360" stroke-dasharray="70 10 4 10 40 10 4 10 100 10 4 10 60 18"/></svg>
@@ -627,7 +653,8 @@ tbody tr:hover{background:color-mix(in srgb,var(--acc) 6%,transparent)}
         <div class="lbl" id="agLbl" data-tip="Vitruvius, l'agente di traduzione ACCA: prende nome da Marco Vitruvio Pollione, architetto, ingegnere e consulente di Augusto, autore del De architectura. Estrae i testi dall'interfaccia del software, li traduce con dizionario AEC-BIM, regole e memoria, li verifica e li reinserisce nell'interfaccia tradotta.">VITRUVIUS · IT → EN</div>
         <div class="lk" id="agLk"><b>VITRUVIUS · DICTIONARY</b>Standing by</div>
       </div>
-      <div class="ui tgt"><div class="tb"><s></s><s></s><s></s><span id="agTgtL" style="margin:0;color:inherit">Target UI · EN</span><span id="agTgtN">0 reinserted</span></div><div class="mb" id="agMbT"></div><div class="bd" id="agBdT"></div><div class="bt" id="agBtT"></div></div>
+      <div class="scr t"><div class="ui tgt"><div class="tb"><s></s><s></s><s></s><span id="agTgtL" style="margin:0;color:inherit">Target UI · EN</span><span id="agTgtN">0 reinserted</span></div><div class="mb" id="agMbT"></div><div class="bd" id="agBdT"></div><div class="bt" id="agBtT"></div></div></div>
+      <div class="legend"><span><i class="a"></i>Acquired</span><span><i class="p"></i>Processing</span><span><i class="s"></i>Translated · reinserted</span><span><i class="c"></i>To check</span></div>
       <div class="term" id="agTerm"></div>
     </div>
     <div class="feed" data-tip="Live Term Feed: ogni stringa tradotta con ora, lingua, ID, testo italiano, traduzione, metodo (Google, Claude, dizionario, memoria), controlli e termini del dizionario usati. Passa sopra una riga per il testo completo; scorri per la cronologia.">
@@ -1897,11 +1924,6 @@ function agentUI(lang){
   $("agLk").innerHTML = "<b>VITRUVIUS · DICTIONARY</b>" + num(Object.keys(dictOf(AG.lang)).length) + " AEC-BIM terms ready";
   $("agTerm").textContent = "";
 }
-(() => {
-  const st = $("agent"); if (!st || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  st.addEventListener("pointermove", e => { const r = st.getBoundingClientRect(); st.style.setProperty("--ry", ((e.clientX - r.left) / r.width - .5) * 14 + "deg"); st.style.setProperty("--rx", -((e.clientY - r.top) / r.height - .5) * 10 + "deg"); });
-  st.addEventListener("pointerleave", () => { st.style.setProperty("--ry", "0deg"); st.style.setProperty("--rx", "0deg"); });
-})();
 function termLog(op, text, cls){
   const t = $("agTerm"), d = el("div"); const o = el("span", "op" + (cls ? " " + cls : ""), op); d.append(o, text); t.append(d);
   while (t.children.length > 6) t.firstChild.remove();
@@ -1925,7 +1947,7 @@ function fly(from, to, text, cls, ms){
 function orbit(text){
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return Promise.resolve();
   const box = $("agOrbs"), r = $("agArc").clientWidth * (.36 + Math.random() * .1);
-  const o = el("div", "orb"), sp = el("span", null, short(text.replace(/&(?!&)/g, ""), 18));
+  const o = el("div", "orb"), sp = el("span", "p", short(text.replace(/&(?!&)/g, ""), 18));
   o.style.setProperty("--a0", Math.round(Math.random() * 360) + "deg"); o.style.setProperty("--r", r + "px");
   o.append(sp); box.append(o);
   return new Promise(res => setTimeout(() => { o.remove(); res(); }, 880));
@@ -1940,25 +1962,29 @@ function machTick(){
   const cands = AG.slots.filter(x => want.includes(x.kind) && !x.busy), slot = cands.length ? cands[MACH.row++ % cands.length] : null;
   if (!slot) return;
   slot.busy = true; AG.n++;
-  slot.src.textContent = short(src.replace(/&(?!&)/g, ""), 30); slot.src.classList.add("scan"); $("agSrcN").textContent = pl(AG.n, "part");
+  slot.src.textContent = short(src.replace(/&(?!&)/g, ""), 30); slot.src.classList.remove("sent", "chk"); slot.src.classList.add("scan", "acq"); $("agSrcN").textContent = pl(AG.n, "part");
   const tag = slot.kind + "·" + (AG.slots.indexOf(slot) + 1);
   termLog("EXTRACT", tag + "  “" + short(src, 40) + "”");
   const core = $("agCore");
+  let bad = [];
   fly(slot.src, $("agArc"), src, "a", 700).then(() => {
-    slot.src.classList.remove("scan");
+    slot.src.classList.remove("scan", "acq"); slot.src.classList.add("proc");
     core.classList.add("eat"); setTimeout(() => core.classList.remove("eat"), 200);
     const hits = dictHits(c, src);
     const lk = $("agLk"); lk.textContent = ""; lk.append(el("b", null, how === "tm" || how === "dict" ? "VITRUVIUS · MEMORY" : "VITRUVIUS · DICTIONARY"));
     if (hits.length) hits.slice(0, 2).forEach(([a, b]) => { const r = el("div"); r.append(a + " ", el("span", "t", "→ " + b)); lk.append(r); termLog("LOOKUP", a + " → " + b, "d"); });
     else { lk.append(el("div", null, how === "tm" ? "exact match reused" : "no AEC term · " + (ENGINE[$("engine").value] || "engine"))); termLog(how === "tm" ? "MEMORY" : "TRANSLATE", how === "tm" ? "exact match" : (ENGINE[$("engine").value] || "engine") + " · IT → " + c); }
     const okq = LocCore.quoteCount(src) === LocCore.quoteCount(tgt);
-    lk.append(el("div", "x", "✓ tags · " + (okq ? "✓" : "!") + " quotes · ✓ units"));
-    return orbit(src).then(() => fly($("agArc"), slot.tgt, tgt, "b", 650));
+    bad = LocCore.check(src, tgt, S.keep); const dc = dictCheck(c); if (dc) bad = bad.concat(dc(src, tgt));
+    lk.append(el("div", bad.length ? "t" : "x", bad.length ? "! " + short(bad[0], 34) : "✓ tags · " + (okq ? "✓" : "!") + " quotes · ✓ units"));
+    return orbit(src).then(() => fly($("agArc"), slot.tgt, tgt, bad.length ? "c" : "b", 650));
   }).then(() => {
-    slot.tgt.classList.remove("ghost"); slot.tgt.classList.add("ins"); decodeInto(slot.tgt, short(tgt.replace(/&(?!&)/g, ""), 30));
+    slot.tgt.classList.remove("ghost", "ins", "chk"); void slot.tgt.offsetWidth; slot.tgt.classList.add(bad.length ? "chk" : "ins"); decodeInto(slot.tgt, short(tgt.replace(/&(?!&)/g, ""), 30));
+    slot.src.classList.remove("proc"); slot.src.classList.add(bad.length ? "chk" : "sent");
     AG.ins++; $("agTgtN").textContent = num(AG.ins) + " reinserted";
     termLog("REINSERT", c + "-UI " + tag + "  “" + short(tgt, 40) + "”", "ok");
     setTimeout(() => { slot.tgt.classList.remove("ins"); slot.busy = false; }, 900);
+    setTimeout(() => slot.src.classList.remove("sent"), 1400);
   });
 }
 function feedPush(c, src, tgt, how, it){
@@ -2082,7 +2108,7 @@ async function run(){
   const total = jobs.reduce((a, j) => a + j.part.length, 0), order = [...new Set(jobs.map(j => j.l.c))];
   abort = new AbortController(); $("run").disabled = true; $("stop").hidden = false; $("s-run").classList.add("focus");
   $("mission").classList.add("live"); buildStages(["Ignition"].concat(order, ["Verify"])); setStage(0, 0);
-  agentUI(order[0]); $("hud").classList.add("busy"); $("hudT").textContent = "Vitruvius at work"; $("hudD").textContent = "· IT → " + order.join(" · ");
+  agentUI(order[0]); const ms = $("mission"); ms.classList.remove("reveal"); void ms.offsetWidth; ms.classList.add("reveal"); $("hud").classList.add("busy"); $("hudT").textContent = "Vitruvius at work"; $("hudD").textContent = "· IT → " + order.join(" · ");
   termLog("VITRUVIUS", "Firmitas, utilitas, venustas: structure, function and form of " + num(items.length) + " strings.", "d");
   termLog("SCAN", "source UI · AEC-BIM dictionary " + num(Object.keys(dictOf(order[0])).length) + " terms · rules · memory");
   if (fromDict) { termLog("MEMORY", num(fromDict) + " whole strings taken from the dictionary", "ok"); DICTAPPLIED.slice(0, 12).forEach(([c, it]) => feedPush(c, it.text, T(c)[it.k], "dict", it)); }

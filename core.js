@@ -604,6 +604,26 @@
 
   function hasWords(s) { return /[A-Za-z\u00C0-\u024F\u0370-\u03FF\u0400-\u04FF]{2,}/.test(s.replace(TAG, " ").replace(ENT, " ").replace(/%\S/g, " ")); }
 
+  // Google refuses very long requests: text longer than ~900 characters is cut after a sentence (or a space),
+  // each piece is translated on its own and the pieces are joined back in the same order.
+  var LONG = 900;
+  function splitLong(t) {
+    if (t.length <= LONG) return [t];
+    var out = [], rest = t;
+    while (rest.length > LONG) {
+      var cut = -1, re = /[.!?;:](?:\s+)/g, m;
+      while ((m = re.exec(rest)) && m.index + m[0].length <= LONG) cut = m.index + m[0].length;
+      if (cut < LONG * 0.3) { var sp = rest.lastIndexOf(" ", LONG); cut = sp > LONG * 0.3 ? sp + 1 : LONG; }
+      // never cut inside a tag or an entity
+      var lt = rest.lastIndexOf("<", cut), gt = rest.lastIndexOf(">", cut);
+      if (lt > gt) cut = lt;
+      var amp = rest.lastIndexOf("&", cut); if (amp > cut - 10 && rest.slice(amp, cut).indexOf(";") < 0 && /^&[#a-z0-9]+;/i.test(rest.slice(amp, amp + 12))) cut = amp;
+      if (cut <= 0) cut = LONG;
+      out.push(rest.slice(0, cut)); rest = rest.slice(cut);
+    }
+    if (rest) out.push(rest);
+    return out;
+  }
   function splitBlocks(s) {
     var parts = [], last = 0, m;
     BLOCK.lastIndex = 0;
@@ -648,7 +668,9 @@
       var u = { src: src, idx: [i], parts: [] };
       uniq[src] = units.length; units.push(u);
       if (!hasWords(src)) { u.fixed = src; return; }
-      splitBlocks(src).forEach(function (part) {
+      var pieces = [];
+      splitBlocks(src).forEach(function (part) { if (part.tag) pieces.push(part); else splitLong(part.text).forEach(function (t) { pieces.push({ text: t }); }); });
+      pieces.forEach(function (part) {
         if (part.tag) { u.parts.push({ lit: part.tag }); return; }
         var t = part.text, lead = t.match(/^\s*/)[0], trail = t.slice(lead.length).match(/\s*$/)[0], core = t.slice(lead.length, t.length - trail.length);
         if (!hasWords(core)) { u.parts.push({ lit: t }); return; }
