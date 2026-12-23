@@ -78,6 +78,10 @@ One continuous scene in space, no slides (about 18 s, click or any key to skip):
 - The PriMus, EdiLus and Edificius logos load from ACCA's own CDN; if they can't be reached the name is written instead.
 - Around it: mission lines, key numbers, AEC terms in several languages, and the years of knowledge, counted from `FOUNDED = 1989`.
 
+## Header
+- The app logo is the ringed ACCA core, live (`#brandCv`). When the intro ends, the core flies from the centre and docks there.
+- **Vitruvius Agent Online** is a living tag: a breathing membrane with a heartbeat, an eye that follows the pointer and blinks, a pulse line (wide screens), and short lines typed according to the state of the work (strings waiting, rows to check, terms in mind). Click it to make it speak. While translating it turns gold and reads "Vitruvius Agent Working". Narrow screens show the eye only; reduced motion shows it still.
+
 ## Localisation rules (built in)
 - **Code identifiers are never translated** (e.g. `WODDlgAddFavorites`, `WODMEPDlgClcHvacAeraulicoDatiClcSerranda`): copied unchanged to every language.
 - **Strings already in English in the native file stay in English** in every language.

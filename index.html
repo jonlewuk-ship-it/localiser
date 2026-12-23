@@ -44,7 +44,7 @@ code,.mono{font-family:"JetBrains Mono",ui-monospace,Consolas,monospace;font-siz
 </div>
 
 <style>
-#splash{position:fixed;inset:0;z-index:100;background:radial-gradient(75% 65% at 50% 46%,#0b2036,#050c18 55%,#02040a);color:#e8f4fb;transition:opacity .6s ease,visibility .6s;cursor:pointer;overflow:hidden}
+#splash{position:fixed;inset:0;z-index:100;color:#e8f4fb;transition:opacity .6s ease,visibility .6s;cursor:pointer;overflow:hidden}
 #splash::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgb(62 224 255/.03) 0 1px,transparent 1px 4px)}
 #splash.gone{opacity:0;visibility:hidden}
 #fx{position:absolute;inset:0;width:100%;height:100%}
@@ -70,6 +70,9 @@ code,.mono{font-family:"JetBrains Mono",ui-monospace,Consolas,monospace;font-siz
 #splash.fin .ititle{opacity:1;transform:none}
 #splash .ititle b{font:700 clamp(28px,4.6vw,50px)/1.05 Sora,sans-serif;letter-spacing:-.02em;color:#fff;text-shadow:0 0 30px rgb(62 224 255/.6)}
 #splash .ititle span{font-size:clamp(14px,1.5vw,17px);color:#b9d6e6}
+#splash{transition:opacity .6s ease,visibility .6s,background-color .8s}
+#splash::before{content:"";position:absolute;inset:0;background:radial-gradient(75% 65% at 50% 46%,#0b2036,#050c18 55%,#02040a);transition:opacity .9s}
+#splash.dock::before,#splash.dock::after,#splash.dock>div,#splash.dock .skip{opacity:0!important;transition:opacity .7s!important}
 #splash .skip{position:absolute;right:22px;bottom:14px;font-size:13px;color:#7f9bb0}
 @media(max-width:900px){#splash .istat{display:none}#splash .itop{padding:0 18px}}
 @media(max-width:700px){#splash .iyears{bottom:34px}#splash .iyears b{font-size:40px}}
@@ -80,7 +83,8 @@ code,.mono{font-family:"JetBrains Mono",ui-monospace,Consolas,monospace;font-siz
 .bar{position:sticky;top:0;z-index:30;backdrop-filter:blur(18px) saturate(150%);-webkit-backdrop-filter:blur(18px) saturate(150%);background:color-mix(in srgb,var(--bg) 62%,transparent);border-bottom:1px solid var(--line)}
 .bar .wrap{display:flex;align-items:center;gap:12px 20px;min-height:66px;padding-block:8px;flex-wrap:wrap}
 .brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:inherit;margin-right:auto}
-.brand img{width:34px;height:auto;filter:drop-shadow(0 0 6px rgb(255 255 255/.35))}
+.blogo{position:relative;flex:none;width:56px;height:48px}.blogo canvas{position:absolute;left:50%;top:50%;width:78px;height:66px;transform:translate(-50%,-50%);pointer-events:none;transition:opacity .3s}
+.docking .blogo canvas{opacity:0}
 .brand b{display:block;font:600 18px/1.05 Sora,sans-serif;letter-spacing:-.01em}
 .brand small{display:block;font-size:12px;color:var(--mute)}
 .seg{display:flex;gap:3px;padding:3px;border-radius:999px;border:1px solid var(--line);background:var(--panel)}
@@ -109,10 +113,10 @@ code,.mono{font-family:"JetBrains Mono",ui-monospace,Consolas,monospace;font-siz
 <header class="bar">
   <div class="wrap">
     <a class="brand" href="#translator" data-tip="ACCA Translator: traduzione e localizzazione degli strumenti AECO, BIM, GIS e AI di ACCA per i team internazionali.">
-      <img src="acca-logo.png" alt="">
+      <span class="blogo"><canvas id="brandCv"></canvas></span>
       <span><b>ACCA Translator</b><small>International Teams · AECO · BIM · GIS · AI localisation</small></span>
     </a>
-    <span class="hudstat" id="hud" data-tip="Stato dell'agente di traduzione AI e del dizionario AEC-BIM."><i></i><span id="hudT">Agent online</span><small id="hudD"></small></span>
+    <button type="button" class="hudstat" id="hud" aria-label="Vitruvius, the ACCA translation agent" data-tip="Stato dell'agente di traduzione AI e del dizionario AEC-BIM."><canvas id="vitCv" aria-hidden="true"></canvas><span class="vt"><b id="hudT">Vitruvius Agent Online</b><small id="hudD" aria-hidden="true"></small></span></button>
     <nav class="seg" aria-label="Pages">
       <button data-view="translator" data-tip="Traduttore: carica, traduci, rivedi ed esporta.">Translator</button>
       <button data-view="summary" data-tip="Riepilogo: statistiche per utente e per team internazionale.">Summary</button>
@@ -143,12 +147,20 @@ code,.mono{font-family:"JetBrains Mono",ui-monospace,Consolas,monospace;font-siz
 .card h2::before{content:"// ";color:var(--hud);font-weight:500}
 .bar{border-bottom-color:var(--hudLine);box-shadow:0 1px 0 rgb(62 224 255/.08),0 8px 30px -20px rgb(62 224 255/.4)}
 .brand b{font-family:Orbitron,Sora,sans-serif;letter-spacing:.04em}
-.hudstat{display:inline-flex;align-items:center;gap:9px;font:600 11px/1.1 "JetBrains Mono",monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--hud);border:1px solid var(--hudLine);border-radius:999px;padding:7px 12px;background:var(--hudSoft);white-space:nowrap}
-.hudstat i{width:8px;height:8px;border-radius:50%;background:var(--hud);box-shadow:0 0 0 0 var(--hud);animation:hudping 2s ease-out infinite}
-.hudstat.busy{color:#ffdd00;border-color:rgb(255 221 0/.5);background:rgb(255 221 0/.08)}.hudstat.busy i{background:#ffdd00;animation-duration:.8s}
-.hudstat small{color:var(--mute);font-size:10.5px}
-@keyframes hudping{0%{box-shadow:0 0 0 0 rgb(62 224 255/.6)}100%{box-shadow:0 0 0 10px rgb(62 224 255/0)}}
-.hudstat small{display:none}.bar .brand small{display:none}@media(max-width:1180px){.hudstat{display:none}}
+.hudstat{display:inline-flex;align-items:center;gap:8px;text-align:left;color:var(--hud);border:1px solid var(--hudLine);border-radius:999px;padding:2px 18px 2px 4px;min-height:46px;background:var(--hudSoft);white-space:nowrap;cursor:pointer;animation:vitBreath 4s ease-in-out infinite;transition:border-color .4s,background .4s,color .4s}
+.hudstat:hover{border-color:var(--hud)}
+#vitCv{width:84px;height:42px;flex:none}
+.vt{display:grid;gap:3px;width:188px}
+.vt b{font:700 12px/1.1 "JetBrains Mono",monospace;letter-spacing:.03em}
+.vt small{font:500 12.5px/1.2 Inter,system-ui,sans-serif;color:var(--ink);min-height:1.2em;overflow:hidden;text-overflow:ellipsis}
+.vt small::after{content:"";display:inline-block;width:5px;height:1em;margin-left:3px;vertical-align:-2px;background:currentColor;opacity:.7;animation:vitCaret 1s steps(2) infinite}
+.hudstat.busy{color:light-dark(#7a5f00,#ffdd00);border-color:rgb(255 221 0/.55);background:rgb(255 221 0/.09);animation-duration:1.5s}
+@keyframes vitBreath{0%,100%{box-shadow:0 0 0 0 rgb(62 224 255/0),0 0 10px -4px currentColor}50%{box-shadow:0 0 0 4px rgb(62 224 255/.07),0 0 24px -4px currentColor}}
+@keyframes vitCaret{to{opacity:0}}
+.bar .brand small{display:none}.bar .wrap{max-width:1480px}
+@media(max-width:1500px){.logout span{display:none}.logout{padding:0 11px}#vitCv{width:42px}}
+@media(max-width:1240px){.dictbtn span{display:none}.dictbtn{padding:0 11px}}
+@media(max-width:1160px){.vt{display:none}.hudstat{padding:0;min-height:44px;border-radius:50%}}
 .mission{border-color:var(--hudLine);background:radial-gradient(ellipse at 50% 0%,rgb(62 224 255/.10),transparent 60%),linear-gradient(180deg,#050b14,#08101c)!important}
 /* agent console: source UI -> AI core -> target UI */
 .agent{display:grid;grid-template-columns:minmax(0,1fr) 210px minmax(0,1fr);gap:14px;align-items:stretch;margin:16px 0 8px;position:relative}
@@ -343,7 +355,7 @@ tbody tr:hover{background:color-mix(in srgb,var(--acc) 6%,transparent)}
 .dictbtn{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--hudLine);background:var(--hudSoft);color:var(--hud);border-radius:999px;padding:0 14px;min-height:40px;cursor:pointer;font:600 13px Inter,sans-serif;transition:box-shadow .2s,border-color .2s}
 .dictbtn:hover{border-color:var(--hud);box-shadow:0 0 16px rgb(62 224 255/.35)}
 @media(max-width:760px){.dictbtn span{display:none}.dictbtn{padding:0 11px}}
-@media(max-width:620px){.bar .brand{flex:1 1 auto;min-width:0;order:1}.bar .dictbtn{order:2}.bar .who{order:3}.bar .logout{order:4}.bar nav.seg{order:5;flex:1 1 100%;justify-content:center}.bar .wrap{column-gap:8px}.bar .brand b{font-size:14px;letter-spacing:.02em}.bar .brand img{width:28px}}
+@media(max-width:620px){.bar .brand{flex:1 1 0;min-width:0;order:1;gap:6px}.bar .hudstat{order:1}.bar .dictbtn{order:2}.bar .who{order:3}.bar .logout{order:4}.bar nav.seg{order:5;flex:1 1 100%;justify-content:center}.bar .wrap{column-gap:8px}.bar .brand b{font-size:14px;letter-spacing:.02em}.blogo{width:44px;height:42px}.blogo canvas{width:66px;height:56px}}
 .dtools{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;margin:12px 0}
 .dtools input[type=search]{flex:1 1 200px;width:auto}
 .dgrid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:12px}
@@ -892,7 +904,8 @@ function afterIntro(){ setTimeout(() => { if (introDone) return; introDone = tru
 
 /* ---------- the ACCA core: extruded logo floating inside 3D rings (used by the intro and by Vitruvius) ---------- */
 const ACCA_IMG = new Image(); ACCA_IMG.src = "acca-logo.png";
-function makeCore(){
+function makeCore(opt){
+  opt = opt || {};
   const TAU = Math.PI * 2, SEG = 96;
   // radius, tilt X, tilt Z, own spin, slow turn of the whole ring, colour, width, style
   const RINGS = [
@@ -902,6 +915,8 @@ function makeCore(){
     { r: 1.34, tx: 1.30, tz: 0.02, spin: 0.24, turn: 0.05, c: "62,224,255", w: 1.2, dash: [1, 3], ticks: true },
     { r: 0.70, tx: 0.98, tz: -1.25, spin: -1.3, turn: -0.17, c: "255,221,0", w: 1.4, dash: [30, 18] }
   ];
+  if (opt.rings) RINGS.splice(0, RINGS.length, ...opt.rings.map(i => RINGS[i]));
+  const tone = c => opt.light && opt.light() ? (c === "255,221,0" ? "176,138,0" : "10,111,138") : c;
   let side = null, phase = 0, sway = 0, last = 0, en = 0;
   const makeSide = () => {
     const c = document.createElement("canvas"); c.width = ACCA_IMG.naturalWidth; c.height = ACCA_IMG.naturalHeight;
@@ -944,27 +959,27 @@ function makeCore(){
         g.moveTo(cx + P[i][0], cy + P[i][1]); g.lineTo(cx + P[i + 1][0], cy + P[i + 1][1]);
       }
       const a = front ? 1 : 0.34, w = r.w * S / 110;
-      g.strokeStyle = "rgba(" + r.c + "," + a * 0.22 + ")"; g.lineWidth = w * 4.5; g.stroke();
-      g.strokeStyle = "rgba(" + r.c + "," + a * 0.95 + ")"; g.lineWidth = Math.max(0.8, w * (front ? 1.25 : 0.8)); g.stroke();
+      g.strokeStyle = "rgba(" + tone(r.c) + "," + a * 0.22 + ")"; g.lineWidth = w * 4.5; g.stroke();
+      g.strokeStyle = "rgba(" + tone(r.c) + "," + a * 0.95 + ")"; g.lineWidth = Math.max(0.8, w * (front ? 1.25 : 0.8)); g.stroke();
       // thin full circle, so the ring reads as one solid orbit
       g.beginPath(); let pen = false;
       for (let i = 0; i <= SEG; i++) { if ((P[i][2] >= 0) !== front) { pen = false; continue; } pen ? g.lineTo(cx + P[i][0], cy + P[i][1]) : g.moveTo(cx + P[i][0], cy + P[i][1]); pen = true; }
-      g.strokeStyle = "rgba(" + r.c + "," + a * 0.35 + ")"; g.lineWidth = 0.8; g.stroke();
+      g.strokeStyle = "rgba(" + tone(r.c) + "," + a * 0.35 + ")"; g.lineWidth = 0.8; g.stroke();
       if (r.ticks) {
         g.beginPath();
         for (let i = 0; i < 60; i++) { const an = off + i / 60 * TAU, p = pt(S * r.r, an, r, turn); if ((p[2] >= 0) !== front) continue; const q = pt(S * (r.r + (i % 5 ? 0.03 : 0.08)), an, r, turn); g.moveTo(cx + p[0], cy + p[1]); g.lineTo(cx + q[0], cy + q[1]); }
-        g.strokeStyle = "rgba(" + r.c + "," + a * 0.8 + ")"; g.lineWidth = 1; g.stroke();
+        g.strokeStyle = "rgba(" + tone(r.c) + "," + a * 0.8 + ")"; g.lineWidth = 1; g.stroke();
       }
       // a bright satellite on every ring
       const s = pt(S * r.r, off * 2.3 + r.tz * 3, r, turn);
-      if ((s[2] >= 0) === front) { g.fillStyle = "rgba(" + r.c + "," + a + ")"; g.beginPath(); g.arc(cx + s[0], cy + s[1], S * 0.026 * (front ? 1.2 : 0.8), 0, TAU); g.fill(); g.fillStyle = "rgba(255,255,255," + a * 0.9 + ")"; g.beginPath(); g.arc(cx + s[0], cy + s[1], S * 0.011, 0, TAU); g.fill(); }
+      if ((s[2] >= 0) === front) { g.fillStyle = "rgba(" + tone(r.c) + "," + a + ")"; g.beginPath(); g.arc(cx + s[0], cy + s[1], S * 0.026 * (front ? 1.2 : 0.8), 0, TAU); g.fill(); g.fillStyle = "rgba(255,255,255," + a * 0.9 + ")"; g.beginPath(); g.arc(cx + s[0], cy + s[1], S * 0.011, 0, TAU); g.fill(); }
     });
     half(false);
     // the logo: extruded, turning or swaying
     if (ACCA_IMG.naturalWidth) {
       side = side || makeSide();
       const ang = spin ? sway : Math.sin(now * 0.0009) * 0.55, c = Math.cos(ang), s = Math.sin(ang);
-      const lh = S * 0.82 * (1 + pulse * 0.03 + en * 0.04), lw = lh * ACCA_IMG.naturalWidth / ACCA_IMG.naturalHeight, D = S * 0.13, N = 9, dir = c >= 0 ? 1 : -1;
+      const lh = S * 0.82 * (opt.logo || 1) * (1 + pulse * 0.03 + en * 0.04), lw = lh * ACCA_IMG.naturalWidth / ACCA_IMG.naturalHeight, D = S * 0.13, N = 9, dir = c >= 0 ? 1 : -1;
       const face = (img, z) => { g.save(); g.translate(cx + s * z, cy - lh * 0.04); g.scale(Math.max(0.02, Math.abs(c)), 1); g.drawImage(img, -lw / 2, -lh / 2, lw, lh); g.restore(); };
       for (let i = 0; i < N; i++) face(side, dir * (-D / 2 + D * i / N));
       g.shadowColor = "rgba(255,221,0," + (0.55 + en * 0.35) + ")"; g.shadowBlur = S * (0.14 + pulse * 0.10 + en * 0.12);
@@ -981,10 +996,10 @@ function makeCore(){
   const sp = $("splash"), cv = $("fx"), g = cv.getContext("2d");
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   let raf = 0, closed = false;
-  const close = () => { if (closed) return; closed = true; cancelAnimationFrame(raf); removeEventListener("keydown", close); sp.classList.add("gone"); setTimeout(() => sp.remove(), 700); afterIntro(); };
+  const close = () => { if (closed) return; closed = true; document.body.classList.remove("docking"); cancelAnimationFrame(raf); removeEventListener("keydown", close); sp.classList.add("gone"); setTimeout(() => sp.remove(), 700); afterIntro(); };
   if (reduce) { sp.remove(); afterIntro(); }
   else {
-    sp.onclick = close; addEventListener("keydown", close);
+    document.body.classList.add("docking"); sp.onclick = close; addEventListener("keydown", close);
     // Facts and years: accasoftware.com/en/about-us. Founded in 1989: the years of knowledge are counted from there.
     const FOUNDED = 1989, YEARS = Math.max(1, new Date().getFullYear() - FOUNDED);
     const CDN = "https://cdn-resources.accasoftware.com/accasoftware/images/";
@@ -1055,6 +1070,13 @@ function makeCore(){
       const core = makeCore(), waves = [];
       const big = $("iYears"), lab = $("iLab"), pitch = $("iPitch"); let shownY = -1, shownP = -1, done = false, hits = 0, boost = 0, prev = 0;
       const t0 = performance.now();
+      // the core leaves space and takes its place as the logo of the app
+      let dockAt = 0;
+      const dock = now => {
+        const k = eio(cl((now - dockAt) / 1100)), r = $("brandCv").getBoundingClientRect(), tx = r.left + r.width / 2, ty = r.top + r.height / 2, s1 = r.height * .29;
+        g.clearRect(0, 0, W, H); core(g, CX + (tx - CX) * k, CY + (ty - CY) * k - Math.sin(k * Math.PI) * H * .04, S * 1.1 + (s1 - S * 1.1) * k, now, 1 - k, false);
+        if (now - dockAt < 1100) raf = requestAnimationFrame(dock); else close();
+      };
       const frame = now => {
         const t = now - t0, dt = Math.min(.06, (now - (prev || now)) / 1000); prev = now;
         const fin = cl((t - T1) / 700); boost = Math.max(0, boost - dt * 1.6);
@@ -1097,7 +1119,7 @@ function makeCore(){
         if (!done && hits) { const n = Math.max(1, P[hits - 1].f[0] - FOUNDED); if (n !== shownY) { shownY = n; big.textContent = n; sp.classList.add("cnt"); } }
         const pi = Math.min(PITCH.length - 1, Math.floor(t / (T1 / PITCH.length))); if (pi !== shownP && !done) { shownP = pi; pitch.textContent = PITCH[pi]; pitch.classList.remove("in"); void pitch.offsetWidth; pitch.classList.add("in"); }
         if (t >= T1 && !done) { done = true; big.textContent = YEARS; hits = P.length; sp.classList.add("fin", "cnt"); [0, 160, 340].forEach((d, i) => setTimeout(() => waves.push({ t: performance.now(), ms: 1500, r: 5 + i * 1.5, c: i === 1 ? "255,221,0" : "62,224,255" }), d)); }
-        if (t < END) raf = requestAnimationFrame(frame); else close();
+        if (t < END) raf = requestAnimationFrame(frame); else { sp.classList.add("dock"); dockAt = now; raf = requestAnimationFrame(dock); }
       };
       sp.classList.add("go"); raf = requestAnimationFrame(frame);
     };
@@ -1106,6 +1128,75 @@ function makeCore(){
     Promise.race([Promise.all([fonts, logo]), new Promise(r => setTimeout(r, 900))]).then(() => { if (!closed) start(); });
   }
 }
+
+/* ---------- header: the ringed ACCA logo and Vitruvius, alive ---------- */
+const VIT = (() => {
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches, light = matchMedia("(prefers-color-scheme: light)");
+  const bc = $("brandCv"), bg = bc.getContext("2d"), logo = makeCore({ rings: [0, 1, 2], logo: 1.5, light: () => light.matches });
+  const vc = $("vitCv"), vg = vc.getContext("2d"), hud = $("hud"), box = $("hudD");
+  const eye = { x: 0, y: 0, tx: 0, ty: 0, blink: 0, next: 2500 }; let voice = 0, mood = 0, last = 0, id = 0, timer = 0, turn = 0, typing = 0, beat = 0;
+  const fit = (cv, g) => { const d = Math.min(2, devicePixelRatio || 1), w = cv.clientWidth, h = cv.clientHeight; if (cv.width !== Math.round(w * d) || cv.height !== Math.round(h * d)) { cv.width = Math.round(w * d); cv.height = Math.round(h * d); } g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, w, h); return [w, h]; };
+  const draw = now => {
+    id = 0;
+    if (now - last > 30 || still) {
+      const dt = Math.min(.08, (now - last) / 1000 || .03); last = now;
+      const busy = hud.classList.contains("busy");
+      if (bc.clientWidth) { const [w, h] = fit(bc, bg); logo(bg, w / 2, h / 2, h * .29, now, busy ? .8 : 0, busy); }
+      if (vc.clientWidth) {
+        const [w, h] = fit(vc, vg), R = h * .30, cx = h / 2, cy = h / 2;
+        mood += ((busy ? 1 : 0) - mood) * Math.min(1, dt * 3); voice = Math.max(0, voice - dt * 1.4);
+        // heartbeat: two close beats, then a rest; faster at work
+        beat += dt * (1.05 + mood * .9); const b = beat % 1, pulse = Math.exp(-Math.pow((b - .10) / .045, 2)) + .6 * Math.exp(-Math.pow((b - .27) / .05, 2));
+        const breath = Math.sin(now * .0016) * .06, col = mood > .5 ? (light.matches ? "150,115,0" : "255,221,0") : (light.matches ? "10,111,138" : "62,224,255");
+        const rr = R * (1 + breath + pulse * .13 + voice * .10);
+        const hal = vg.createRadialGradient(cx, cy, rr * .3, cx, cy, h * .5); hal.addColorStop(0, "rgba(" + col + "," + (.40 + pulse * .3) + ")"); hal.addColorStop(1, "rgba(" + col + ",0)"); vg.fillStyle = hal; vg.fillRect(0, 0, h, h);
+        // a living membrane: the outline is never still
+        for (let l = 0; l < 2; l++) {
+          vg.beginPath();
+          for (let i = 0; i <= 40; i++) { const a = i / 40 * Math.PI * 2, n = Math.sin(a * 3 + now * .0021 + l) * .055 + Math.sin(a * 5 - now * .0033) * (.03 + voice * .06) + Math.sin(a * 2 + now * .0013 + l * 2) * .05, r = rr * (1 + n + l * .22), x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r; i ? vg.lineTo(x, y) : vg.moveTo(x, y); }
+          if (!l) { const f = vg.createRadialGradient(cx - R * .3, cy - R * .4, 0, cx, cy, rr); f.addColorStop(0, "#1c6f92"); f.addColorStop(1, "#04121f"); vg.fillStyle = f; vg.fill(); }
+          vg.strokeStyle = "rgba(" + col + "," + (l ? .35 : 1) + ")"; vg.lineWidth = l ? .8 : 1.4; vg.stroke();
+        }
+        // the eye follows the pointer and blinks
+        eye.x += (eye.tx - eye.x) * Math.min(1, dt * 7); eye.y += (eye.ty - eye.y) * Math.min(1, dt * 7);
+        if (now > eye.next) { eye.blink = now; eye.next = now + 2200 + Math.random() * 3800; }
+        const bk = (now - eye.blink) / 190, open = bk >= 0 && bk < 1 ? Math.abs(bk * 2 - 1) : 1, ex = cx + eye.x * R * .36, ey = cy + eye.y * R * .32;
+        vg.fillStyle = "#ffdd00"; vg.shadowColor = "#ffdd00"; vg.shadowBlur = 6; vg.beginPath(); vg.ellipse(ex, ey, R * .40, Math.max(.7, R * .40 * open), 0, 0, 6.283); vg.fill(); vg.shadowBlur = 0;
+        if (open > .4) { vg.fillStyle = "#04121f"; vg.beginPath(); vg.arc(ex + eye.x * R * .08, ey + eye.y * R * .08, R * .17, 0, 6.283); vg.fill(); vg.fillStyle = "#fff"; vg.beginPath(); vg.arc(ex - R * .13, ey - R * .14, R * .07, 0, 6.283); vg.fill(); }
+        // pulse line: heartbeat when calm, voice when it speaks
+        if (w > h + 14) {
+          const x0 = h + 2, len = w - x0; vg.beginPath();
+          for (let x = 0; x <= len; x += 1.5) { const q = x / len, bb = ((beat - (1 - q) * .9) % 1 + 1) % 1, e = Math.exp(-Math.pow((bb - .10) / .035, 2)) - .45 * Math.exp(-Math.pow((bb - .17) / .035, 2)) + .3 * Math.exp(-Math.pow((bb - .30) / .05, 2)), v = Math.sin(x * .9 + now * .02) * Math.sin(x * .33 - now * .011) * voice; const y = cy - (e * h * .30 * (1 - voice * .6) + v * h * .34) * Math.sin(q * Math.PI); x ? vg.lineTo(x0 + x, y) : vg.moveTo(x0, y); }
+          vg.strokeStyle = "rgba(" + col + ",.9)"; vg.lineWidth = 1.4; vg.stroke();
+        }
+      }
+    }
+    if (!still && !document.hidden) id = requestAnimationFrame(draw);
+  };
+  const kick = () => { if (!id) id = requestAnimationFrame(draw); };
+  addEventListener("pointermove", e => { if (!vc.clientWidth) return; const r = vc.getBoundingClientRect(), dx = e.clientX - r.left - r.height / 2, dy = e.clientY - r.top - r.height / 2, d = Math.hypot(dx, dy) || 1, k = Math.min(1, d / 120); eye.tx = dx / d * k; eye.ty = dy / d * k; }, { passive: true });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) kick(); });
+  ACCA_IMG.addEventListener("load", kick); kick();
+  // it speaks: one short line, typed letter by letter
+  const say = text => {
+    clearInterval(typing); if (still) { box.textContent = text; return; }
+    let i = 0; typing = setInterval(() => { box.textContent = text.slice(0, ++i); voice = Math.min(1, voice + .22); if (i >= text.length) clearInterval(typing); }, 32);
+  };
+  const thoughts = () => {
+    const terms = Object.values(DICT).reduce((a, d) => a + Object.keys(d).length, 0), first = U ? U.name.split(/\s+/)[0] : "", out = [];
+    if (first) out.push("I'm listening, " + first);
+    if (!items.length) out.push("Give me a native .txt to read");
+    else {
+      const c = (active()[0] || {}).c, todo = c ? items.filter(it => !S.locked[it.k] && it.text.trim() && !T(c)[it.k]).length : 0, chk = c ? items.filter(it => needsVerify(c, it)).length : 0;
+      if (todo) out.push(num(todo) + " strings waiting for " + c); if (chk) out.push(pl(chk, "row") + " to check in " + c); if (c && !todo && !chk) out.push(c + " is ready to export");
+    }
+    out.push(num(terms) + " AEC-BIM terms in mind", "Firmitas, utilitas, venustas"); return out;
+  };
+  const think = () => { if (hud.classList.contains("busy") || document.hidden) return; const o = thoughts(); say(o[turn++ % o.length]); };
+  const idle = () => { hud.classList.remove("busy"); $("hudT").textContent = "Vitruvius Agent Online"; clearInterval(timer); timer = setInterval(think, 8000); turn = 0; setTimeout(think, 60); };
+  hud.onclick = () => { voice = 1; beat = 0; if (!hud.classList.contains("busy")) think(); };
+  return { idle, busy: line => { hud.classList.add("busy"); $("hudT").textContent = "Vitruvius Agent Working"; say(line); }, say };
+})();
 
 /* ---------- Vitruvius: the same core, live in the translation console ---------- */
 {
@@ -1456,7 +1547,7 @@ function applyDict(langs){
   });
   return n;
 }
-function hudIdle(){ const h = $("hud"), n = Object.values(DICT).reduce((a, d) => a + Object.keys(d).length, 0); h.classList.remove("busy"); $("hudT").textContent = "Vitruvius online"; $("hudD").textContent = "· " + num(n) + " AEC-BIM terms"; h.dataset.tip = "Vitruvius, l'agente di traduzione ACCA (da Marco Vitruvio Pollione, architetto e consulente di Augusto, autore del De architectura), è pronto. Dizionario AEC-BIM: " + num(n) + " termini in tutte le lingue."; }
+function hudIdle(){ const h = $("hud"), n = Object.values(DICT).reduce((a, d) => a + Object.keys(d).length, 0); VIT.idle(); h.dataset.tip = "Vitruvius, l'agente di traduzione ACCA (da Marco Vitruvio Pollione, architetto e consulente di Augusto, autore del De architectura), è pronto. Dizionario AEC-BIM: " + num(n) + " termini in tutte le lingue."; }
 
 
 /* ---------- dictionary editor window ---------- */
@@ -2081,7 +2172,7 @@ async function run(){
   const total = jobs.reduce((a, j) => a + j.part.length, 0), order = [...new Set(jobs.map(j => j.l.c))];
   abort = new AbortController(); $("run").disabled = true; $("stop").hidden = false; $("s-run").classList.add("focus");
   $("mission").classList.add("live"); buildStages(["Ignition"].concat(order, ["Verify"])); setStage(0, 0);
-  agentUI(order[0]); const ms = $("mission"); ms.classList.remove("reveal"); void ms.offsetWidth; ms.classList.add("reveal"); $("hud").classList.add("busy"); $("hudT").textContent = "Vitruvius at work"; $("hudD").textContent = "· IT → " + order.join(" · ");
+  agentUI(order[0]); const ms = $("mission"); ms.classList.remove("reveal"); void ms.offsetWidth; ms.classList.add("reveal"); VIT.busy("IT → " + order.join(" · "));
   termLog("VITRUVIUS", "Firmitas, utilitas, venustas: structure, function and form of " + num(items.length) + " strings.", "d");
   termLog("SCAN", "source UI · AEC-BIM dictionary " + num(Object.keys(dictOf(order[0])).length) + " terms · rules · memory");
   if (fromDict) { termLog("MEMORY", num(fromDict) + " whole strings taken from the dictionary", "ok"); DICTAPPLIED.slice(0, 12).forEach(([c, it]) => feedPush(c, it.text, T(c)[it.k], "dict", it)); }
