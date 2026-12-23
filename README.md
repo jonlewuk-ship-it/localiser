@@ -72,6 +72,8 @@ Put the downloaded file where Localizer expects it (same name pattern as your ex
 
 
 ## Intro
+Act 1 · **Knowledge over the years** (facts from accasoftware.com/en/about-us): 1989 COMET (first bill of quantities software, MS-DOS and Mac OS) · 1995 PriMus-Win (first for Windows) · 1996 TerMus · 1998 CerTus · 2003 Prezzari-net and BibLus-net · EdiLus (first Italian structural BIM) · 2015 Edificius (first BIM with Real Time Rendering) · 2018 most IFC-certified BIM software · 2019–2020 buildingSMART Awards · 2023 usBIM.geotwin · NOW: Vitruvius and the ACCA Translator. Each step: rolling year, product, key fact, a line icon drawn live and a timeline.
+Act 2 · speed and advanced AI:
 A 7-second canvas intro: a BIM building drawn line by line, a turning GIS globe, an AI node network, and AECO/BIM/GIS/IFC/CDE tags spinning with every localisation language, while AECO terms flip through IT · EN · PTB · FR · DE · ES. Everything converges into the ACCA logo, holds 3 s and opens. Click or press a key to skip.
 
 ## Localisation rules (built in)

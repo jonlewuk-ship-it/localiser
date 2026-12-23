@@ -36,8 +36,8 @@ code,.mono{font-family:"JetBrains Mono",ui-monospace,Consolas,monospace;font-siz
 #splash.gone{opacity:0;visibility:hidden}
 #fx{position:absolute;inset:0;width:100%;height:100%}
 #splash .cap{position:absolute;left:0;right:0;top:calc(50% + min(19vw,19vh));display:grid;justify-items:center;gap:8px;pointer-events:none}
-#splash .word{font:600 clamp(30px,5vw,44px)/1 Sora,sans-serif;letter-spacing:-.02em;opacity:0;transform:translateY(10px);animation:up .6s 4.1s cubic-bezier(.2,.7,.2,1) forwards}
-#splash small{font-size:clamp(13px,1.6vw,15px);color:#8a93a1;opacity:0;animation:up .6s 4.3s forwards;text-align:center;padding:0 16px}
+#splash .word{font:600 clamp(30px,5vw,44px)/1 Sora,sans-serif;letter-spacing:-.02em;opacity:0;transform:translateY(10px);animation:up .6s calc(var(--h,0s) + 4.1s) cubic-bezier(.2,.7,.2,1) forwards}
+#splash small{font-size:clamp(13px,1.6vw,15px);color:#8a93a1;opacity:0;animation:up .6s calc(var(--h,0s) + 4.3s) forwards;text-align:center;padding:0 16px}
 #splash .xword{position:absolute;left:0;right:0;top:9vh;display:grid;justify-items:center;gap:4px;pointer-events:none;perspective:600px;transition:opacity .5s}
 #splash .xword small{font:600 12px/1 "JetBrains Mono",monospace;letter-spacing:.2em;color:#ffdd00}
 #splash .xword b{font:600 clamp(24px,4vw,38px)/1.1 Sora,sans-serif;letter-spacing:-.01em;color:#fff;display:inline-block;transform-origin:50% 50% -20px}
@@ -45,10 +45,41 @@ code,.mono{font-family:"JetBrains Mono",ui-monospace,Consolas,monospace;font-siz
 @keyframes xflip{from{transform:rotateX(-90deg);opacity:0;filter:blur(3px)}to{transform:none;opacity:1}}
 #splash .xtags{position:absolute;left:0;right:0;bottom:9vh;display:flex;flex-wrap:wrap;justify-content:center;gap:8px 10px;padding:0 16px;pointer-events:none;transition:opacity .5s}
 #splash .xtags span{font:600 13px/1 "JetBrains Mono",monospace;letter-spacing:.12em;color:#e9ecf1;border:1px solid rgb(255 221 0/.45);border-radius:999px;padding:7px 12px;background:rgb(255 221 0/.06);opacity:0;animation:up .5s forwards}
-#splash .xtags span:nth-child(1){animation-delay:.3s}#splash .xtags span:nth-child(2){animation-delay:.55s}#splash .xtags span:nth-child(3){animation-delay:.8s}#splash .xtags span:nth-child(4){animation-delay:1.05s}
-#splash .xtags em{flex-basis:100%;text-align:center;font-style:normal;font-size:13px;color:#8a93a1;opacity:0;animation:up .5s 1.35s forwards}
+#splash .xtags span:nth-child(1){animation-delay:calc(var(--h,0s) + .3s)}#splash .xtags span:nth-child(2){animation-delay:calc(var(--h,0s) + .55s)}#splash .xtags span:nth-child(3){animation-delay:calc(var(--h,0s) + .8s)}#splash .xtags span:nth-child(4){animation-delay:calc(var(--h,0s) + 1.05s)}
+#splash .xtags em{flex-basis:100%;text-align:center;font-style:normal;font-size:13px;color:#8a93a1;opacity:0;animation:up .5s calc(var(--h,0s) + 1.35s) forwards}
 #splash .off{opacity:0!important}
 #splash .skip{position:absolute;right:18px;bottom:16px;font-size:13px;color:#5d6572}
+/* act 1: knowledge over the years */
+#splash .hist{position:absolute;inset:0;display:grid;place-items:center;align-content:center;gap:clamp(14px,3vh,26px);padding:0 20px;transition:opacity .6s,transform .8s;
+  background:radial-gradient(60% 50% at 50% 50%,rgb(62 224 255/.08),transparent 70%),linear-gradient(rgb(62 224 255/.05) 1px,transparent 1px) 0 0/40px 40px,linear-gradient(90deg,rgb(62 224 255/.05) 1px,transparent 1px) 0 0/40px 40px}
+#splash .hist.out{opacity:0;transform:scale(1.08);pointer-events:none}
+#splash .hhead{font:700 clamp(11px,1.3vw,13px)/1 Orbitron,sans-serif;letter-spacing:.32em;text-transform:uppercase;color:#3ee0ff}
+#splash .hbig{position:absolute;font:700 clamp(120px,26vw,320px)/1 Orbitron,sans-serif;color:transparent;-webkit-text-stroke:1px rgb(62 224 255/.16);letter-spacing:.02em;pointer-events:none;user-select:none}
+#splash .hcard{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(14px,3vw,28px);align-items:center;width:min(760px,100%);padding:clamp(16px,3vw,26px);
+  border:1px solid rgb(62 224 255/.35);border-radius:18px;background:rgb(6 14 24/.72);box-shadow:0 0 40px -10px rgb(62 224 255/.45),inset 0 0 30px rgb(62 224 255/.06)}
+#splash .hico{width:clamp(64px,10vw,104px);height:auto;overflow:visible}
+#splash .hico path{fill:none;stroke:#3ee0ff;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1;filter:drop-shadow(0 0 5px rgb(62 224 255/.8))}
+#splash .hico.draw path{animation:hdraw .5s cubic-bezier(.3,.7,.3,1) forwards}
+#splash .hico.ai path{stroke:#ffdd00;filter:drop-shadow(0 0 7px rgb(255 221 0/.9))}
+@keyframes hdraw{to{stroke-dashoffset:0}}
+#splash .htxt{display:grid;gap:4px;min-width:0}
+#splash .hyear{font:700 clamp(34px,6vw,58px)/1 Orbitron,sans-serif;color:#ffdd00;letter-spacing:.04em;text-shadow:0 0 18px rgb(255 221 0/.45);font-variant-numeric:tabular-nums}
+#splash .htxt strong{font:600 clamp(20px,3vw,30px)/1.15 Sora,sans-serif;color:#fff}
+#splash .htxt span{font-size:clamp(14px,1.7vw,17px);color:#a9b8c8;line-height:1.4}
+#splash .htxt .in{animation:hin .35s cubic-bezier(.2,.8,.2,1) both}
+@keyframes hin{from{opacity:0;transform:translateX(18px);filter:blur(4px)}to{opacity:1;transform:none;filter:none}}
+#splash .hline{position:relative;width:min(760px,100%);height:26px}
+#splash .hline i{position:absolute;left:0;top:7px;height:2px;width:0;background:linear-gradient(90deg,#3ee0ff,#ffdd00);box-shadow:0 0 10px #3ee0ff;transition:width .45s cubic-bezier(.3,.7,.3,1)}
+#splash .hline::before{content:"";position:absolute;left:0;right:0;top:7px;height:2px;background:rgb(255 255 255/.12)}
+#splash .hticks{position:absolute;inset:0}
+#splash .hticks b{position:absolute;top:2px;width:12px;height:12px;margin-left:-6px;border-radius:50%;border:2px solid rgb(255 255 255/.3);background:#08090c;transition:all .3s}
+#splash .hticks b.on{border-color:#3ee0ff;background:#3ee0ff;box-shadow:0 0 10px #3ee0ff}
+#splash .hticks b small{position:absolute;top:16px;left:50%;transform:translateX(-50%);font:600 10px "JetBrains Mono",monospace;color:#5d6b7a;letter-spacing:.06em;white-space:nowrap;opacity:1;animation:none;padding:0}
+#splash .hticks b.on small{color:#cfe9f5}
+#splash .hfoot{font:600 12px "JetBrains Mono",monospace;letter-spacing:.18em;text-transform:uppercase;color:#5d6b7a}
+#splash .hist.now .hcard{border-color:rgb(255 221 0/.6);box-shadow:0 0 60px -6px rgb(255 221 0/.5),inset 0 0 40px rgb(255 221 0/.08)}
+#splash .hist.now .hfoot{color:#ffdd00}
+@media(max-width:560px){#splash .hcard{grid-template-columns:1fr;justify-items:center;text-align:center}#splash .hticks b small{display:none}}
 @keyframes up{to{opacity:1;transform:none}}
 
 </style>
@@ -57,6 +88,16 @@ code,.mono{font-family:"JetBrains Mono",ui-monospace,Consolas,monospace;font-siz
   <div class="cap"><div class="word">ACCA Translator</div><small>International Teams · Translation &amp; Localisation of AECO, BIM, GIS &amp; AI-driven tools</small></div>
   <div class="xword" id="xword"><small id="xpair">IT</small><b id="xw">Edificio</b></div>
   <div class="xtags" id="xtags"><span>AECO</span><span>BIM</span><span>GIS</span><span>AI-driven tools</span><em>managed and translated</em></div>
+  <div class="hist" id="hist">
+    <div class="hhead">ACCA software · Knowledge over the years</div>
+    <div class="hbig" id="hBig">1989</div>
+    <div class="hcard">
+      <svg class="hico" id="hIco" viewBox="0 0 48 48" aria-hidden="true"><path pathLength="1" d=""/></svg>
+      <div class="htxt"><b class="hyear" id="hYear">1989</b><strong id="hName"></strong><span id="hLine"></span></div>
+    </div>
+    <div class="hline"><i id="hFill"></i><div class="hticks" id="hTicks"></div></div>
+    <div class="hfoot" id="hFoot">Bagnoli Irpino · Italy</div>
+  </div>
   <span class="skip">Click to skip</span>
 </div>
 
@@ -976,7 +1017,48 @@ function afterIntro(){ setTimeout(() => { if (introDone) return; introDone = tru
       SEG.slice().reverse().forEach(sg => { g.beginPath(); sg.pts.forEach((q, i) => i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); g.strokeStyle = "rgb(" + sg.col + ")"; g.lineWidth = sg.w; g.stroke(); });
       g.restore();
     };
-    const t0 = performance.now(), MORPH = 2600, BOND = MORPH + 1100, HOLD = 3000, END = BOND + 500 + HOLD;
+    // Act 1: ACCA's history (facts from accasoftware.com/en/about-us), then Act 2: the AI scene below
+    const HIST = [
+      ["1989", "ACCA · COMET", "The first bill of quantities and cost estimating software, on MS-DOS and Mac OS.", "M6 4h28l6 6v30H6z M12 4v10h18V4 M12 40V26h22v14"],
+      ["1995", "PriMus-Win", "The first bill of quantities software for Windows, presented in Milan.", "M4 8h40v32H4z M4 15h40 M9 11.5h1 M13 11.5h1 M10 22h14 M10 28h22 M10 34h18"],
+      ["1996", "TerMus", "Energy efficiency calculations: early BIM for thermal engineering.", "M24 14a10 10 0 1 0 .01 0 M24 2v6 M24 40v6 M2 24h6 M40 24h6 M8.5 8.5l4 4 M35.5 35.5l4 4 M8.5 39.5l4-4 M35.5 12.5l4-4"],
+      ["1998", "CerTus", "Construction site health and safety.", "M6 34h36 M9 34a15 15 0 0 1 30 0 M20 19v-5h8v5 M24 14v8 M14 40h20"],
+      ["2003", "Prezzari-net · BibLus-net", "Online price lists and technical publishing: today over 20 million priced items.", "M8 10c0-3 32-3 32 0v28c0 3-32 3-32 0z M8 10c0 3 32 3 32 0 M8 19c0 3 32 3 32 0 M8 28c0 3 32 3 32 0"],
+      ["BIM", "EdiLus", "The first Italian BIM software for structural engineering.", "M6 42V10h36v32 M6 10l18 14 18-14 M6 26h36 M24 10v32"],
+      ["2015", "Edificius", "The first BIM software with Real Time Rendering.", "M8 42V16l16-10 16 10v26 M8 42h32 M18 42V30h12v12 M14 20h4 M30 20h4"],
+      ["2018", "openBIM", "The most IFC-certified BIM software in the world.", "M24 4l18 10v20L24 44 6 34V14z M24 24L6 14 M24 24l18-10 M24 24v20"],
+      ["2020", "buildingSMART Awards", "2019 Structural E-Permit · 2020 usIFC.server, Technology Leadership.", "M14 6h20v10a10 10 0 0 1-20 0z M14 10H7c0 7 4 10 8 10 M34 10h7c0 7-4 10-8 10 M24 26v8 M16 42h16 M18 34h12v8"],
+      ["2023", "usBIM.geotwin", "Special mention at the buildingSMART Awards: the geospatial digital twin.", "M24 44s14-13 14-24a14 14 0 0 0-28 0c0 11 14 24 14 24z M24 25a5 5 0 1 0 0-10 5 5 0 0 0 0 10"],
+      ["NOW", "Vitruvius · ACCA Translator", "Over 90 software solutions, now translated with the speed of advanced AI.", "M12 12h24v24H12z M18 18h12v12H18z M16 4v8 M24 4v8 M32 4v8 M16 36v8 M24 36v8 M32 36v8 M4 16h8 M4 24h8 M4 32h8 M36 16h8 M36 24h8 M36 32h8"]
+    ];
+    const STEP = 640, HIST_MS = HIST.length * STEP + 700;
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const hist = $("hist"), ticks = $("hTicks");
+    HIST.forEach((h, i) => { const b = el("b"); b.style.left = (i / (HIST.length - 1) * 100) + "%"; b.append(el("small", null, h[0])); ticks.append(b); });
+    $("splash").style.setProperty("--h", (HIST_MS / 1000) + "s");
+    $("xword").classList.add("off"); $("xtags").classList.add("off");
+    let lastYear = 1989;
+    const rollYear = (to) => {
+      const y = $("hYear"), n = parseInt(to, 10);
+      if (isNaN(n) || reduce) { y.textContent = to; if (!isNaN(n)) lastYear = n; return; }
+      const from = lastYear, t1 = performance.now();
+      const tick = () => { const k = Math.min(1, (performance.now() - t1) / 260); y.textContent = Math.round(from + (n - from) * k); if (k < 1 && !closed) requestAnimationFrame(tick); };
+      tick(); lastYear = n;
+    };
+    const showStep = i => {
+      if (closed) return;
+      const [yr, name, line, d] = HIST[i], ico = $("hIco"), path = ico.querySelector("path");
+      rollYear(yr); $("hBig").textContent = yr === "NOW" ? "2026" : yr;
+      const nm = $("hName"), ln = $("hLine"); nm.textContent = name; ln.textContent = line;
+      [nm, ln].forEach(e => { e.classList.remove("in"); void e.offsetWidth; e.classList.add("in"); });
+      path.setAttribute("d", d); ico.classList.remove("draw"); void ico.offsetWidth; ico.classList.add("draw"); ico.classList.toggle("ai", yr === "NOW");
+      hist.classList.toggle("now", yr === "NOW"); if (yr === "NOW") $("hFoot").textContent = "Speed · Advanced AI · Vitruvius";
+      [...ticks.children].forEach((b, j) => b.classList.toggle("on", j <= i));
+      $("hFill").style.width = (i / (HIST.length - 1) * 100) + "%";
+    };
+    HIST.forEach((h, i) => setTimeout(() => showStep(i), 250 + i * STEP));
+    setTimeout(() => { if (closed) return; hist.classList.add("out"); $("xword").classList.remove("off"); $("xtags").classList.remove("off"); }, HIST_MS - 300);
+    const t0 = performance.now() + HIST_MS, MORPH = 2600, BOND = MORPH + 1100, HOLD = 3000, END = BOND + 500 + HOLD;
     const clamp01 = v => Math.max(0, Math.min(1, v));
     // isometric BIM building: floors, columns and a roof, drawn line by line
     const BLD = (() => {
@@ -1024,14 +1106,17 @@ function afterIntro(){ setTimeout(() => { if (introDone) return; introDone = tru
     const TERMS = [["Edificio","Building","Edifício","Bâtiment","Gebäude","Edificio"],["Progetto","Project","Projeto","Projet","Projekt","Proyecto"],["Rilievo","Survey","Levantamento","Relevé","Vermessung","Levantamiento"],["Computo","Estimate","Orçamento","Métré","Kalkulation","Presupuesto"],["Mappa","Map","Mapa","Carte","Karte","Mapa"]];
     const TL = ["IT","EN","PTB","FR","DE","ES"];
     let wi = 0; const xw = $("xw"), xp = $("xpair");
-    const wordTimer = setInterval(() => {
+    let wordTimer = 0;
+    setTimeout(() => { if (!closed) wordTimer = setInterval(flipWord, 240); }, HIST_MS);
+    const flipWord = () => {
       if (closed) { clearInterval(wordTimer); return; }
       wi++; const term = TERMS[Math.floor(wi / TL.length) % TERMS.length], li = wi % TL.length;
       xw.textContent = term[li]; xp.textContent = TL[li]; xw.classList.remove("flip"); void xw.offsetWidth; xw.classList.add("flip");
-    }, 240);
+    };
     const frame = now => {
       const t = now - t0;
       g.clearRect(0, 0, W, H);
+      if (t < 0) { raf = requestAnimationFrame(frame); return; }
       const rotY = t * 0.0011 + 0.4, rotX = -0.35, cy = Math.cos(rotY), sy = Math.sin(rotY), cx = Math.cos(rotX), sx = Math.sin(rotX), f = R * 3;
       const intro = Math.min(1, t / 350);
       const sceneA = intro * (1 - clamp01((t - MORPH - 150) / 650));
