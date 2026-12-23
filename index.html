@@ -579,13 +579,16 @@ tbody tr:hover{background:color-mix(in srgb,var(--acc) 6%,transparent)}
 .tab{flex:none;border:0;background:transparent;border-radius:10px;padding:8px 14px;min-height:42px;cursor:pointer;white-space:nowrap;color:var(--mute)}
 .tab.on{background:var(--panel2);color:var(--ink);font-weight:600;box-shadow:inset 0 -2px 0 var(--acc)}
 .tab small{font-weight:400;margin-left:6px;color:var(--mute)}
-.tools{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:10px;margin:14px 0}
+.tools{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr) auto;gap:10px;margin:14px 0;align-items:center}
 @media(max-width:600px){.tools{grid-template-columns:minmax(0,1fr)}}
 .grid{border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--sunk)}
-.r{display:grid;grid-template-columns:76px minmax(0,1fr) minmax(0,1.25fr) 156px 56px;gap:12px;padding:10px 14px;border-top:1px solid var(--line);align-items:start}
+.r{display:grid;grid-template-columns:var(--idw,76px) minmax(0,1fr) minmax(0,1.25fr) 156px 56px;gap:12px;padding:10px 14px;border-top:1px solid var(--line);align-items:start}
 .r.headrow{border-top:0;font-size:12px;color:var(--mute);padding-block:8px}
 .r.verify{background:color-mix(in srgb,var(--warn) 7%,transparent)}
-.id{font-variant-numeric:tabular-nums;color:var(--mute);font-size:14px;padding-top:9px}
+.id{font:12.5px/1.35 "JetBrains Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums;color:var(--mute);padding-top:11px;overflow-wrap:anywhere;min-width:0}
+#grid.noid .r{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) 156px 56px}
+#grid.noid .id,#grid.noid .r.headrow>div:first-child{display:none}
+.idsw{display:flex;align-items:center;gap:8px;white-space:nowrap;margin:0}
 .id small{display:block;font-size:12px}
 .src{padding-top:9px;white-space:pre-wrap;overflow-wrap:anywhere}
 .r textarea{min-height:44px;padding:8px 10px;line-height:1.4;resize:none;overflow:hidden;field-sizing:content}
@@ -602,6 +605,7 @@ tbody tr:hover{background:color-mix(in srgb,var(--acc) 6%,transparent)}
   .r{grid-template-columns:minmax(0,1fr) auto;gap:6px 10px}
   .id{grid-column:1/2;padding:0}.lock{grid-column:2/3;grid-row:1/3}
   .src{grid-column:1/2;padding:0}.r textarea{grid-column:1/3}.st{grid-column:1/3;padding:0}
+  #grid.noid .r{grid-template-columns:minmax(0,1fr) auto}
 }
 </style>
 <section class="card" id="s-review" style="--i:2">
@@ -610,6 +614,7 @@ tbody tr:hover{background:color-mix(in srgb,var(--acc) 6%,transparent)}
   <div class="tools">
     <select id="filter" aria-label="Filter rows" data-tip="Mostra tutte le righe, solo quelle da verificare, quelle confermate o quelle non tradotte."><option value="all">All rows</option><option value="issue">To verify</option><option value="conf">Confirmed</option><option value="empty">Not translated</option><option value="rule">Never translated (rules)</option><option value="tm">From translation memory</option></select>
     <input type="search" id="find" placeholder="Search ID or text" aria-label="Search" data-tip="Cerca per ID o per testo.">
+    <label class="check idsw" data-tip="Mostra o nasconde la colonna ID di Localizer. Da nascosta, l'ID resta nella ricerca e appare passando sul testo italiano."><input type="checkbox" id="showIds"> IDs</label>
   </div>
   <div class="grid" id="grid"></div>
   <p class="msg" id="gridNote"></p>
@@ -1644,6 +1649,11 @@ function readFile(file){
   const fr = new FileReader();
   fr.onload = () => {
     const d = LocCore.decode(new Uint8Array(fr.result));
+    if (LocCore.looksLikeXml(d.text)) {
+      msg(file.name + " is an XML file, not a Localizer native .txt export (lines like 12:\"text\"). It was not loaded, so it can't be damaged on export. For XML translation files (e.g. usBIM i18n with Value_IT / Value_EN), support can be added on request.", true, "fileMsg");
+      logEvent("Error", { file: file.name, note: "XML file refused: not a Localizer native .txt" });
+      return;
+    }
     const p = LocCore.parse(d.text);
     if (!p.count) { msg("No strings found in " + file.name + ". Is it a Localizer text export (lines like 12:\"text\")?", true, "fileMsg"); logEvent("Error", { file: file.name, note: "No strings found: not a Localizer text export" }); return; }
     S = Object.assign(S, { name:file.name, text:d.text, enc:d.enc, base:LocCore.baseName(file.name), tr:{}, locked:{}, rule:{}, conf:{}, edit:{}, tm:{}, tmInfo:null, runs:{}, exported:0,
@@ -2033,6 +2043,11 @@ function drawGrid(){
   ["run","dlOne","dlAll","copy","mCopy","mApply","copyRep"].forEach(id => $(id).disabled = !S.text);
   if (!S.text) { g.append(el("div", "empty", "Load a native strings .txt to start.")); $("gridNote").textContent = ""; return; }
   if (!active().length) { g.append(el("div", "empty", "Pick at least one language in Translate.")); return; }
+  // ID column as wide as this file's IDs need (between 5 and 18 characters), or hidden
+  const longest = items.reduce((m, it) => Math.max(m, it.id.length), 0);
+  const lists = items.some(it => it.n > 1);
+  g.style.setProperty("--idw", "calc(" + Math.min(18, Math.max(lists ? 9 : 5, longest + 1)) + "ch + 4px)");
+  g.classList.toggle("noid", !SHOWIDS);
   const head = el("div", "r headrow");
   [["ID", "Identificativo della stringa in Localizer."], ["Italian (native)", "Testo originale, in sola lettura."],
    [(active().find(l => l.c === S.cur) || {}).n || "", "Traduzione: contorno verde se tradotta, arancione se da verificare."],
@@ -2072,12 +2087,15 @@ function drawGrid(){
   $("gridNote").textContent = num(shown) + " of " + num(items.length) + " rows" + (shown > 150 ? " · shown in blocks as you scroll" : " shown.");
 }
 let GRIDOBS = null;
+let SHOWIDS = true; try { SHOWIDS = localStorage.getItem("locx_ids") !== "0"; } catch (e) {}
+$("showIds").checked = SHOWIDS;
+$("showIds").onchange = e => { SHOWIDS = e.target.checked; try { localStorage.setItem("locx_ids", SHOWIDS ? "1" : "0"); } catch (x) {} $("grid").classList.toggle("noid", !SHOWIDS); };
 function row(it, g){
     const t = T(S.cur)[it.k] || "";
     const r = el("div", "r" + (S.locked[it.k] ? " locked" : ""));
-    const id = el("div", "id", it.id);
+    const id = el("div", "id", it.id); id.title = "ID " + it.id + (it.n > 1 ? " · item " + (it.vi + 1) + " of " + it.n : "");
     if (it.n > 1) id.append(el("small", null, "item " + (it.vi + 1) + "/" + it.n));
-    const src = el("div", "src", it.text); src.lang = "it";
+    const src = el("div", "src", it.text); src.lang = "it"; src.title = id.title;
     const ta = el("textarea"); ta.rows = 1; ta.value = t; ta.disabled = !!S.locked[it.k]; ta.setAttribute("aria-label", "Translation of ID " + it.id);
     const st = el("div", "st");
     let before = t;

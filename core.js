@@ -88,13 +88,18 @@
         lines.push({ kind: "raw", text: t }); continue;
       }
       var c = t.indexOf(":");
-      var vals = c > 0 ? parseValues(t.slice(c + 1), delim) : null;
+      // a Localizer ID is one token (number or Form.Component.Property): no spaces, quotes, <, > or =.
+      // Anything else (XML, prose) is not a string line: kept exactly as it is.
+      var vals = c > 0 && /^[^\s"'<>=]+$/.test(t.slice(0, c)) ? parseValues(t.slice(c + 1), delim) : null;
       if (!vals) { lines.push({ kind: "raw", text: t, unparsed: true }); continue; }
       lines.push({ kind: "entry", id: t.slice(0, c), vals: vals, section: section, line: i + 1 });
       count += vals.length;
     }
     return { lines: lines, eol: eol, delim: delim, count: count };
   }
+
+  // A file that is XML (e.g. a usBIM i18n export with <ROW Value_IT="..."/>) and not a Localizer text export
+  function looksLikeXml(text) { var t = String(text || "").replace(/^\uFEFF/, "").trimStart(); return /^<\?xml/i.test(t) || (/^<[A-Za-z!]/.test(t) && /<\/[A-Za-z]/.test(t)); }
 
   function quote(v) { return '"' + v.replace(/"/g, '""') + '"'; }
 
@@ -695,6 +700,6 @@
     var m = Math.floor(s / 60); return m + " min " + Math.round(s - m * 60) + " s";
   }
 
-  var api = { analyze: analyze, fmtMs: fmtMs, verifyStructure: verifyStructure, buildPlan: buildPlan, googleTranslateAll: googleTranslateAll, autofix: autofix, protect: protect, restore: restore, googleTranslate: googleTranslate, buildPrompt: buildPrompt, TmxReader: TmxReader, xmlDictPairs: xmlDictPairs, AEC_STARTER: AEC_STARTER, parseDict: parseDict, dictText: dictText, dictXml: dictXml, dictMatcher: dictMatcher, tmLang: tmLang, tmNorm: tmNorm, tmxSeg: tmxSeg, ACCA_CONTEXT: ACCA_CONTEXT, rule: rule, fixQuotes: fixQuotes, quoteCount: quoteCount, unknownAcronyms: unknownAcronyms, isEnglish: isEnglish, ACRONYMS: ACRONYMS, parseReply: parseReply, decode: decode, encode: encode, parse: parse, serialize: serialize, check: check, baseName: baseName, zip: zip, quote: quote };
+  var api = { analyze: analyze, fmtMs: fmtMs, verifyStructure: verifyStructure, buildPlan: buildPlan, googleTranslateAll: googleTranslateAll, autofix: autofix, protect: protect, restore: restore, googleTranslate: googleTranslate, buildPrompt: buildPrompt, looksLikeXml: looksLikeXml, TmxReader: TmxReader, xmlDictPairs: xmlDictPairs, AEC_STARTER: AEC_STARTER, parseDict: parseDict, dictText: dictText, dictXml: dictXml, dictMatcher: dictMatcher, tmLang: tmLang, tmNorm: tmNorm, tmxSeg: tmxSeg, ACCA_CONTEXT: ACCA_CONTEXT, rule: rule, fixQuotes: fixQuotes, quoteCount: quoteCount, unknownAcronyms: unknownAcronyms, isEnglish: isEnglish, ACRONYMS: ACRONYMS, parseReply: parseReply, decode: decode, encode: encode, parse: parse, serialize: serialize, check: check, baseName: baseName, zip: zip, quote: quote };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.LocCore = api;
 })(typeof self !== "undefined" ? self : this);

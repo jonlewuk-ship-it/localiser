@@ -94,6 +94,11 @@ A 7-second canvas intro: a BIM building drawn line by line, a turning GIS globe,
 - Work is saved in the browser with a short delay; files larger than the ~5 MB localStorage limit are saved in IndexedDB, so nothing is lost on reload.
 - Measured on 15,000 strings: load 0.6 s, review opens in 0.1 s, 5 languages translated in about 2 min 40 s.
 
+## Safe loading
+- Only Localizer native text exports are loaded. A line is a string only when its ID is one token (a number or Form.Component.Property): anything else is kept byte for byte.
+- XML files are refused with a clear message (e.g. a usBIM i18n export with `<ROW Value_IT="…" Value_EN="…">`), so they can't be damaged on export.
+- Review: the ID column adapts to the file's IDs (full ID on hover) and can be hidden with **IDs**; search by ID still works.
+
 ## Translation memory (TMX)
 - After loading the native .txt, click **Translation memory (.tmx)** and pick the team's TMX (any size: it is read in chunks).
 - The TMX is read **only in your browser**: nothing is uploaded or stored. Only the translations this file needs are kept.
