@@ -372,7 +372,7 @@ tbody tr:hover{background:color-mix(in srgb,var(--acc) 6%,transparent)}
       <label class="check" data-tip="Nella revisione segnala le righe in cui un termine del dizionario non è tradotto con la traduzione approvata."><input type="checkbox" id="dCheck"> Check translations against the dictionary</label>
     </div>
     <div class="dgrid">
-      <div class="ed"><div class="edhead"><span>EDITOR · one entry per line · italiano = traduzione</span><span id="dPos">Ln 1</span></div>
+      <div class="ed"><div class="edhead"><span>EDITOR · italiano = traduzione · alternatives with | · acronyms: EP = PL</span><span id="dPos">Ln 1</span></div>
         <div class="edbody"><pre class="gut" id="dGut" aria-hidden="true"></pre><textarea id="dText" spellcheck="false" wrap="off" aria-label="Dictionary text"></textarea></div></div>
       <div class="pvw"><div class="edhead"><span>LIVE PREVIEW</span><span id="dCount"></span></div>
         <div class="dstats" id="dStats"></div><div class="dlist" id="dList"></div></div>
@@ -1328,6 +1328,7 @@ function issues(c, it){
   if (hit && hit[0] === t && hit[1] === S.keep && hit[3] === DICTV) return hit[2];
   let r = LocCore.check(it.text, t, S.keep);
   const dc = dictCheck(c); if (dc) r = r.concat(dc(it.text, t));
+  const dk = dictOf(c); r = r.filter(x => { const m = /^acronym (\S+): review$/.exec(x); return !(m && m[1] in dk); });
   m[it.k] = [t, S.keep, r, DICTV]; return r;
 }
 function needsVerify(c, it){
@@ -1354,13 +1355,15 @@ try { DICTCHECK = localStorage.getItem("locx_dictcheck") !== "0"; } catch (e) {}
 if (!DICT.EN) { DICT.EN = {}; LocCore.AEC_STARTER.forEach(([a, b]) => DICT.EN[a] = b); }
 // starter terms added later reach dictionaries already saved in this browser (unless someone removed them on purpose)
 (() => {
-  const ADDED = [[2, [["porta", "door"], ["porta importata", "imported door"]]]];
+  const ADDED = [[2, [["porta", "door"], ["porta importata", "imported door"]]], [3, [["EP", "PL"]]]];
+  const CHANGED = [[3, "computo", "quantity take-off", "bill of quantities | estimate"]];
   let v = 1; try { v = +(localStorage.getItem("locx_dictseed") || 1); } catch (e) {}
   let changed = false;
   ADDED.forEach(([ver, terms]) => { if (v >= ver) return; terms.forEach(([a, b]) => {
     const removed = DICTHIST.some(h => h.lang === "EN" && h.op === "r" && h.it === a);
     if (!(a in DICT.EN) && !removed) { DICT.EN[a] = b; DICTHIST.unshift({ t: Date.now(), lang: "EN", op: "a", it: a, old: "", now: b, user: "ACCA starter", team: "" }); changed = true; }
-  }); v = ver; });
+  }); v = Math.max(v, ver); });
+  CHANGED.forEach(([ver, k, was, now]) => { if (+(localStorage.getItem("locx_dictseed") || 1) >= ver) return; if (DICT.EN[k] === was) { DICT.EN[k] = now; DICTHIST.unshift({ t: Date.now(), lang: "EN", op: "c", it: k, old: was, now, user: "ACCA starter", team: "" }); changed = true; } });
   try { localStorage.setItem("locx_dictseed", String(v)); if (changed) { localStorage.setItem("locx_dict", JSON.stringify(DICT)); localStorage.setItem("locx_dicthist", JSON.stringify(DICTHIST.slice(0, 3000))); } } catch (e) {}
 })();
 const dictOf = c => DICT[c] || (DICT[c] = {});
@@ -1372,6 +1375,11 @@ function dictHits(c, src){
   return out;
 }
 // whole strings that are a dictionary entry ("Trave" -> "Beam"), applied like an exact memory match
+// Google returned the English text unchanged: the native string was already an English phrase (2+ words)
+function englishEcho(src, out){
+  const n = t => plainText(t).replace(/&(?!&)/g, "").replace(/\s+/g, " ").trim().toLowerCase();
+  const a = n(src); return a === n(out) && (a.match(/[a-z]{2,}/g) || []).length >= 2 && !LocCore.looksItalian(src);
+}
 let DICTAPPLIED = [];
 function applyDict(langs){
   let n = 0; DICTAPPLIED = [];
@@ -1379,7 +1387,8 @@ function applyDict(langs){
     const d = dictOf(l.c), low = {}; Object.keys(d).forEach(k => low[k.toLowerCase()] = d[k]);
     items.forEach(it => {
       if (S.locked[it.k] || T(l.c)[it.k]) return;
-      const v = low[it.text.trim().toLowerCase()]; if (!v) return;
+      const v0 = low[it.text.trim().toLowerCase()]; if (!v0) return;
+      const v = LocCore.dictAlts(v0)[0];
       const cap = /^\p{Lu}/u.test(it.text.trim()) ? v[0].toUpperCase() + v.slice(1) : v;
       setMachine(l.c, it.k, it.text.replace(it.text.trim(), cap)); M("tm", l.c)[it.k] = 1; M("conf", l.c)[it.k] = 1; n++; DICTAPPLIED.push([l.c, it]);
     });
@@ -1629,7 +1638,7 @@ async function readXmlDict(file){
   applyMemory(file.name, r.pairs.length, cand, candN, glos, t0, r.kind + " pairs (IT→EN)");
 }
 function glossaryFor(c, texts){
-  const d = dictOf(c), g0 = new Map(Object.entries(d));
+  const d = dictOf(c), g0 = new Map(Object.entries(d).map(([k, v]) => [k, LocCore.dictAlts(v).join(" (also accepted: ") + (LocCore.dictAlts(v).length > 1 ? ")" : "")]));
   if (GLOS[c]) GLOS[c].forEach((v, k) => { if (!g0.has(k)) g0.set(k, v); });
   const g = g0; if (!g.size) return [];
   const hay = " " + texts.join(" \n ").toLowerCase() + " ", out = [];
@@ -1984,7 +1993,9 @@ async function run(){
     const s0 = performance.now();
     try {
       const res = await callModel({ lang:c, langName:j.l.n, context:S.ctx || LocCore.ACCA_CONTEXT, keep:S.keep, glossary: eng === "claude" ? glossaryFor(c, j.part.map(it => it.text)) : [], items:j.part.map(it => ({ k:it.k, text:it.text })) }, j.l, rec);
-      j.part.forEach(it => { const v = res && res[it.k]; if (typeof v === "string" && v) { setMachine(c, it.k, v); rec.n++; rec.chars += it.text.length; (ranKeys[c] = ranKeys[c] || []).push(it.k); feedPush(c, it.text, v, $("engine").value, it); } });
+      j.part.forEach(it => { let v = res && res[it.k]; if (typeof v === "string" && v) {
+        if (c === "EN" && englishEcho(it.text, v)) { S.locked[it.k] = 1; S.rule[it.k] = "English in the source"; rec.n++; return; }
+        v = LocCore.applyAcronyms(dictOf(c), v); setMachine(c, it.k, v); rec.n++; rec.chars += it.text.length; (ranKeys[c] = ranKeys[c] || []).push(it.k); feedPush(c, it.text, v, $("engine").value, it); } });
     } catch (e) {
       if (abort.signal.aborted) break;
       fails++; rec.err = String(e.message || e.code || e);
@@ -2078,7 +2089,7 @@ $("mApply").onclick = () => {
   const lines = $("mPaste").value.replace(/\r/g, "").replace(/\n+$/, "").split("\n");
   if (lines.length !== manualPlan.lines.length) { msg("Expected " + manualPlan.lines.length + " lines, got " + lines.length + ". Paste the whole translation without adding or removing lines.", true); return; }
   let n = 0, chars = 0; const keys = [];
-  manualPlan.assemble(lines).forEach((t, i) => { if (t) { setMachine(S.cur, manualKeys[i], t); n++; keys.push(manualKeys[i]); } });
+  manualPlan.assemble(lines).forEach((t, i) => { if (t) { setMachine(S.cur, manualKeys[i], LocCore.applyAcronyms(dictOf(S.cur), t)); n++; keys.push(manualKeys[i]); } });
   items.forEach(it => { if (keys.includes(it.k)) chars += it.text.length; });
   S.runs[S.cur] = { at: Date.now(), ms: null, req: 0, n, engine: "manual" };
   logEvent("Applied by hand", { lang: S.cur, out: outName(S.cur), n, chars, engine: "manual", note: "translate.google.com" });

@@ -249,13 +249,23 @@
     ["acciaio", "steel"], ["legno", "timber"], ["muratura", "masonry"], ["carico", "load"], ["carichi", "loads"], ["sollecitazione", "internal force"],
     ["verifica sismica", "seismic check"], ["analisi sismica", "seismic analysis"], ["spettro di risposta", "response spectrum"], ["nodo", "node"],
     ["vincolo", "restraint"], ["livello", "level"], ["pianta", "plan"],
-    ["prospetto", "elevation view"], ["sezione", "section"], ["computo metrico", "bill of quantities"], ["computo", "quantity take-off"],
+    ["prospetto", "elevation view"], ["sezione", "section"], ["computo metrico", "bill of quantities"], ["computo", "bill of quantities | estimate"], ["EP", "PL"],
     ["elenco prezzi", "price list"], ["voce di elenco", "price list item"], ["capitolato", "specifications"], ["preventivo", "estimate"],
     ["impianto", "system"], ["impianto elettrico", "electrical system"], ["impianto idrico", "plumbing system"], ["tubazione", "pipe"],
     ["condotta", "duct"], ["rilievo", "survey"], ["curve di livello", "contour lines"],
     ["modello", "model"], ["progetto", "project"],
     ["cantiere", "construction site"], ["sicurezza", "safety"], ["cronoprogramma", "schedule"], ["stato di avanzamento lavori", "progress report"]
   ];
+  // "bill of quantities | estimate": the first is the preferred translation, the others are accepted too
+  function dictAlts(v) { return String(v).split("|").map(function (x) { return x.trim(); }).filter(Boolean); }
+  // an acronym entry ("EP = PL"): translated as a whole word, case-sensitive
+  function isAcroKey(k) { return /^[A-Z][A-Z0-9]{1,6}$/.test(k); }
+  function applyAcronyms(map, text) {
+    var keys = Object.keys(map || {}).filter(isAcroKey); if (!keys.length) return text;
+    var re = new RegExp("(?<![\\p{L}\\p{N}])(" + keys.map(ESC).join("|") + ")(?![\\p{L}\\p{N}])", "gu");
+    // only outside HTML tags and entities
+    return String(text).replace(/(<[^>]*>|&[a-z#0-9]+;)|([^<&]+|[<&])/gi, function (m, tag, txt) { return tag ? tag : m.replace(re, function (a) { return dictAlts(map[a])[0]; }); });
+  }
   function parseDict(text) {
     var out = [], bad = [], seen = {};
     String(text || "").split(/\r?\n/).forEach(function (line, i) {
@@ -271,7 +281,7 @@
   }
   function dictText(map, lang) {
     var keys = Object.keys(map || {}).sort(function (a, b) { return a.localeCompare(b, "it"); });
-    return "# AEC-BIM dictionary · Italian = " + lang + "\n# One entry per line. Lines starting with # are notes.\n" + keys.map(function (k) { return k + " = " + map[k]; }).join("\n") + "\n";
+    return "# AEC-BIM dictionary · Italian = " + lang + "\n# One entry per line. Lines starting with # are notes.\n# Alternatives: computo = bill of quantities | estimate (the first is preferred) · Acronyms: EP = PL\n" + keys.map(function (k) { return k + " = " + map[k]; }).join("\n") + "\n";
   }
   function dictXml(map, lang) {
     var e = function (t) { return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); };
@@ -280,7 +290,7 @@
   }
   // terminology check: one regex per dictionary, then "this Italian term needs that translation"
   function dictMatcher(map) {
-    var keys = Object.keys(map || {}).filter(function (k) { return k.length >= 3; }).sort(function (a, b) { return b.length - a.length; });
+    var keys = Object.keys(map || {}).filter(function (k) { return k.length >= 3 && !isAcroKey(k); }).sort(function (a, b) { return b.length - a.length; });
     if (!keys.length) return null;
     var re = new RegExp("(?<![\\p{L}\\p{N}])(" + keys.map(ESC).join("|") + ")(?![\\p{L}\\p{N}])", "giu"), low = {};
     keys.forEach(function (k) { low[k.toLowerCase()] = map[k]; });
@@ -290,7 +300,8 @@
       while ((m = re.exec(vs))) {
         var k = m[1].toLowerCase(), want = low[k];
         if (done[k] || !want) continue; done[k] = 1;
-        if (vt.indexOf(want.toLowerCase()) < 0) p.push("term " + m[1] + " → " + want);
+        var alts = dictAlts(want);
+        if (!alts.some(function (a) { return vt.indexOf(a.toLowerCase()) >= 0; })) p.push("term " + m[1] + " → " + alts.join(" / "));
       }
       return p;
     };
@@ -299,7 +310,7 @@
   var ACCA_CONTEXT = "ACCA software S.p.A. (Italy): desktop and cloud programs for the AECO sector. BIM authoring and IFC/openBIM workflows; structural design and analysis (FEM, reinforced concrete, steel, timber and masonry, seismic checks to the Italian NTC and the Eurocodes); MEP, HVAC and plumbing systems; energy performance; quantity take-off, bills of quantities and cost estimating (computo metrico, price lists); construction site safety and planning (4D/5D); topography, GIS and digital twins; the usBIM common data environment. Users are architects, structural and MEP engineers, surveyors, cost estimators and contractors. Use the established technical terminology of the construction industry in the target country and always the same term for the same concept.";
   // --- Localisation rules: what is never translated ---
   // Acronyms always kept as written. Any other ACRONYM in a string is protected too, but the row goes to manual review.
-  var ACRONYMS = ["IFC","BCF","IDS","bSDD","MVD","COBie","BIM","GIS","AECO","AEC","CDE","MEP","HVAC","CAD","DXF","DWG","DWF","PDF","XML","JSON","CSV","XLS","XLSX","URL","API","HTML","ACCA","2D","3D","4D","5D","6D","7D","LOD","LOI","OpenBIM","usBIM","GPS","UTM","WGS84","EPSG","NTC","UNI","EN","ISO","DIN","CEI","CEN","ASTM","ANSI","SVN","GUID","RGB","QR","OK"];
+  var ACRONYMS = ["IFC","BCF","IDS","bSDD","MVD","COBie","BIM","GIS","AECO","AEC","CDE","MEP","HVAC","CAD","DXF","DWG","DWF","PDF","XML","JSON","CSV","XLS","XLSX","URL","API","HTML","ACCA","2D","3D","4D","5D","6D","7D","LOD","LOI","OpenBIM","usBIM","GPS","UTM","WGS84","EPSG","NTC","UNI","EN","ISO","DIN","CEI","CEN","ASTM","ANSI","SVN","GUID","RGB","QR","OK","KB","MB","GB","TB","PB","EB","KiB","MiB","GiB","TiB","Kbps","Mbps","Gbps"];
   var UNITS_MULTI = ["kg","g","mg","t","cm","mm","km","dm","m2","m3","m²","m³","cm2","cm3","cm²","cm³","mm2","mm²","dm2","dm3","km2","km²","ha","mq","mc","kN","kNm","daN","kPa","MPa","GPa","Pa","kW","kWh","MW","MWh","Wh","kcal","kJ","MJ","kVA","dB","Hz","kHz","°C","°F","°","rad","lt","ml","mbar","bar"];
   var UNITS_ONE = ["m","l","N","W","V","A","K","s","h"];
   var ESC = function (x) { return x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); };
@@ -328,7 +339,16 @@
     return out;
   }
   var EN_W = " the and of to is are be for with this that these those from by on at or not you your will can has have was were it its an as all any each select click enter open save delete error warning please invalid must cannot unable new add remove show hide settings view edit insert close update value name type list number get wall walls floor roof door window beam column slab height width length level model project building export import layer color colour size default options properties help yes file files folder found missing loading loaded failed success successfully would should which when where what there their than then into only also more most other such use used using does do done here now back next finish cancel apply start stop run print preview search find replace copy paste cut undo redo zoom ok ";
-  var IT_W = " il lo la le gli un una uno di del della dei delle dello degli che per con non sono nel nella nei nelle al alla ai alle sul sulla da dal dalla dai si ci questo questa questi queste quello quella selezionare seleziona inserire inserisci impossibile errore valore nome tipo elenco salva apri chiudi nuovo nuova aggiungi elimina modifica visualizza impostazioni altezza larghezza lunghezza livello progetto edificio muro parete pareti solaio trave pilastro tetto porta finestra ed o oppure anche come dove quando sempre tutti tutte ogni come più già ";
+  var IT_W = " il lo la le gli un una uno di del della dei delle dello degli che per con non sono nel nella nei nelle al alla ai alle sul sulla da dal dalla dai si ci questo questa questi queste quello quella selezionare seleziona inserire inserisci impossibile errore valore nome tipo elenco salva apri chiudi nuovo nuova aggiungi elimina modifica visualizza impostazioni altezza larghezza lunghezza livello progetto edificio muro parete pareti solaio trave pilastro tetto porta finestra ed o oppure anche come dove quando sempre tutti tutte ogni come più già esporta importa stampa calcola verifica aggiorna copia incolla annulla taglia cerca sostituisci imposta mostra nascondi apri chiudi dati vista ";
+  // clearly Italian: an Italian word, an accent, or most words ending in a vowel
+  function looksItalian(s) {
+    var v = vis(s).replace(/&(?!&)/g, "").toLowerCase();
+    if (/[àèéìòù]/.test(v)) return true;
+    var w = v.match(/[a-z']{2,}/g) || []; if (!w.length) return false;
+    if (w.some(function (x) { return IT_W.indexOf(" " + x.replace(/'.*$/, "") + " ") >= 0; })) return true;
+    var long = w.filter(function (x) { return x.length >= 3; });
+    return long.length >= 2 && long.filter(function (x) { return /[aeio]$/.test(x); }).length / long.length >= 0.6;
+  }
   // Strings written in English in the native file stay in English in every language.
   function isEnglish(s) {
     var v = vis(s).replace(/%(\d+:)?-?\d*(\.\d+)?[sdfeugnmpx]/gi, " ").replace(/&&?/g, "");
@@ -702,6 +722,6 @@
     var m = Math.floor(s / 60); return m + " min " + Math.round(s - m * 60) + " s";
   }
 
-  var api = { analyze: analyze, fmtMs: fmtMs, verifyStructure: verifyStructure, buildPlan: buildPlan, googleTranslateAll: googleTranslateAll, autofix: autofix, protect: protect, restore: restore, googleTranslate: googleTranslate, buildPrompt: buildPrompt, looksLikeXml: looksLikeXml, TmxReader: TmxReader, xmlDictPairs: xmlDictPairs, AEC_STARTER: AEC_STARTER, parseDict: parseDict, dictText: dictText, dictXml: dictXml, dictMatcher: dictMatcher, tmLang: tmLang, tmNorm: tmNorm, tmxSeg: tmxSeg, ACCA_CONTEXT: ACCA_CONTEXT, rule: rule, RULEV: 2, fixQuotes: fixQuotes, quoteCount: quoteCount, unknownAcronyms: unknownAcronyms, isEnglish: isEnglish, ACRONYMS: ACRONYMS, parseReply: parseReply, decode: decode, encode: encode, parse: parse, serialize: serialize, check: check, baseName: baseName, zip: zip, quote: quote };
+  var api = { analyze: analyze, fmtMs: fmtMs, verifyStructure: verifyStructure, buildPlan: buildPlan, googleTranslateAll: googleTranslateAll, autofix: autofix, protect: protect, restore: restore, googleTranslate: googleTranslate, buildPrompt: buildPrompt, looksLikeXml: looksLikeXml, TmxReader: TmxReader, xmlDictPairs: xmlDictPairs, AEC_STARTER: AEC_STARTER, parseDict: parseDict, dictText: dictText, dictXml: dictXml, dictMatcher: dictMatcher, dictAlts: dictAlts, isAcroKey: isAcroKey, applyAcronyms: applyAcronyms, tmLang: tmLang, tmNorm: tmNorm, tmxSeg: tmxSeg, ACCA_CONTEXT: ACCA_CONTEXT, rule: rule, RULEV: 2, fixQuotes: fixQuotes, quoteCount: quoteCount, unknownAcronyms: unknownAcronyms, isEnglish: isEnglish, looksItalian: looksItalian, ACRONYMS: ACRONYMS, parseReply: parseReply, decode: decode, encode: encode, parse: parse, serialize: serialize, check: check, baseName: baseName, zip: zip, quote: quote };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.LocCore = api;
 })(typeof self !== "undefined" ? self : this);

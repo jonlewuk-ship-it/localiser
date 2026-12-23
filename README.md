@@ -95,6 +95,8 @@ A 7-second canvas intro: a BIM building drawn line by line, a turning GIS globe,
 - Measured on 15,000 strings: load 0.6 s, review opens in 0.1 s, 5 languages translated in about 2 min 40 s.
 
 ## Safe loading
+- Storage sizes (KB, MB, GB, TB, PB, EB, KiB…, Mbps…) are never translated nor reviewed.
+- English safety net: when Google returns an English phrase unchanged and nothing in it looks Italian, the phrase was English: it stays English in every language without verification.
 - "OK" in any form (OK, &OK, O&K, Ok) is never translated nor checked; strings already in English stay in English in every language without verification.
 - Only Localizer native text exports are loaded. A line is a string only when its ID is one token (a number or Form.Component.Property): anything else is kept byte for byte.
 - XML files are refused with a clear message (e.g. a usBIM i18n export with `<ROW Value_IT="…" Value_EN="…">`), so they can't be damaged on export.
@@ -131,6 +133,8 @@ Named after Marcus Vitruvius Pollio: architect, engineer and technical consultan
 
 ## AEC-BIM dictionary (editor)
 - **Dictionary** in the header opens an editor window: one entry per line, `italiano = traduzione` (also tab or `->`), `#` for notes, a tab per language, line numbers, and a live preview with + new, ~ changed, − removed, lines to fix and how many strings of the file use the terms.
+- Alternatives: `computo = bill of quantities | estimate`: the first is used when a whole string matches, all are accepted by the check.
+- Acronym translations: `EP = PL` (uppercase key) replaces the acronym as a whole word in the translation (never inside other words, tags or entities) and acronyms listed here are not sent to review.
 - Import from XML (XLIFF, TBX, simple XML), TMX or text; add short terms from the loaded memory; export as XML.
 - Saved in this browser (starts with ~50 English AEC-BIM terms you can change). Saving is blocked while a line is malformed. Ctrl+S saves.
 - Used everywhere: whole strings that are an entry are applied before translating; in Review a row is flagged when a dictionary term is not translated with its approved term (can be switched off); Claude receives the terms as approved terminology.
