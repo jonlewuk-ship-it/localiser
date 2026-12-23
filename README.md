@@ -88,7 +88,7 @@ Name, international team, AI engine, confirm. Google Translate is free and prese
 - The next sign-in of a known person takes one click. **AI settings**, beside the launch button, changes engine or token at any time; the engine list beside it switches directly.
 
 ## English in the native file
-A source string that is already English is confirmed and stays English **in every language**. It is recognised before translation and again with **Keep English sources** in Review: by its words, by an English translation identical to the source, and (Vercel version) by asking Google for the few rows that do not look Italian. **Source is English** marks a single row by hand; unticking Keep undoes it. Rows being edited by hand are not touched.
+A source string that is already English is confirmed and stays English **in every language**. The app checks this by itself when a file is opened, when work is resumed, before and after translation; **Keep English sources** in Review repeats it: by its words, by an English translation identical to the source, and (Vercel version) by asking Google for the few rows that do not look Italian. Unticking Keep undoes a row, ticking it keeps any row by hand. Rows being edited by hand are not touched.
 
 ## Localisation rules (built in)
 - **Code identifiers are never translated** (e.g. `WODDlgAddFavorites`, `WODMEPDlgClcHvacAeraulicoDatiClcSerranda`): copied unchanged to every language.

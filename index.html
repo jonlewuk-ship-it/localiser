@@ -112,7 +112,7 @@ code,.mono{font-family:"JetBrains Mono",ui-monospace,Consolas,monospace;font-siz
 </style>
 <header class="bar">
   <div class="wrap">
-    <a class="brand" href="#translator" data-tip="ACCA Translator: traduzione e localizzazione degli strumenti AECO, BIM, GIS e AI di ACCA per i team internazionali. Versione 23.12.2026-B.">
+    <a class="brand" href="#translator" data-tip="ACCA Translator: traduzione e localizzazione degli strumenti AECO, BIM, GIS e AI di ACCA per i team internazionali. Versione 23.12.2026-C.">
       <span class="blogo"><canvas id="brandCv"></canvas></span>
       <span><b>ACCA Translator</b><small>International Teams · AECO · BIM · GIS · AI localisation</small></span>
     </a>
@@ -1653,9 +1653,15 @@ function dictHits(c, src){
 }
 // whole strings that are a dictionary entry ("Trave" -> "Beam"), applied like an exact memory match
 // Google returned the English text unchanged: the native string was already an English phrase (2+ words)
+// (Google may touch punctuation or one word in a long sentence; a single word counts only if it cannot be Italian: it ends in a consonant and is not a loanword)
 function englishEcho(src, out){
-  const n = t => plainText(t).replace(/&(?!&)/g, "").replace(/\s+/g, " ").trim().toLowerCase();
-  const a = n(src); return a === n(out) && (a.match(/[a-z]{2,}/g) || []).length >= 2 && !LocCore.looksItalian(src);
+  const w = t => plainText(t).replace(/&(?!&)/g, "").toLowerCase().match(/[a-z]+(?:'[a-z]+)?/g) || [];
+  if (LocCore.looksItalian(src)) return false;
+  const a = w(src), b = w(out), long = a.filter(x => x.length >= 2); if (!long.length) return false;
+  if (a.join(" ") === b.join(" ")) return long.length >= 2 || (long[0].length >= 3 && !/[aeiou]$/.test(long[0]) && !LocCore.isLoan(long[0]));
+  if (a.length < 4) return false;
+  const left = b.slice(); let same = 0; a.forEach(x => { const k = left.indexOf(x); if (k >= 0) { same++; left.splice(k, 1); } });
+  return same / Math.max(a.length, b.length) > .8;
 }
 /* English in the native file: the string stays English, confirmed, in every language.
    1. words: LocCore.isEnglish   2. echo: its English translation is the same text   3. ask Google (free) for the few rows that do not look Italian */
@@ -1667,13 +1673,25 @@ async function checkEnglish(ask){
   let n = keepEnglish(items.filter(it => engFree(it) && (LocCore.isEnglish(it.text) || (T("EN")[it.k] && englishEcho(it.text, T("EN")[it.k])))));
   if (!ask || inClaude) return n;
   const words = t => (plainText(t).replace(/&(?!&)/g, "").match(/[a-z]{2,}/gi) || []).length;
-  const seen = new Map(); S.engAsked = S.engAsked || {};
-  items.forEach(it => { if (engFree(it) && !S.engAsked[it.k] && !T("EN")[it.k] && words(it.text) >= 2 && !LocCore.looksItalian(it.text) && !seen.has(it.text)) seen.set(it.text, it); });
+  const seen = new Map(); if (S.engV !== LocCore.RULEV) { S.engAsked = {}; S.engV = LocCore.RULEV; }
+  items.forEach(it => { if (engFree(it) && !S.engAsked[it.k] && !T("EN")[it.k] && words(it.text) >= 1 && (words(it.text) > 1 || /[^aeiou\W\d][\W\d]*$/i.test(plainText(it.text))) && !LocCore.looksItalian(it.text) && !seen.has(it.text)) seen.set(it.text, it); });
   const q = [...seen.values()].slice(0, 600); if (!q.length) return n;
   const out = await LocCore.googleTranslateAll(q.map(it => it.text), "en", S.keep, (u, o) => fetch(u, Object.assign({ signal: abort && abort.signal }, o)));
   n += keepEnglish(q.filter((it, i) => out[i] && englishEcho(it.text, out[i])));
   q.forEach(it => { S.engAsked[it.k] = 1; });
   return n;
+}
+// runs by itself a moment after a file is opened or the work is resumed
+let engTimer = 0;
+function autoEnglish(){
+  clearTimeout(engTimer); if (!S.text) return;
+  engTimer = setTimeout(async () => {
+    if ($("run").disabled || $("grid").contains(document.activeElement)) { autoEnglish(); return; }   // translating or typing: later
+    let n = 0; const was = S.text, k = items.filter(engKept).length;
+    try { abort = null; await checkEnglish($("engine").value === "google"); } catch (e) {}
+    if (S.text !== was) return; n = items.filter(engKept).length - k; save();
+    if (n > 0) { logEvent("English kept", { n, note: pl(n, "row") + " already in English · same text in every language" }); refresh(); }
+  }, 1500);
 }
 let DICTAPPLIED = [];
 function applyDict(langs){
@@ -2011,7 +2029,7 @@ function load(){
   agentUI((active()[0] || { c: "EN" }).c);
   info = S.text ? LocCore.analyze(doc) : null;
   $("base").value = S.base; $("enc").value = S.outEnc; $("ctx").value = S.ctx; $("keep").value = S.keep; $("fillIt").checked = S.fillIt;
-  drawSheet(); drawLangs(); refresh();
+  drawSheet(); drawLangs(); refresh(); autoEnglish();
 }
 
 function drawSheet(){
@@ -2355,7 +2373,8 @@ async function run(){
     setStage(lastOfLang ? si + 1 : si, (lastOfLang ? si : si - 0.5) / (STAGES.length - 1));
     save(); refreshNoGrid();
   }
-  saveNow(); drawGrid();
+  try { await checkEnglish(false); } catch (e) {}   // rows whose English translation came back identical
+  saveNow(); refreshNoGrid(); drawGrid();
   const totalMs = performance.now() - t0;
   clearInterval(ticker); $("tT").textContent = tplus(totalMs); $("tV").textContent = num(Math.round(doneStr / Math.max(.1, totalMs / 1000)));
   $("run").disabled = false; $("stop").hidden = true; $("s-run").classList.remove("focus");
@@ -2473,12 +2492,6 @@ function status(box, it, ta){
   box.append(sp);
   const verify = needsVerify(c, it);
   if (ta) ta.className = engKept(it) ? "ok" : t && !S.locked[it.k] ? (verify ? "warn" : "ok") : "";
-  // a row the check could not recognise: one click marks it as English, for all languages
-  if (t && !conf && !S.locked[it.k] && !LocCore.looksItalian(it.text) && (plainText(it.text).match(/[a-z]{2,}/gi) || []).length >= (verify ? 1 : 2) && t.trim() !== it.text.trim()) {
-    const b = el("button", "btn", "Source is English"); b.type = "button"; b.dataset.tip = "Il testo nativo è già in inglese: lo mantiene identico e confermato in tutte le lingue.";
-    b.onclick = () => { const n = keepEnglish([it]); save(); logEvent("English kept", { n, note: "ID " + it.id + " · marked by hand · every language" }); refresh(); };
-    box.append(b);
-  }
   if (t && !S.locked[it.k] && !conf && (edited || p.length || M("tm", c)[it.k] === 2)) {
     const b = el("button", "btn", edited ? "Confirm translation" : "Confirm as is"); b.type = "button";
     b.dataset.tip = edited ? "Conferma la traduzione modificata." : "Conferma la traduzione così com'è, nonostante l'avviso.";
@@ -2546,7 +2559,7 @@ $("showIds").checked = SHOWIDS;
 $("showIds").onchange = e => { SHOWIDS = e.target.checked; try { localStorage.setItem("locx_ids", SHOWIDS ? "1" : "0"); } catch (x) {} $("grid").classList.toggle("noid", !SHOWIDS); };
 $("engChk").onclick = async () => {
   if (!S.text) return; const b = $("engChk"), t0 = b.textContent; b.disabled = true; b.textContent = "Checking\u2026";
-  let n = 0, off = false; try { abort = null; S.engAsked = {}; n = await checkEnglish(true); } catch (e) { off = true; n = -1; }
+  let n = 0, off = false; try { abort = null; S.engAsked = {}; n = await checkEnglish($("engine").value === "google"); } catch (e) { off = true; n = -1; }
   b.disabled = false; b.textContent = t0; save(); refresh();
   const tot = items.filter(engKept).length;
   if (n > 0) logEvent("English kept", { n, note: pl(n, "row") + " already in English · same text in every language" });
