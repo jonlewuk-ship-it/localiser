@@ -72,9 +72,11 @@ Put the downloaded file where Localizer expects it (same name pattern as your ex
 
 
 ## Intro
-Act 1 · **Knowledge over the years** (facts from accasoftware.com/en/about-us): 1989 COMET (first bill of quantities software, MS-DOS and Mac OS) · 1995 PriMus-Win (first for Windows) · 1996 TerMus · 1998 CerTus · 2003 Prezzari-net and BibLus-net · EdiLus (first Italian structural BIM) · 2015 Edificius (first BIM with Real Time Rendering) · 2018 most IFC-certified BIM software · 2019–2020 buildingSMART Awards · 2023 usBIM.geotwin · NOW: Vitruvius and the ACCA Translator. Each step: rolling year, product, key fact, a line icon drawn live and a timeline.
-Act 2 · speed and advanced AI:
-A 7-second canvas intro: a BIM building drawn line by line, a turning GIS globe, an AI node network, and AECO/BIM/GIS/IFC/CDE tags spinning with every localisation language, while AECO terms flip through IT · EN · PTB · FR · DE · ES. Everything converges into the ACCA logo, holds 3 s and opens. Click or press a key to skip.
+One continuous scene in space, no slides (about 18 s, click or any key to skip):
+- The ACCA logo floats at the centre, extruded, inside five 3D rings on different axes that pass behind and in front of it. The same core (`makeCore`) is Vitruvius in the translation console, where the logo turns and the rings speed up while processing.
+- Sixteen information panels from accasoftware.com/en/about-us arrive from the depth, float around the core and flow into it (1989 COMET, 1990 PriMus, 1991 PriMus-Win, 1996 TerMus, 1998 CerTus, 2003 Prezzari-net, 2004 EdiLus, 2008 PriMus-DCF, 2010 Edificius, 2015 Real Time Rendering, 2018 usBIM.platform, 2019 and 2020 buildingSMART Awards, 2022, 2023 usBIM.geotwin, 2025 Fabbrica di San Pietro). Ten on phones.
+- The PriMus, EdiLus and Edificius logos load from ACCA's own CDN; if they can't be reached the name is written instead.
+- Around it: mission lines, key numbers, AEC terms in several languages, and the years of knowledge, counted from `FOUNDED = 1989`.
 
 ## Localisation rules (built in)
 - **Code identifiers are never translated** (e.g. `WODDlgAddFavorites`, `WODMEPDlgClcHvacAeraulicoDatiClcSerranda`): copied unchanged to every language.
