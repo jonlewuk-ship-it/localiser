@@ -128,7 +128,7 @@ Named after Marcus Vitruvius Pollio: architect, engineer and technical consultan
 ## AI agent interface (HUD)
 - Jarvis-style HUD: corner-framed modules, grid and scanlines, agent status in the header ("Agent online" / "Agent processing").
 - During a translation the agent console shows the work: parts of the **source UI** (menus, labels, buttons built from the file's own strings) are extracted, sent into the **AEC-BIM core** (dictionary lookup, memory, engine, checks for tags, quotes and units) and **re-inserted** translated into the target UI. A terminal line logs EXTRACT · LOOKUP · TRANSLATE · REINSERT.
-- 3D stage: the source and target windows float tilted in space and follow the mouse, extracted parts lift out towards the viewer, fly in 3D through Vitruvius' gyroscope core (rings on three axes around the Vitruvian circle and square) and flip back into the translated window. Reduced-motion settings turn the motion off.
+- 3D stage: the source and target screens stand tilted in relief (thick bezel, deep shadow) and follow the mouse slightly; extracted parts lift out towards the viewer and fly in 3D to the core. At the centre the ACCA logo does not rotate: it pulses with a glow inside flat Jarvis-style rings that spin in their own plane. Each native string is caught by the rings, runs once around the logo and is thrown out to the target screen, where it flips into place. Reduced-motion settings turn the motion off.
 - Live term feed: every translated string with time, language, ID, Italian source, translation, method (Google, Claude, Dictionary, Memory), checks and the AEC-BIM terms found; counters per method; the latest rows stay listed after the run (hover for the full text).
 
 ## AEC-BIM dictionary (editor)
